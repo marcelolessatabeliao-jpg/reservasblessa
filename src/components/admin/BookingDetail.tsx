@@ -893,10 +893,20 @@ export function BookingDetail({ booking, onRemoveItem, onRemoveReceipt, onRefres
 
               const navigateToChales = (e: React.MouseEvent) => {
                 e.stopPropagation();
-                window.dispatchEvent(new CustomEvent('admin:navigate-tab', { detail: { tab: 'chales' } }));
                 const q = booking.name || booking.id || cpf || '';
                 const targetDate = itemMeta?.check_in_date || booking.visit_date || '';
-                window.dispatchEvent(new CustomEvent('admin:filter-chales', { detail: { search: q, date: targetDate } }));
+                const payload = {
+                  search: q,
+                  date: targetDate,
+                  bookingId: booking.id,
+                  chaleId: resolvedChaleIds[0] || undefined,
+                  openVoucher: true,
+                };
+                try {
+                  sessionStorage.setItem('admin_pending_chale_focus', JSON.stringify(payload));
+                } catch {}
+                window.dispatchEvent(new CustomEvent('admin:navigate-tab', { detail: { tab: 'chales' } }));
+                window.dispatchEvent(new CustomEvent('admin:filter-chales', { detail: payload }));
               };
 
               return (

@@ -142,19 +142,52 @@ export function AdminChaleTab({
   const [filterStatus, setFilterStatus] = useState<'todos' | 'disponivel' | 'indisponivel' | 'ocupado'>('todos');
   const [activeSubTab, setActiveSubTab] = useState<'mapa' | 'chales' | 'camping'>('mapa');
 
-  // Permitir que navegações externas (ex: Agenda) filtrem diretamente o cliente e abram o mapa na data da reserva
+  const [pendingFocusTarget, setPendingFocusTarget] = useState<{
+    search?: string;
+    date?: string;
+    bookingId?: string;
+    chaleId?: number;
+    openVoucher?: boolean;
+  } | null>(null);
+
+  // Permitir que navegações externas (ex: Agenda) filtrem diretamente o cliente, abram o mapa na data da reserva e abram o voucher
   useEffect(() => {
-    const handleFilterChales = (e: any) => {
-      if (e?.detail?.date) {
-        const cleanDate = String(e.detail.date).split('T')[0];
+    const applyFocus = (detail: any) => {
+      if (!detail) return;
+      if (detail.date) {
+        const cleanDate = String(detail.date).split('T')[0];
         if (/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
           setMapTargetDate(new Date(`${cleanDate}T12:00:00`));
         }
       }
-      if (e?.detail?.search !== undefined) {
-        setSearchTerm(e.detail.search);
-        setActiveSubTab(e?.detail?.date ? 'mapa' : 'chales');
+      if (detail.search !== undefined) {
+        setSearchTerm(detail.search);
+        setActiveSubTab(detail.date ? 'mapa' : 'chales');
       }
+      if (detail.openVoucher || detail.bookingId || detail.search) {
+        setPendingFocusTarget({
+          search: detail.search,
+          date: detail.date ? String(detail.date).split('T')[0] : undefined,
+          bookingId: detail.bookingId,
+          chaleId: detail.chaleId ? Number(detail.chaleId) : undefined,
+          openVoucher: Boolean(detail.openVoucher),
+        });
+      }
+    };
+
+    try {
+      const rawPending = sessionStorage.getItem('admin_pending_chale_focus');
+      if (rawPending) {
+        sessionStorage.removeItem('admin_pending_chale_focus');
+        applyFocus(JSON.parse(rawPending));
+      }
+    } catch {}
+
+    const handleFilterChales = (e: any) => {
+      try {
+        sessionStorage.removeItem('admin_pending_chale_focus');
+      } catch {}
+      applyFocus(e?.detail);
     };
     window.addEventListener('admin:filter-chales', handleFilterChales);
     return () => window.removeEventListener('admin:filter-chales', handleFilterChales);
@@ -839,6 +872,57 @@ export function AdminChaleTab({
       return bPaid - aPaid;
     });
   }, [localReservations, realChaleOrders, nowRODateTimeStr]);
+
+  // Ao navegar a partir da Agenda, foca diretamente na data e abre o voucher da reserva correspondente
+  useEffect(() => {
+    if (!pendingFocusTarget || allActiveReservations.length === 0) return;
+
+    const targetBookingId = String(pendingFocusTarget.bookingId || '').trim();
+    const targetSearch = String(pendingFocusTarget.search || '').trim().toLowerCase();
+    const targetDate = pendingFocusTarget.date || '';
+    const targetChaleId = pendingFocusTarget.chaleId;
+
+    const matchByOrderAndChale = targetBookingId
+      ? allActiveReservations.find(
+          (r) =>
+            (r.orderId === targetBookingId || r.id === targetBookingId || r.id.startsWith(`${targetBookingId}-`)) &&
+            (!targetChaleId || Number(r.chaleId) === targetChaleId)
+        )
+      : undefined;
+
+    const matchByOrder = !matchByOrderAndChale && targetBookingId
+      ? allActiveReservations.find(
+          (r) => r.orderId === targetBookingId || r.id === targetBookingId || r.id.startsWith(`${targetBookingId}-`)
+        )
+      : undefined;
+
+    const matchByNameAndDate = !matchByOrderAndChale && !matchByOrder && targetSearch
+      ? allActiveReservations.find((r) => {
+          const nameOk =
+            (r.guestName || '').toLowerCase().includes(targetSearch) ||
+            (r.orderHolderName || '').toLowerCase().includes(targetSearch);
+          const dateOk = !targetDate || (r.checkInDate || '').startsWith(targetDate);
+          const chaleOk = !targetChaleId || Number(r.chaleId) === targetChaleId;
+          return nameOk && dateOk && chaleOk;
+        })
+      : undefined;
+
+    const found = matchByOrderAndChale || matchByOrder || matchByNameAndDate;
+    if (found) {
+      if (found.checkInDate) {
+        const cleanIn = found.checkInDate.split('T')[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cleanIn)) {
+          setMapTargetDate(new Date(`${cleanIn}T12:00:00`));
+        }
+      }
+      if (pendingFocusTarget.openVoucher) {
+        setVoucherRes(found);
+        setVoucherImageGenerated(null);
+        setIsVoucherModalOpen(true);
+      }
+      setPendingFocusTarget(null);
+    }
+  }, [pendingFocusTarget, allActiveReservations]);
 
   // MAPA DE OCUPAÇÃO: DATA SELECIONADA (Inicia na data de hoje em Rondônia)
   const [mapTargetDate, setMapTargetDate] = useState<Date>(() => new Date(`${getROTodayStr()}T12:00:00`));
@@ -4031,15 +4115,15 @@ export function AdminChaleTab({
                       backgroundColor: '#f59e0b',
                       color: '#02170c',
                       textAlign: 'center',
-                      height: '26px',
-                      lineHeight: '26px',
-                      padding: '0 20px',
+                      lineHeight: '1',
+                      padding: '6px 20px 8px 20px',
                       borderRadius: '9999px',
                       fontSize: '12px',
                       fontWeight: 900,
                       letterSpacing: '0.05em',
                       textTransform: 'uppercase',
                       whiteSpace: 'nowrap',
+                      verticalAlign: 'middle',
                       boxSizing: 'border-box'
                     }}
                   >
@@ -4208,14 +4292,14 @@ export function AdminChaleTab({
                       backgroundColor: voucherRes.status === 'paid' ? '#10b981' : '#f59e0b',
                       color: '#02170c',
                       textAlign: 'center',
-                      height: '24px',
-                      lineHeight: '24px',
-                      padding: '0 14px',
+                      lineHeight: '1',
+                      padding: '5px 14px 7px 14px',
                       borderRadius: '8px',
                       fontSize: '11px',
                       fontWeight: 900,
                       letterSpacing: '0.02em',
                       whiteSpace: 'nowrap',
+                      verticalAlign: 'middle',
                       boxSizing: 'border-box'
                     }}>
                       {voucherRes.status === 'paid' ? 'PAGO OK ✓' : 'A PAGAR'}
