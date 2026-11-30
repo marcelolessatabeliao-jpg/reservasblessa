@@ -1149,6 +1149,7 @@ const SocioPortal: React.FC = () => {
         vehicleStickerPhotoUrl: dataUrl,
         vehicleStickerPhotoName: file.name,
         vehicleStickerStatus: 'PENDENTE',
+        vehicleStickerRejectionReason: undefined,
         updatedAt: new Date().toISOString(),
         isModifiedFromSeed: true,
       };
@@ -3484,7 +3485,15 @@ const SocioPortal: React.FC = () => {
                                     Cor: <strong>{subscription.vehicleColor}</strong>
                                   </span>
                                 )}
-                                {hasSticker ? (
+                                {subscription.vehicleStickerStatus === 'REJEITADO' ? (
+                                  <Badge className="bg-rose-700 text-white text-[10px] font-black animate-pulse">
+                                    ✕ FOTO DO CARRO RECUSADA — ENVIAR NOVA
+                                  </Badge>
+                                ) : subscription.vehicleStickerStatus === 'APROVADO' && hasSticker ? (
+                                  <Badge className="bg-emerald-700 text-white text-[10px] font-black">
+                                    ✓ FOTO DO CARRO APROVADA
+                                  </Badge>
+                                ) : hasSticker ? (
                                   <Badge className="bg-emerald-700 text-white text-[10px] font-black">
                                     ✓ FOTO DO CARRO ADESIVADO ENVIADA
                                   </Badge>
@@ -3502,6 +3511,17 @@ const SocioPortal: React.FC = () => {
                               <p className="text-xs text-slate-700 mt-1.5 leading-relaxed">
                                 O Plano <strong>Lessa Family</strong> exige a <strong>foto atualizada do carro adesivado</strong> pegando <strong>toda a traseira do veículo, o vidro com o adesivo e a placa legível</strong>, além do preenchimento dos dados abaixo (placa, cor e modelo) para conferência.
                               </p>
+                              {subscription.vehicleStickerStatus === 'REJEITADO' && (
+                                <div className="mt-2 bg-rose-100 border border-rose-300 text-rose-950 text-xs rounded-xl p-3 font-semibold space-y-1">
+                                  <div className="font-black text-rose-900 uppercase">
+                                    ⚠️ Foto do Carro Recusada pela Administração:
+                                  </div>
+                                  <p>
+                                    {subscription.vehicleStickerRejectionReason ||
+                                      'A foto enviada não atende aos requisitos. Envie uma nova foto mostrando toda a traseira do veículo, vidro com adesivo e placa legível.'}
+                                  </p>
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
@@ -3790,68 +3810,100 @@ const SocioPortal: React.FC = () => {
                                 Documentos já enviados ({allDocs.length}):
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                {allDocs.map((doc) => (
-                                  <div
-                                    key={doc.id}
-                                    className="flex items-center justify-between gap-3 bg-white border border-emerald-200 rounded-xl p-2.5"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      {doc.dataUrl.startsWith('data:image/') ||
-                                      doc.mimeType?.startsWith('image/') ||
-                                      /\.(png|jpe?g|gif|webp)(\?|$)/i.test(doc.name || doc.dataUrl) ? (
-                                        <img
-                                          src={doc.dataUrl}
-                                          alt={doc.name}
-                                          className="w-11 h-11 object-cover rounded-lg border border-slate-200 shrink-0"
-                                        />
-                                      ) : (
-                                        <div className="w-11 h-11 rounded-lg bg-emerald-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                                          PDF
+                                {allDocs.map((doc) => {
+                                  const isDocRejected = doc.reviewStatus === 'REJEITADO';
+                                  const isDocApproved =
+                                    doc.reviewStatus === 'APROVADO' ||
+                                    (!doc.reviewStatus && (member.documentVerified || member.documentStatus === 'APROVADO'));
+
+                                  return (
+                                    <div
+                                      key={doc.id}
+                                      className={`flex flex-col gap-2 bg-white border rounded-xl p-2.5 ${
+                                        isDocRejected
+                                          ? 'border-rose-400 bg-rose-50/60'
+                                          : isDocApproved
+                                            ? 'border-emerald-300'
+                                            : 'border-emerald-200'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          {doc.dataUrl.startsWith('data:image/') ||
+                                          doc.mimeType?.startsWith('image/') ||
+                                          /\.(png|jpe?g|gif|webp)(\?|$)/i.test(doc.name || doc.dataUrl) ? (
+                                            <img
+                                              src={doc.dataUrl}
+                                              alt={doc.name}
+                                              className="w-11 h-11 object-cover rounded-lg border border-slate-200 shrink-0"
+                                            />
+                                          ) : (
+                                            <div className="w-11 h-11 rounded-lg bg-emerald-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                              PDF
+                                            </div>
+                                          )}
+                                          <div className="min-w-0">
+                                            <div className="font-bold text-xs text-slate-900 truncate">
+                                              {doc.name}
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                              {isDocRejected ? (
+                                                <Badge className="bg-rose-600 text-white text-[9px] font-black px-1.5 py-0">
+                                                  ✕ RECUSADO — ENVIAR NOVO
+                                                </Badge>
+                                              ) : isDocApproved ? (
+                                                <Badge className="bg-emerald-700 text-white text-[9px] font-black px-1.5 py-0">
+                                                  ✓ APROVADO
+                                                </Badge>
+                                              ) : (
+                                                <span className="text-[10px] text-amber-700 font-semibold">
+                                                  ⏳ Em análise
+                                                </span>
+                                              )}
+                                            </div>
+                                          </div>
                                         </div>
-                                      )}
-                                      <div className="min-w-0">
-                                        <div className="font-bold text-xs text-slate-900 truncate">
-                                          {doc.name}
-                                        </div>
-                                        <div className="text-[10px] text-emerald-700 font-semibold">
-                                          Anexado ao cadastro
+                                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                              setPreviewDocModal({
+                                                name: doc.name,
+                                                dataUrl: doc.dataUrl,
+                                                mimeType: doc.mimeType,
+                                              })
+                                            }
+                                            className="h-7 px-2 text-xs font-bold border-emerald-600 bg-white text-emerald-800 hover:bg-emerald-50 hover:text-emerald-950"
+                                          >
+                                            <Eye className="w-3.5 h-3.5 mr-1" /> Visualizar
+                                          </Button>
+                                          <a
+                                            href={doc.dataUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download={doc.name}
+                                          >
+                                            <Button
+                                              type="button"
+                                              size="sm"
+                                              variant="outline"
+                                              className="h-7 px-2 text-xs font-bold"
+                                            >
+                                              <Download className="w-3.5 h-3.5 mr-1" /> Baixar
+                                            </Button>
+                                          </a>
                                         </div>
                                       </div>
+                                      {isDocRejected && doc.rejectionReason && (
+                                        <div className="rounded-lg bg-rose-100 border border-rose-300 px-2.5 py-1.5 text-[11px] font-semibold text-rose-950">
+                                          <strong>⚠️ Motivo da recusa:</strong> {doc.rejectionReason}
+                                        </div>
+                                      )}
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                          setPreviewDocModal({
-                                            name: doc.name,
-                                            dataUrl: doc.dataUrl,
-                                            mimeType: doc.mimeType,
-                                          })
-                                        }
-                                        className="h-7 px-2 text-xs font-bold border-emerald-600 bg-white text-emerald-800 hover:bg-emerald-50 hover:text-emerald-950"
-                                      >
-                                        <Eye className="w-3.5 h-3.5 mr-1" /> Visualizar
-                                      </Button>
-                                      <a
-                                        href={doc.dataUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        download={doc.name}
-                                      >
-                                        <Button
-                                          type="button"
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-7 px-2 text-xs font-bold"
-                                        >
-                                          <Download className="w-3.5 h-3.5 mr-1" /> Baixar
-                                        </Button>
-                                      </a>
-                                    </div>
-                                  </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             </div>
                           ) : (

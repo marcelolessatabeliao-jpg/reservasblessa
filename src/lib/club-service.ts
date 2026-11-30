@@ -414,9 +414,27 @@ export const memberHasProofUploaded = (
 export const getMemberResolvedAttachments = (
   member?: Partial<ClubMember> | null,
   sub?: Partial<ClubSubscription> | null
-): Array<{ id: string; name: string; dataUrl: string; mimeType: string; createdAt?: string }> => {
+): Array<{
+  id: string;
+  name: string;
+  dataUrl: string;
+  mimeType: string;
+  createdAt?: string;
+  reviewStatus?: 'EM_ANALISE' | 'APROVADO' | 'REJEITADO';
+  rejectionReason?: string;
+  reviewedAt?: string;
+}> => {
   if (!member) return [];
-  const list: Array<{ id: string; name: string; dataUrl: string; mimeType: string; createdAt?: string }> = [];
+  const list: Array<{
+    id: string;
+    name: string;
+    dataUrl: string;
+    mimeType: string;
+    createdAt?: string;
+    reviewStatus?: 'EM_ANALISE' | 'APROVADO' | 'REJEITADO';
+    rejectionReason?: string;
+    reviewedAt?: string;
+  }> = [];
   const seenUrls = new Set<string>();
   const seenNames = new Set<string>();
 
@@ -432,10 +450,34 @@ export const getMemberResolvedAttachments = (
     return 'application/pdf';
   };
 
-  const pushUnique = (item: { id: string; name: string; dataUrl: string; mimeType: string; createdAt?: string }) => {
+  const pushUnique = (item: {
+    id: string;
+    name: string;
+    dataUrl: string;
+    mimeType: string;
+    createdAt?: string;
+    reviewStatus?: 'EM_ANALISE' | 'APROVADO' | 'REJEITADO';
+    rejectionReason?: string;
+    reviewedAt?: string;
+  }) => {
     const normName = (item.name || '').trim().toLowerCase();
-    if (seenUrls.has(item.dataUrl)) return;
-    if (normName && normName !== 'documento comprobatório' && normName !== 'anexo do integrante' && seenNames.has(normName)) {
+    const existingByUrl = seenUrls.has(item.dataUrl)
+      ? list.find((e) => e.dataUrl === item.dataUrl)
+      : undefined;
+    const existingByName =
+      !existingByUrl &&
+      normName &&
+      normName !== 'documento comprobatório' &&
+      normName !== 'anexo do integrante' &&
+      seenNames.has(normName)
+        ? list.find((e) => (e.name || '').trim().toLowerCase() === normName)
+        : undefined;
+    const existing = existingByUrl || existingByName;
+    if (existing) {
+      if (item.reviewStatus && !existing.reviewStatus) existing.reviewStatus = item.reviewStatus;
+      if (item.rejectionReason && !existing.rejectionReason) existing.rejectionReason = item.rejectionReason;
+      if (item.reviewedAt && !existing.reviewedAt) existing.reviewedAt = item.reviewedAt;
+      if (existing.id === 'primary-doc' && item.id && item.id !== 'primary-doc') existing.id = item.id;
       return;
     }
     seenUrls.add(item.dataUrl);
@@ -465,6 +507,9 @@ export const getMemberResolvedAttachments = (
           dataUrl: effUrl,
           mimeType: inferMimeType(effUrl, effName, att.mimeType),
           createdAt: att.createdAt || (att as any).uploadedAt,
+          reviewStatus: att.reviewStatus,
+          rejectionReason: att.rejectionReason,
+          reviewedAt: att.reviewedAt,
         });
       }
     }
@@ -494,7 +539,21 @@ export const getMemberResolvedAttachments = (
     for (const att of sub.attachments) {
       const effUrl = att.dataUrl || (att as any).fileUrl;
       const effName = att.name || (att as any).fileName || (att as any).title || 'Anexo do Cadastro';
-      if (!att || !effUrl || seenUrls.has(effUrl)) continue;
+      if (!att || !effUrl) continue;
+      if (seenUrls.has(effUrl)) {
+        // Mescla reviewStatus/rejectionReason caso o anexo já tenha entrado como primary-doc
+        pushUnique({
+          id: att.id || `sub-att-${list.length}`,
+          name: effName,
+          dataUrl: effUrl,
+          mimeType: inferMimeType(effUrl, effName, att.mimeType),
+          createdAt: att.createdAt || (att as any).uploadedAt,
+          reviewStatus: att.reviewStatus,
+          rejectionReason: att.rejectionReason,
+          reviewedAt: att.reviewedAt,
+        });
+        continue;
+      }
       const attName = (effName || '').toLowerCase();
       const attId = (att.id || '').toLowerCase();
       const attUrlLower = effUrl.toLowerCase();
@@ -521,6 +580,9 @@ export const getMemberResolvedAttachments = (
           dataUrl: effUrl,
           mimeType: inferMimeType(effUrl, effName, att.mimeType),
           createdAt: att.createdAt || (att as any).uploadedAt,
+          reviewStatus: att.reviewStatus,
+          rejectionReason: att.rejectionReason,
+          reviewedAt: att.reviewedAt,
         });
       }
     }

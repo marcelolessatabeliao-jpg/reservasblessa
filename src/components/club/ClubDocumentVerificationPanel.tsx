@@ -85,6 +85,11 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
   const { toast } = useToast();
   const [rejectingMemberId, setRejectingMemberId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
+  const [rejectingAttachment, setRejectingAttachment] = useState<{
+    memberId: string;
+    doc: { id: string; name: string; dataUrl: string; mimeType: string; createdAt?: string };
+  } | null>(null);
+  const [attachmentRejectionReason, setAttachmentRejectionReason] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   // Integrantes que necessitam de comprovação
@@ -165,7 +170,12 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
             ...(m.attachments || []).filter(
               (ma) => !localMember?.attachments?.some((la) => la.dataUrl === ma.dataUrl)
             ),
-          ];
+          ].map((att) => ({
+            ...att,
+            reviewStatus: 'APROVADO' as const,
+            rejectionReason: undefined,
+            reviewedAt: new Date().toISOString(),
+          }));
 
           return {
             ...m,
@@ -231,7 +241,22 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         vehicleColor: subscription.vehicleColor || currentSub.vehicleColor,
         notes: subscription.notes || currentSub.notes,
         endDate: subscription.endDate || currentSub.endDate,
-        attachments: mergedAttachments,
+        attachments: mergedAttachments.map((att) =>
+          member.role === 'TITULAR'
+            ? {
+                ...att,
+                reviewStatus: 'APROVADO' as const,
+                rejectionReason: undefined,
+                reviewedAt: new Date().toISOString(),
+              }
+            : att
+        ),
+        vehicleStickerStatus:
+          member.role === 'TITULAR' && (subscription.vehicleStickerPhotoUrl || currentSub.vehicleStickerPhotoUrl)
+            ? 'APROVADO'
+            : currentSub.vehicleStickerStatus,
+        vehicleStickerRejectionReason:
+          member.role === 'TITULAR' ? undefined : currentSub.vehicleStickerRejectionReason,
         members: updatedMembers,
         // NUNCA força a liberação do cadastro se estiver em débito ou inativo
         status: finalStatus,
@@ -467,8 +492,202 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
     }
   };
 
+  const handleReviewSingleAttachment = async (
+    member: ClubMember,
+    doc: { id: string; name: string; dataUrl: string; mimeType: string; createdAt?: string },
+    reviewStatus: 'APROVADO' | 'REJEITADO',
+    customReason?: string
+  ) => {
+    const cleanReason = (customReason ?? attachmentRejectionReason).trim();
+    if (reviewStatus === 'REJEITADO' && !cleanReason) {
+      toast({
+        title: 'Informe o motivo da recusa',
+        description: `Descreva por que o documento "${doc.name}" foi recusado para orientar o cliente.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      const { allState, currentSub } = await loadSingleSubFast();
+      const nowIso = new Date().toISOString();
+
+      const targetUrl = doc.dataUrl || '';
+      const targetId = doc.id;
+      const targetName = (doc.name || '').trim().toLowerCase();
+
+      const matchesDoc = (a: ClubAttachment) => {
+        const aUrl = a.dataUrl || (a as any).fileUrl || '';
+        const aName = (a.name || (a as any).fileName || '').trim().toLowerCase();
+        return (
+          (Boolean(targetId) && targetId !== 'primary-doc' && a.id === targetId) ||
+          (Boolean(targetUrl) && aUrl === targetUrl) ||
+          (Boolean(targetName) &&
+            targetName !== 'documento comprobatório' &&
+            targetName !== 'anexo do integrante' &&
+            aName === targetName)
+        );
+      };
+
+      const applyReviewToAttachment = (a: ClubAttachment): ClubAttachment =>
+        matchesDoc(a)
+          ? {
+              ...a,
+              reviewStatus,
+              rejectionReason: reviewStatus === 'REJEITADO' ? cleanReason : undefined,
+              reviewedAt: nowIso,
+            }
+          : a;
+
+      // Mescla anexos da assinatura para nunca perder arquivos
+      const baseSubAttachments: ClubAttachment[] = [
+        ...(subscription.attachments || []),
+        ...(currentSub.attachments || []).filter(
+          (ca) => !(subscription.attachments || []).some((la) => la.dataUrl === ca.dataUrl)
+        ),
+      ];
+      const updatedSubAttachments = baseSubAttachments.map(applyReviewToAttachment);
+
+      const isCarStickerDoc =
+        /carro|adesiv/i.test(doc.name || '') ||
+        (Boolean(currentSub.vehicleStickerPhotoUrl) && currentSub.vehicleStickerPhotoUrl === targetUrl) ||
+        (Boolean(subscription.vehicleStickerPhotoUrl) && subscription.vehicleStickerPhotoUrl === targetUrl);
+
+      const updatedMembers = currentSub.members.map((m) => {
+        if (m.id !== member.id) return m;
+        const localMember = subscription.members.find((lm) => lm.id === member.id);
+        const baseMemAtts: ClubAttachment[] = [
+          ...(localMember?.attachments || []),
+          ...(m.attachments || []).filter(
+            (ma) => !(localMember?.attachments || []).some((la) => la.dataUrl === ma.dataUrl)
+          ),
+        ];
+
+        const foundInMem = baseMemAtts.some(matchesDoc);
+        const foundInSub = updatedSubAttachments.some(matchesDoc);
+        let nextMemAtts = baseMemAtts.map(applyReviewToAttachment);
+
+        // Se o documento estava apenas em member.documentProofUrl (sem entrada nos arrays), cria entrada explícita para persistir o status individual
+        if (!foundInMem && !foundInSub && targetUrl) {
+          nextMemAtts = [
+            ...nextMemAtts,
+            {
+              id: targetId && targetId !== 'primary-doc' ? targetId : `doc-${Date.now()}`,
+              name: doc.name,
+              mimeType: doc.mimeType || 'image/jpeg',
+              dataUrl: targetUrl,
+              createdAt: doc.createdAt || nowIso,
+              reviewStatus,
+              rejectionReason: reviewStatus === 'REJEITADO' ? cleanReason : undefined,
+              reviewedAt: nowIso,
+            },
+          ];
+        }
+
+        const tempMember: ClubMember = { ...m, attachments: nextMemAtts };
+        const tempSub: ClubSubscription = { ...currentSub, attachments: updatedSubAttachments };
+        const resolvedAfter = getMemberResolvedAttachments(tempMember, tempSub).filter((d) => isRealMediaUrl(d.dataUrl));
+
+        const rejectedDocs = resolvedAfter.filter((d) => d.reviewStatus === 'REJEITADO');
+        const allApproved =
+          resolvedAfter.length > 0 && resolvedAfter.every((d) => d.reviewStatus === 'APROVADO');
+
+        if (rejectedDocs.length > 0) {
+          const combinedReason = rejectedDocs
+            .map((d) => `${d.name}: ${d.rejectionReason || 'Documento recusado pela administração'}`)
+            .join(' | ');
+          return {
+            ...m,
+            attachments: nextMemAtts,
+            documentVerified: false,
+            documentStatus: 'REJEITADO' as const,
+            documentRejectionReason: combinedReason,
+          };
+        }
+
+        if (allApproved) {
+          return {
+            ...m,
+            attachments: nextMemAtts,
+            documentVerified: true,
+            documentStatus: 'APROVADO' as const,
+            documentRejectionReason: undefined,
+            documentVerifiedAt: nowIso,
+            documentVerifiedBy: 'Administrador',
+          };
+        }
+
+        return {
+          ...m,
+          attachments: nextMemAtts,
+          documentVerified: false,
+          documentStatus: 'EM_ANALISE' as const,
+          documentRejectionReason: undefined,
+        };
+      });
+
+      const updatedSub: ClubSubscription = {
+        ...currentSub,
+        attachments: updatedSubAttachments,
+        members: updatedMembers,
+        vehicleStickerStatus: isCarStickerDoc
+          ? reviewStatus === 'REJEITADO'
+            ? 'REJEITADO'
+            : 'APROVADO'
+          : currentSub.vehicleStickerStatus,
+        vehicleStickerRejectionReason: isCarStickerDoc
+          ? reviewStatus === 'REJEITADO'
+            ? cleanReason
+            : undefined
+          : currentSub.vehicleStickerRejectionReason,
+        isModifiedFromSeed: true,
+        updatedAt: nowIso,
+      };
+
+      const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf || updatedSub.id;
+      if (permCode) {
+        await saveMemberPermanentDocs(
+          permCode,
+          updatedSub,
+          reviewStatus === 'REJEITADO' ? 'DOC_SINGLE_REJECT' : 'DOC_SINGLE_APPROVE'
+        );
+      }
+      const nextState: ClubDatabaseState = {
+        ...allState,
+        subscriptions: allState.subscriptions.map((s) => (s.id === updatedSub.id ? updatedSub : s)),
+      };
+      const savedState = await saveClubState(nextState, { waitForCloud: true });
+      onUpdateSub(updatedSub, savedState);
+
+      setRejectingAttachment(null);
+      setAttachmentRejectionReason('');
+
+      toast({
+        title:
+          reviewStatus === 'REJEITADO'
+            ? `Documento recusado: ${doc.name}`
+            : `Documento aprovado: ${doc.name}`,
+        description:
+          reviewStatus === 'REJEITADO'
+            ? `Motivo registrado para o cliente: "${cleanReason}"`
+            : `O arquivo "${doc.name}" foi marcado como aprovado.`,
+        variant: reviewStatus === 'REJEITADO' ? 'destructive' : 'default',
+      });
+    } catch (err) {
+      console.error('Erro ao avaliar documento individual:', err);
+      toast({
+        title: 'Erro ao salvar avaliação',
+        description: 'Não foi possível salvar o status deste documento.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleDeleteDoc = async (member: ClubMember, doc: ClubAttachment) => {
-    setProcessingMemberId(member.id);
+    setIsProcessing(true);
     try {
       const targetUrl = doc.dataUrl || (doc as any).fileUrl || '';
       const targetId = doc.id;
@@ -581,7 +800,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         variant: 'destructive',
       });
     } finally {
-      setProcessingMemberId(null);
+      setIsProcessing(false);
     }
   };
 
@@ -748,80 +967,234 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                             </span>
                           </div>
                         )}
-                        {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).map((doc) => (
-                          <div
-                            key={doc.id}
-                            className="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-300 shadow-2xs text-xs font-bold text-slate-800"
-                          >
+                        {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).map((doc) => {
+                          const effectiveDocStatus =
+                            doc.reviewStatus ||
+                            (member.documentVerified || member.documentStatus === 'APROVADO'
+                              ? 'APROVADO'
+                              : 'EM_ANALISE');
+                          const isDocRejected = effectiveDocStatus === 'REJEITADO';
+                          const isDocApproved = effectiveDocStatus === 'APROVADO';
+                          const isRejectingThisDoc =
+                            rejectingAttachment?.memberId === member.id &&
+                            (rejectingAttachment.doc.dataUrl === doc.dataUrl ||
+                              rejectingAttachment.doc.id === doc.id);
+                          const isCarPhoto = /carro|adesiv/i.test(doc.name || '');
+
+                          return (
                             <div
-                              onClick={() =>
-                                onPreviewAttachment?.({
-                                  name: doc.name,
-                                  dataUrl: doc.dataUrl,
-                                  mimeType: doc.mimeType,
-                                  createdAt: doc.createdAt,
-                                })
-                              }
-                              className="inline-flex items-center gap-2 cursor-pointer hover:text-emerald-800"
-                              title="Clique para visualizar o documento em tela cheia"
+                              key={doc.id}
+                              className={`w-full rounded-xl border p-2.5 shadow-2xs transition-colors ${
+                                isDocRejected
+                                  ? 'bg-rose-50/90 border-rose-300'
+                                  : isDocApproved
+                                    ? 'bg-emerald-50/70 border-emerald-300'
+                                    : 'bg-white border-slate-300'
+                              }`}
                             >
-                              {isRealMediaUrl(doc.dataUrl) && (doc.mimeType?.startsWith('image/') || doc.dataUrl?.startsWith('data:image/')) ? (
-                                <img
-                                  src={doc.dataUrl}
-                                  alt={doc.name}
-                                  className="w-6 h-6 rounded object-cover border border-slate-200"
-                                />
-                              ) : (
-                                <FileText className="w-4 h-4 text-emerald-700" />
-                              )}
-                              <span className="max-w-[180px] sm:max-w-[240px] truncate" title={doc.name}>
-                                {doc.name}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 ml-1 border-l pl-2 border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onPreviewAttachment?.({
-                                    name: doc.name,
-                                    dataUrl: doc.dataUrl,
-                                    mimeType: doc.mimeType,
-                                    createdAt: doc.createdAt,
-                                  })
-                                }
-                                className="p-1 rounded hover:bg-emerald-50 text-emerald-800 hover:text-emerald-950 font-bold"
-                                title="Visualizar documento"
-                              >
-                                <Eye className="w-4 h-4" />
-                              </button>
-                              {isRealMediaUrl(doc.dataUrl) && (
-                                <a
-                                  href={doc.dataUrl}
-                                  download={doc.name}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="p-1 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900"
-                                  title="Baixar arquivo"
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div
+                                  onClick={() =>
+                                    onPreviewAttachment?.({
+                                      name: doc.name,
+                                      dataUrl: doc.dataUrl,
+                                      mimeType: doc.mimeType,
+                                      createdAt: doc.createdAt,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-2 cursor-pointer hover:text-emerald-800 min-w-0 flex-1"
+                                  title="Clique para visualizar o documento em tela cheia"
                                 >
-                                  <Download className="w-4 h-4" />
-                                </a>
+                                  {isRealMediaUrl(doc.dataUrl) && (doc.mimeType?.startsWith('image/') || doc.dataUrl?.startsWith('data:image/')) ? (
+                                    <img
+                                      src={doc.dataUrl}
+                                      alt={doc.name}
+                                      className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0"
+                                    />
+                                  ) : (
+                                    <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
+                                  )}
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="max-w-[200px] sm:max-w-[280px] truncate text-xs font-bold text-slate-900" title={doc.name}>
+                                        {doc.name}
+                                      </span>
+                                      {isDocApproved && (
+                                        <Badge className="bg-emerald-700 text-white text-[9px] font-black px-1.5 py-0">
+                                          ✓ Aprovado
+                                        </Badge>
+                                      )}
+                                      {isDocRejected && (
+                                        <Badge className="bg-rose-600 text-white text-[9px] font-black px-1.5 py-0">
+                                          ✕ Recusado
+                                        </Badge>
+                                      )}
+                                      {!isDocApproved && !isDocRejected && (
+                                        <Badge className="bg-amber-400 text-slate-950 text-[9px] font-black px-1.5 py-0">
+                                          ⏳ Em análise
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1 ml-1 border-l pl-2 border-slate-200 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={() => handleReviewSingleAttachment(member, doc, 'APROVADO')}
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 ${
+                                      isDocApproved
+                                        ? 'bg-emerald-700 text-white'
+                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    }`}
+                                    title="Aprovar somente este documento"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span className="hidden sm:inline">Aprovar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={() => {
+                                      setRejectingMemberId(null);
+                                      setRejectingAttachment({ memberId: member.id, doc });
+                                      setAttachmentRejectionReason(
+                                        doc.rejectionReason ||
+                                          (isCarPhoto
+                                            ? 'Foto do carro fora do padrão: é obrigatório mostrar toda a traseira do veículo, o vidro com o adesivo e a placa legível para conferência do modelo.'
+                                            : '')
+                                      );
+                                    }}
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 ${
+                                      isDocRejected
+                                        ? 'bg-rose-600 text-white'
+                                        : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300'
+                                    }`}
+                                    title="Rejeitar somente este documento informando o motivo"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" />
+                                    <span className="hidden sm:inline">Rejeitar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onPreviewAttachment?.({
+                                        name: doc.name,
+                                        dataUrl: doc.dataUrl,
+                                        mimeType: doc.mimeType,
+                                        createdAt: doc.createdAt,
+                                      })
+                                    }
+                                    className="p-1 rounded hover:bg-emerald-50 text-emerald-800 hover:text-emerald-950 font-bold"
+                                    title="Visualizar documento"
+                                  >
+                                    <Eye className="w-4 h-4" />
+                                  </button>
+                                  {isRealMediaUrl(doc.dataUrl) && (
+                                    <a
+                                      href={doc.dataUrl}
+                                      download={doc.name}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="p-1 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900"
+                                      title="Baixar arquivo"
+                                    >
+                                      <Download className="w-4 h-4" />
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      handleDeleteDoc(member, doc);
+                                    }}
+                                    className="p-1 rounded hover:bg-rose-50 text-rose-600 hover:text-rose-800 disabled:opacity-40 cursor-pointer"
+                                    title="Apagar este anexo"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* MOTIVO DA RECUSA INDIVIDUAL DESTE ANEXO */}
+                              {isDocRejected && doc.rejectionReason && !isRejectingThisDoc && (
+                                <div className="mt-2 bg-rose-100/90 border border-rose-300 text-rose-950 text-[11px] rounded-lg px-2.5 py-1.5 font-medium">
+                                  <strong>⚠️ Motivo da recusa ({doc.name}):</strong> {doc.rejectionReason}
+                                </div>
                               )}
-                              <button
-                                type="button"
-                                disabled={isProcessing}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  handleDeleteDoc(member, doc);
-                                }}
-                                className="p-1 rounded hover:bg-rose-50 text-rose-600 hover:text-rose-800 disabled:opacity-40 cursor-pointer"
-                                title="Apagar este anexo"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+
+                              {/* CAMPO INLINE PARA INFORMAR MOTIVO DA RECUSA INDIVIDUAL */}
+                              {isRejectingThisDoc && (
+                                <div className="mt-2.5 bg-white border-2 border-rose-300 rounded-xl p-3 space-y-2 animate-in fade-in">
+                                  <div className="flex items-center justify-between gap-2 text-[11px] font-black text-rose-950 uppercase">
+                                    <span>Motivo da recusa de "{doc.name}":</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRejectingAttachment(null);
+                                        setAttachmentRejectionReason('');
+                                      }}
+                                      className="text-rose-700 hover:text-rose-900 font-bold"
+                                    >
+                                      Cancelar ✕
+                                    </button>
+                                  </div>
+
+                                  {/* Atalhos rápidos de motivo */}
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                      'Foto do carro fora do padrão: é obrigatório mostrar toda a traseira do veículo, o vidro com o adesivo e a placa legível para conferência do modelo.',
+                                      'Documento ilegível, borrado ou cortado. Envie uma foto nítida.',
+                                      'Documento vencido ou incompatível com a modalidade contratada.',
+                                    ].map((preset, pi) => (
+                                      <button
+                                        key={pi}
+                                        type="button"
+                                        onClick={() => setAttachmentRejectionReason(preset)}
+                                        className="text-[10px] font-bold px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-left cursor-pointer"
+                                      >
+                                        {pi === 0 ? '🚗 Foto do carro sem traseira/placa' : pi === 1 ? '📷 Foto ilegível/cortada' : '📄 Documento vencido/incompatível'}
+                                      </button>
+                                    ))}
+                                  </div>
+
+                                  <Input
+                                    value={attachmentRejectionReason}
+                                    onChange={(e) => setAttachmentRejectionReason(e.target.value)}
+                                    placeholder="Descreva o motivo da recusa deste documento específico..."
+                                    className="h-9 text-xs bg-white border-rose-300 focus-visible:ring-rose-500"
+                                  />
+                                  <div className="flex justify-end gap-2">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setRejectingAttachment(null);
+                                        setAttachmentRejectionReason('');
+                                      }}
+                                      className="h-8 text-xs font-bold text-slate-600"
+                                    >
+                                      Voltar
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={isProcessing}
+                                      onClick={() => handleReviewSingleAttachment(member, doc, 'REJEITADO')}
+                                      className="h-8 text-xs font-black bg-rose-600 hover:bg-rose-700 text-white"
+                                    >
+                                      Confirmar Recusa deste Documento
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {member.documentRejectionReason && !member.documentVerified && (

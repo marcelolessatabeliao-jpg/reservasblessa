@@ -137,6 +137,9 @@ export interface ClubAttachment {
   mimeType: string;
   dataUrl: string;
   createdAt: string;
+  reviewStatus?: 'EM_ANALISE' | 'APROVADO' | 'REJEITADO';
+  rejectionReason?: string;
+  reviewedAt?: string;
 }
 
 export interface ClubVisitRecord {
@@ -245,6 +248,7 @@ export interface ClubSubscription {
   vehicleStickerPhotoUrl?: string;
   vehicleStickerPhotoName?: string;
   vehicleStickerStatus?: 'PENDENTE' | 'APROVADO' | 'REJEITADO';
+  vehicleStickerRejectionReason?: string;
   notes?: string;
   asaasCustomerId?: string;
   asaasSubscriptionId?: string;
