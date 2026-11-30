@@ -12,7 +12,7 @@ import {
   User, Phone, CalendarPlus, Tag, History, ChevronDown, ChevronUp,
   Clock, CheckCircle, AlertTriangle, FileCheck, StickyNote,
   CalendarRange, QrCode, DollarSign, UserCheck, Hash, ArrowRight,
-  MessageCircle, Circle, Upload, HelpCircle, CreditCard, Home
+  MessageCircle, Circle, Upload, HelpCircle, CreditCard, Home, Sparkles
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
