@@ -391,7 +391,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
     try {
       setIsProcessing(true);
       const rawDataUrl = file.type.startsWith('image/')
-        ? await compressImageFile(file, 1200, 1200, 0.72)
+        ? await compressImageFile(file, 1800, 1800, 0.88)
         : await fileToDataUrl(file);
 
       const permCode = subscription.subscriptionCode || subscription.holderCpf || subscription.id;

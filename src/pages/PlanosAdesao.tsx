@@ -4033,7 +4033,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                           className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs h-9"
                         >
                           <a href={access.whatsappUrl} target="_blank" rel="noopener noreferrer">
-                            Enviar via WhatsApp
+                            Receber Login no WhatsApp
                             <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
                           </a>
                         </Button>

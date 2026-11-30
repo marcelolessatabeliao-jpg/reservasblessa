@@ -1375,9 +1375,9 @@ export const fileToDataUrl = (file: File): Promise<string> => {
 
 export const compressImageFile = (
   file: File,
-  maxWidth = 900,
-  maxHeight = 900,
-  quality = 0.65
+  maxWidth = 1800,
+  maxHeight = 1800,
+  quality = 0.88
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
     if (!file.type || !file.type.startsWith('image/')) {
@@ -4297,21 +4297,13 @@ export const generateAsaasChargeForClubInvoice = async (
     typeof window !== 'undefined'
       ? `${window.location.origin}/socio`
       : 'https://balneariolessa.com.br/socio';
+  const shortPortal = portalUrl.replace(/^https?:\/\//i, '');
+  const shortTitle = isStrictAnnualContract
+    ? `Lessa Club Anual${annualCreditInstallments > 1 ? ` ${annualCreditInstallments}x` : ''}`
+    : `Lessa Club ${invoice.installmentNumber}/${invoice.totalInstallments}`;
 
-  const asaasDescription = [
-    `Lessa Club (${subscription.subscriptionCode}) - ${
-      isStrictAnnualContract && billingType === 'PIX'
-        ? `Pagamento Anual Integral a Vista (PIX) - ${subscription.planSummaryLabel}`
-        : isStrictAnnualContract && billingType === 'CREDIT_CARD'
-        ? `Plano Anual Integral (${annualCreditInstallments}x no Cartao de Credito) - ${subscription.planSummaryLabel}`
-        : isStrictAnnualContract && billingType === 'DEBIT_CARD'
-        ? `Pagamento Anual Integral a Vista (Debito) - ${subscription.planSummaryLabel}`
-        : invoice.description || subscription.planSummaryLabel
-    }`,
-    `Portal do Socio: ${portalUrl}`,
-    `Usuario: ${loginUser}`,
-    `Senha: ${loginPass}`,
-  ].join('\n');
+  // Mantém a descrição compacta (< 145 caracteres) para o e-mail do Asaas nunca cortar Login/Senha
+  const asaasDescription = `${shortTitle} | Portal: ${shortPortal} | Login: ${loginUser} | Senha: ${loginPass}`;
 
   const paymentRequestBody: Record<string, any> = {
     orderId: options?.forceNew ? `${invoice.id}_${billingType.toLowerCase()}` : invoice.id,
@@ -4724,12 +4716,8 @@ export const generateAllAsaasInvoicesForSubscription = async (
           ? `${window.location.origin}/socio`
           : 'https://balneariolessa.com.br/socio';
 
-      const asaasDescription = [
-        `Lessa Club (${targetSub.subscriptionCode}) - ${inv.description || targetSub.planSummaryLabel}`,
-        `Portal do Socio: ${portalUrl}`,
-        `Usuario: ${loginUser}`,
-        `Senha: ${loginPass}`,
-      ].join('\n');
+      const shortPortal = portalUrl.replace(/^https?:\/\//i, '');
+      const asaasDescription = `Lessa Club ${inv.installmentNumber}/${inv.totalInstallments} | Portal: ${shortPortal} | Login: ${loginUser} | Senha: ${loginPass}`;
 
       const { data, error } = await supabase.functions.invoke('create-payment', {
         body: {
@@ -4870,15 +4858,8 @@ export const emitCarneMonthlyChargesInAsaas = async (
     }
 
     try {
-      const asaasDescription = [
-        `Lessa Club (${targetSub.subscriptionCode}) - ${inv.description || 'Mensalidade'} (${inv.installmentNumber}/${inv.totalInstallments})`,
-        params.activateCardRecurrence && params.cardLast4 ? `Recorrencia Cartao final ${params.cardLast4}` : '',
-        `Portal do Socio: ${portalUrl}`,
-        `Usuario: ${loginUser}`,
-        `Senha: ${loginPass}`,
-      ]
-        .filter(Boolean)
-        .join('\n');
+      const shortPortal = portalUrl.replace(/^https?:\/\//i, '');
+      const asaasDescription = `Lessa Club ${inv.installmentNumber}/${inv.totalInstallments} | Portal: ${shortPortal} | Login: ${loginUser} | Senha: ${loginPass}`;
 
       const { data, error } = await invokeEdgeFunctionWithTimeout('create-payment', {
         body: {
@@ -4968,12 +4949,8 @@ export const processClubCreditCardPayment = async (
       ? `${window.location.origin}/socio`
       : 'https://balneariolessa.com.br/socio';
 
-  const asaasDescription = [
-    `Lessa Club (${subscription.subscriptionCode}) - ${invoice.description || subscription.planSummaryLabel}`,
-    `Portal do Socio: ${portalUrl}`,
-    `Usuario: ${loginUser}`,
-    `Senha: ${loginPass}`,
-  ].join('\n');
+  const shortPortal = portalUrl.replace(/^https?:\/\//i, '');
+  const asaasDescription = `Lessa Club ${invoice.installmentNumber}/${invoice.totalInstallments} | Portal: ${shortPortal} | Login: ${loginUser} | Senha: ${loginPass}`;
 
   const { data, error } = await supabase.functions.invoke('create-payment', {
     body: {
@@ -5105,14 +5082,8 @@ export const generateUnifiedPaymentLink = async (
       ? `${window.location.origin}/socio`
       : 'https://balneariolessa.com.br/socio';
 
-  const asaasDescription = [
-    billingType === 'CREDIT_CARD'
-      ? `Lessa Club (${subscription.subscriptionCode}) - Quitação Unificada no Cartão de Crédito (${chosenInstallments}x de R$ ${perInstallment.toFixed(2).replace('.', ',')} | ${invoices.length} parcela(s))`
-      : `Lessa Club (${subscription.subscriptionCode}) - Quitação Unificada (${invoices.length} parcelas)`,
-    `Portal do Socio: ${portalUrl}`,
-    `Usuario: ${loginUser}`,
-    `Senha: ${loginPass}`,
-  ].join('\n');
+  const shortPortal = portalUrl.replace(/^https?:\/\//i, '');
+  const asaasDescription = `Lessa Club (${invoices.length}x) | Portal: ${shortPortal} | Login: ${loginUser} | Senha: ${loginPass}`;
 
   const requestBody: Record<string, any> = {
     orderId: `unified_${subscription.id}_${Date.now()}`,
@@ -5832,8 +5803,10 @@ export const verifyMemberProofDocument = async (
 // ============================================================================
 export const renderSubscriptionContractHtml = (
   subscription: ClubSubscription,
-  templates: ClubContractTemplate[] = DEFAULT_CONTRACT_TEMPLATES
+  templates: ClubContractTemplate[] = DEFAULT_CONTRACT_TEMPLATES,
+  options?: { includeAuditLogs?: boolean }
 ): string => {
+  const includeAuditLogs = Boolean(options?.includeAuditLogs);
   const candidateTpl = templates.find((t) => t.id === subscription.contractType);
   const candidateHtml = (candidateTpl?.contentHtml || '').trim();
   const isCandidateTruncated =
@@ -5942,22 +5915,23 @@ export const renderSubscriptionContractHtml = (
     effectiveAcceptanceLog?.ip ||
     subscription.contractSignatureIp ||
     'Assinatura Eletrônica Registrada';
-  const acceptanceEventLine = effectiveAcceptanceLog
-    ? `<div style="margin-top: 4px; font-size: 10px; color: #334155;">
+  const acceptanceEventLine =
+    includeAuditLogs && effectiveAcceptanceLog
+      ? `<div style="margin-top: 4px; font-size: 10px; color: #334155;">
         <strong>Evento Registrado:</strong> ${effectiveAcceptanceLog.event}${
-        effectiveAcceptanceLog.responsible
-          ? ` &nbsp;|&nbsp; <strong>Responsável:</strong> ${effectiveAcceptanceLog.responsible}`
-          : ''
-      }${
-        effectiveAcceptanceLog.url
-          ? ` &nbsp;|&nbsp; <strong>Origem:</strong> <span style="font-family: monospace; font-size: 9px;">${effectiveAcceptanceLog.url}</span>`
-          : ''
-      }
+          effectiveAcceptanceLog.responsible
+            ? ` &nbsp;|&nbsp; <strong>Responsável:</strong> ${effectiveAcceptanceLog.responsible}`
+            : ''
+        }${
+          effectiveAcceptanceLog.url
+            ? ` &nbsp;|&nbsp; <strong>Origem:</strong> <span style="font-family: monospace; font-size: 9px; word-break: break-all;">${effectiveAcceptanceLog.url}</span>`
+            : ''
+        }
       </div>`
-    : '';
+      : '';
 
   const auditLogsTableHtml =
-    effectiveAuditLogs && effectiveAuditLogs.length > 0
+    includeAuditLogs && effectiveAuditLogs && effectiveAuditLogs.length > 0
       ? `
       <div style="margin-top: 12px; border-top: 1px solid #cbd5e1; padding-top: 8px;">
         <div style="font-weight: bold; color: #005200; font-size: 10.5px; text-transform: uppercase; margin-bottom: 6px;">
@@ -6078,7 +6052,7 @@ export const renderSubscriptionContractHtml = (
     }
   }
 
-  return html;
+  return `<div class="club-contract-doc">${html}</div>`;
 };
 
 /**

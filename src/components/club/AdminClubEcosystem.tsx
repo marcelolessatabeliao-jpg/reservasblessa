@@ -5608,7 +5608,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   // Print Contract
   const handlePrintContract = (sub: ClubSubscription) => {
     if (!state) return;
-    const html = renderSubscriptionContractHtml(sub, state.contractTemplates);
+    const html = renderSubscriptionContractHtml(sub, state.contractTemplates, { includeAuditLogs: true });
     const printed = printDocumentHtml(`Contrato Lessa Club - ${sub.holderName}`, html);
     if (!printed) {
       toast({
@@ -5623,7 +5623,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const handlePrintCompleteTermsAndContract = (sub: ClubSubscription) => {
     if (!state) return;
     const termsHtml = renderSiteTermsHtml(sub, state.contractTemplates, siteTermsText);
-    const contractHtml = renderSubscriptionContractHtml(sub, state.contractTemplates);
+    const contractHtml = renderSubscriptionContractHtml(sub, state.contractTemplates, { includeAuditLogs: true });
     const fallbackEvidence = getLabcardAuditEvidenceByCard(sub.subscriptionCode);
     const signedAtStr =
       sub.acceptanceLog?.dateDisplay ||
@@ -7152,7 +7152,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 {quickSearchResults.slice(0, 30).map(({ member, subscription }, idx) => (
                   <div
                     key={`${subscription.id}_${member.id}_${idx}`}
-                    className={`rounded-xl border-2 p-3.5 flex items-center justify-between gap-3 ${
+                    className={`rounded-xl border-2 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden ${
                       subscription.status === 'ACTIVE'
                         ? 'border-emerald-500 bg-emerald-50/60'
                         : subscription.status === 'PENDING_TRANSFER'
@@ -7160,7 +7160,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         : 'border-rose-400 bg-rose-50/60'
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0 flex-1 break-words">
                       <div className="flex flex-wrap items-center gap-1.5 mb-1">
                         <Badge
                           className={
@@ -19936,7 +19936,8 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                     dangerouslySetInnerHTML={{
                       __html: renderSubscriptionContractHtml(
                         selectedSubForDetail,
-                        state.contractTemplates
+                        state.contractTemplates,
+                        { includeAuditLogs: true }
                       ),
                     }}
                   />
@@ -20039,7 +20040,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         const inputEl = e.target;
                         try {
                           const rawDataUrl = file.type.startsWith('image/')
-                            ? await compressImageFile(file, 1200, 1200, 0.72)
+                            ? await compressImageFile(file, 1800, 1800, 0.88)
                             : await fileToDataUrl(file);
                           const permCode = selectedSubForDetail.subscriptionCode || selectedSubForDetail.holderCpf || selectedSubForDetail.id;
                           const titularMember =
@@ -21872,7 +21873,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                       const file = e.target.files?.[0];
                                       if (!file) return;
                                       const rawDataUrl = file.type.startsWith('image/')
-                                        ? await compressImageFile(file, 1200, 1200, 0.72)
+                                        ? await compressImageFile(file, 1800, 1800, 0.88)
                                         : await fileToDataUrl(file);
                                       const permCode =
                                         selectedSubForDetail.subscriptionCode ||
@@ -22833,7 +22834,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
               }
             }}
           >
-            <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col">
+            <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92dvh] flex flex-col p-3 sm:p-6">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900 pr-6 truncate">
                   <Eye className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -22841,7 +22842,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 </DialogTitle>
                 {previewAttachment?.createdAt && (
                   <DialogDescription className="text-xs text-slate-500">
-                    Enviado em {formatDateBR(previewAttachment.createdAt)}
+                    Enviado em {formatDateBR(previewAttachment.createdAt)} • Arraste com 1 dedo para mover quando ampliado
                   </DialogDescription>
                 )}
               </DialogHeader>
@@ -22908,7 +22909,8 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           setPreviewZoom((z) => Math.min(4, Math.max(0.5, Number((z + delta).toFixed(2)))));
                         }
                       }}
-                      className={`flex-1 overflow-auto bg-slate-100 rounded-xl border border-slate-200 p-3 flex min-h-[320px] max-h-[68vh] ${
+                      style={{ WebkitOverflowScrolling: 'touch' }}
+                      className={`flex-1 overflow-auto overscroll-contain touch-pan-x touch-pan-y bg-slate-100 rounded-xl border border-slate-200 p-2 sm:p-3 flex min-h-[300px] max-h-[68dvh] ${
                         isImage && previewZoom > 1 ? 'items-start justify-start' : 'items-center justify-center'
                       }`}
                     >
@@ -22916,17 +22918,18 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         <img
                           src={effectiveUrl}
                           alt={previewAttachment.name}
-                          onClick={() => setPreviewZoom((z) => (z === 1 ? 2 : 1))}
-                          title={previewZoom === 1 ? 'Clique para ampliar (2x)' : 'Clique para ajustar (1x)'}
+                          draggable={false}
+                          onDoubleClick={() => setPreviewZoom((z) => (z === 1 ? 2.2 : 1))}
+                          title={previewZoom === 1 ? 'Toque duplo para ampliar (2.2x)' : 'Arraste para mover • Toque duplo para ajustar (1x)'}
                           style={
                             previewZoom === 1
                               ? undefined
-                              : { width: `${Math.round(previewZoom * 100)}%`, maxWidth: 'none' }
+                              : { width: `${Math.round(previewZoom * 100)}%`, maxWidth: 'none', height: 'auto' }
                           }
                           className={
                             previewZoom === 1
-                              ? 'max-w-full max-h-[64vh] object-contain rounded-lg shadow-md cursor-zoom-in transition-all'
-                              : 'h-auto rounded-lg shadow-md cursor-zoom-out transition-all'
+                              ? 'max-w-full max-h-[64dvh] object-contain rounded-lg shadow-md cursor-zoom-in select-none'
+                              : 'h-auto rounded-lg shadow-md cursor-grab active:cursor-grabbing select-none shrink-0'
                           }
                         />
                       ) : isPdf ? (
@@ -23067,7 +23070,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           MODAL: GERAR LINK DE CADASTRO PRÉ-PAGO (SEM PAGAMENTO NO FINAL)
       ===================================================================== */}
       <Dialog open={prePaidLinkModalOpen} onOpenChange={setPrePaidLinkModalOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl w-[calc(100vw-1.5rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-4 sm:p-6">
           <DialogHeader>
             <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">

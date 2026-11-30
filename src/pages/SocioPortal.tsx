@@ -1192,25 +1192,27 @@ const SocioPortal: React.FC = () => {
   return (
     <div className="relative min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 pb-20">
       {/* Header */}
-      <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 w-full max-w-full overflow-x-clip">
+        <div className="container mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Link
               to="/assinatura"
-              className="text-slate-300 hover:text-white flex items-center gap-1.5 text-sm font-medium"
+              className="text-slate-300 hover:text-white flex items-center gap-1 text-xs sm:text-sm font-medium shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" /> Voltar
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden xs:inline sm:inline">Voltar</span>
             </Link>
-            <div className="h-4 w-px bg-slate-700" />
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-400" />
-              <span className="font-black tracking-tight text-sm md:text-base">
-                PORTAL DO ASSOCIADO • LESSA CLUB
+            <div className="h-4 w-px bg-slate-700 shrink-0" />
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
+              <span className="font-black tracking-tight text-xs sm:text-sm md:text-base truncate">
+                <span className="sm:hidden">PORTAL DO SÓCIO</span>
+                <span className="hidden sm:inline">PORTAL DO ASSOCIADO • LESSA CLUB</span>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <a
               href="https://wa.me/5569992626140?text=Ol%C3%A1%2C+sou+associado+do+Balne%C3%A1rio+Lessa+e+gostaria+de+tirar+uma+d%C3%BAvida+sobre+a+%C3%A1rea+do+associado."
               target="_blank"
@@ -1218,9 +1220,11 @@ const SocioPortal: React.FC = () => {
             >
               <Button
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-bold shadow-sm px-2.5 sm:px-3 h-8 sm:h-9"
               >
-                <MessageCircle className="w-3.5 h-3.5 mr-1.5" /> Dúvidas no WhatsApp
+                <MessageCircle className="w-3.5 h-3.5 sm:mr-1.5 shrink-0" />
+                <span className="hidden sm:inline">Dúvidas no WhatsApp</span>
+                <span className="sm:hidden ml-1">WhatsApp</span>
               </Button>
             </a>
             {(subscription || loggedConsultant) && (
@@ -4371,10 +4375,10 @@ const SocioPortal: React.FC = () => {
                   </div>
 
                   <div
-                    className="prose prose-sm max-w-none bg-slate-50 p-3 sm:p-6 rounded-2xl border border-slate-200 overflow-x-auto"
+                    className="prose prose-sm max-w-none bg-slate-50 p-3 sm:p-6 rounded-2xl border border-slate-200 overflow-x-hidden"
                     dangerouslySetInnerHTML={{
                       __html: state
-                        ? renderSubscriptionContractHtml(subscription, state.contractTemplates)
+                        ? renderSubscriptionContractHtml(subscription, state.contractTemplates, { includeAuditLogs: false })
                         : '',
                     }}
                   />

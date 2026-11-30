@@ -4,6 +4,46 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Contrato oficial responsivo no mobile (evita deslizar para os lados e espaços vazios) */
+.club-contract-doc {
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  box-sizing: border-box;
+}
+
+.club-contract-doc * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .club-contract-doc {
+    font-size: 12px !important;
+    line-height: 1.55 !important;
+  }
+  .club-contract-doc table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+  .club-contract-doc td,
+  .club-contract-doc th {
+    word-break: break-word !important;
+    white-space: normal !important;
+    padding: 5px 6px !important;
+    font-size: 11px !important;
+  }
+}
+
 @layer base {
   :root {
     --background: 140 25% 98%; /* Classic light background */
