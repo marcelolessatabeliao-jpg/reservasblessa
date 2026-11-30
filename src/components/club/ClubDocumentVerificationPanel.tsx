@@ -950,20 +950,46 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
               </div>
 
               {/* SEÇÃO DE ARQUIVOS ANEXADOS E AÇÕES DO ADMINISTRADOR */}
-              <div className="bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex-1 min-w-0">
+              <div className="bg-slate-50 rounded-xl border border-slate-200 p-3.5 sm:p-4 flex flex-col gap-3">
+                {/* Cabeçalho + botão de anexar */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase text-slate-600 tracking-wide">
+                    {hasProof
+                      ? `Comprovantes anexados para conferência (${memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).length}):`
+                      : 'Comprovante para conferência:'}
+                  </span>
+                  <div className="shrink-0">
+                    <Label
+                      htmlFor={`upload-doc-member-${member.id}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg font-bold text-xs cursor-pointer shadow-2xs transition-colors"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-emerald-800" />
+                      <span>{hasProof ? 'Substituir / Anexar Mais' : 'Anexar Documento'}</span>
+                    </Label>
+                    <input
+                      id={`upload-doc-member-${member.id}`}
+                      type="file"
+                      accept="image/*,.pdf,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadMemberDoc(member, f);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Lista de documentos em largura total */}
+                <div className="w-full min-w-0">
                   {hasProof ? (
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-black uppercase text-slate-600 block">
-                        Comprovante anexado para conferência:
-                      </span>
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="space-y-2.5">
+                      <div className="flex flex-col gap-2">
                         {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).length === 0 && (
                           <div className="w-full rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-amber-950 font-semibold flex items-center gap-2">
                             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                             <span>
                               O registro antigo ({member.documentProofName || 'anexo anterior'}) está sem arquivo salvo na nuvem.
-                              Reenvie o comprovante pelo botão ao lado para gravar permanentemente no Storage.
+                              Reenvie o comprovante pelo botão acima para gravar permanentemente no Storage.
                             </span>
                           </div>
                         )}
@@ -984,7 +1010,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                           return (
                             <div
                               key={doc.id}
-                              className={`w-full rounded-xl border p-2.5 shadow-2xs transition-colors ${
+                              className={`w-full rounded-xl border p-3 shadow-2xs transition-colors ${
                                 isDocRejected
                                   ? 'bg-rose-50/90 border-rose-300'
                                   : isDocApproved
@@ -992,7 +1018,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                     : 'bg-white border-slate-300'
                               }`}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                 <div
                                   onClick={() =>
                                     onPreviewAttachment?.({
@@ -1002,35 +1028,37 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                       createdAt: doc.createdAt,
                                     })
                                   }
-                                  className="inline-flex items-center gap-2 cursor-pointer hover:text-emerald-800 min-w-0 flex-1"
+                                  className="inline-flex items-center gap-2.5 cursor-pointer hover:text-emerald-800 min-w-0 flex-1"
                                   title="Clique para visualizar o documento em tela cheia"
                                 >
                                   {isRealMediaUrl(doc.dataUrl) && (doc.mimeType?.startsWith('image/') || doc.dataUrl?.startsWith('data:image/')) ? (
                                     <img
                                       src={doc.dataUrl}
                                       alt={doc.name}
-                                      className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0"
+                                      className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
                                     />
                                   ) : (
-                                    <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
+                                    <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                                      <FileText className="w-5 h-5 text-emerald-700" />
+                                    </div>
                                   )}
                                   <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="max-w-[200px] sm:max-w-[280px] truncate text-xs font-bold text-slate-900" title={doc.name}>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="truncate text-xs sm:text-sm font-bold text-slate-900" title={doc.name}>
                                         {doc.name}
                                       </span>
                                       {isDocApproved && (
-                                        <Badge className="bg-emerald-700 text-white text-[9px] font-black px-1.5 py-0">
+                                        <Badge className="bg-emerald-700 text-white text-[10px] font-black px-2 py-0.5 whitespace-nowrap shrink-0">
                                           ✓ Aprovado
                                         </Badge>
                                       )}
                                       {isDocRejected && (
-                                        <Badge className="bg-rose-600 text-white text-[9px] font-black px-1.5 py-0">
+                                        <Badge className="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 whitespace-nowrap shrink-0">
                                           ✕ Recusado
                                         </Badge>
                                       )}
                                       {!isDocApproved && !isDocRejected && (
-                                        <Badge className="bg-amber-400 text-slate-950 text-[9px] font-black px-1.5 py-0">
+                                        <Badge className="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 whitespace-nowrap shrink-0">
                                           ⏳ Em análise
                                         </Badge>
                                       )}
@@ -1038,12 +1066,12 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-1 ml-1 border-l pl-2 border-slate-200 shrink-0">
+                                <div className="flex items-center justify-end gap-1.5 sm:border-l sm:pl-2.5 border-slate-200 shrink-0">
                                   <button
                                     type="button"
                                     disabled={isProcessing}
                                     onClick={() => handleReviewSingleAttachment(member, doc, 'APROVADO')}
-                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 ${
                                       isDocApproved
                                         ? 'bg-emerald-700 text-white'
                                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
@@ -1051,7 +1079,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                     title="Aprovar somente este documento"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">Aprovar</span>
+                                    <span>Aprovar</span>
                                   </button>
                                   <button
                                     type="button"
@@ -1066,7 +1094,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                             : '')
                                       );
                                     }}
-                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 ${
                                       isDocRejected
                                         ? 'bg-rose-600 text-white'
                                         : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300'
@@ -1074,7 +1102,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                     title="Rejeitar somente este documento informando o motivo"
                                   >
                                     <XCircle className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">Rejeitar</span>
+                                    <span>Rejeitar</span>
                                   </button>
                                   <button
                                     type="button"
@@ -1086,7 +1114,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                         createdAt: doc.createdAt,
                                       })
                                     }
-                                    className="p-1 rounded hover:bg-emerald-50 text-emerald-800 hover:text-emerald-950 font-bold"
+                                    className="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-800 hover:text-emerald-950 font-bold"
                                     title="Visualizar documento"
                                   >
                                     <Eye className="w-4 h-4" />
@@ -1097,7 +1125,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                       download={doc.name}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="p-1 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900"
+                                      className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-slate-900"
                                       title="Baixar arquivo"
                                     >
                                       <Download className="w-4 h-4" />
@@ -1111,7 +1139,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                       e.stopPropagation();
                                       handleDeleteDoc(member, doc);
                                     }}
-                                    className="p-1 rounded hover:bg-rose-50 text-rose-600 hover:text-rose-800 disabled:opacity-40 cursor-pointer"
+                                    className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 hover:text-rose-800 disabled:opacity-40 cursor-pointer"
                                     title="Apagar este anexo"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -1121,23 +1149,23 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
 
                               {/* MOTIVO DA RECUSA INDIVIDUAL DESTE ANEXO */}
                               {isDocRejected && doc.rejectionReason && !isRejectingThisDoc && (
-                                <div className="mt-2 bg-rose-100/90 border border-rose-300 text-rose-950 text-[11px] rounded-lg px-2.5 py-1.5 font-medium">
+                                <div className="mt-2.5 bg-rose-100/90 border border-rose-300 text-rose-950 text-xs rounded-lg px-3 py-2 font-medium">
                                   <strong>⚠️ Motivo da recusa ({doc.name}):</strong> {doc.rejectionReason}
                                 </div>
                               )}
 
                               {/* CAMPO INLINE PARA INFORMAR MOTIVO DA RECUSA INDIVIDUAL */}
                               {isRejectingThisDoc && (
-                                <div className="mt-2.5 bg-white border-2 border-rose-300 rounded-xl p-3 space-y-2 animate-in fade-in">
-                                  <div className="flex items-center justify-between gap-2 text-[11px] font-black text-rose-950 uppercase">
-                                    <span>Motivo da recusa de "{doc.name}":</span>
+                                <div className="mt-3 bg-white border-2 border-rose-300 rounded-xl p-3.5 space-y-2.5 animate-in fade-in">
+                                  <div className="flex items-center justify-between gap-2 text-xs font-black text-rose-950 uppercase">
+                                    <span>Motivo da recusa de &ldquo;{doc.name}&rdquo;:</span>
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setRejectingAttachment(null);
                                         setAttachmentRejectionReason('');
                                       }}
-                                      className="text-rose-700 hover:text-rose-900 font-bold"
+                                      className="text-rose-700 hover:text-rose-900 font-bold shrink-0"
                                     >
                                       Cancelar ✕
                                     </button>
@@ -1154,18 +1182,19 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                         key={pi}
                                         type="button"
                                         onClick={() => setAttachmentRejectionReason(preset)}
-                                        className="text-[10px] font-bold px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-left cursor-pointer"
+                                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-left cursor-pointer transition-colors"
                                       >
                                         {pi === 0 ? '🚗 Foto do carro sem traseira/placa' : pi === 1 ? '📷 Foto ilegível/cortada' : '📄 Documento vencido/incompatível'}
                                       </button>
                                     ))}
                                   </div>
 
-                                  <Input
+                                  <textarea
+                                    rows={2}
                                     value={attachmentRejectionReason}
                                     onChange={(e) => setAttachmentRejectionReason(e.target.value)}
                                     placeholder="Descreva o motivo da recusa deste documento específico..."
-                                    className="h-9 text-xs bg-white border-rose-300 focus-visible:ring-rose-500"
+                                    className="w-full rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 resize-y"
                                   />
                                   <div className="flex justify-end gap-2">
                                     <Button
@@ -1198,43 +1227,28 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                       </div>
 
                       {member.documentRejectionReason && !member.documentVerified && (
-                        <div className="bg-rose-100/80 border border-rose-300 text-rose-950 text-xs rounded-lg p-2 font-medium mt-1">
-                          <strong>⚠️ Motivo da recusa anterior:</strong> {member.documentRejectionReason}
+                        <div className="bg-rose-100/80 border border-rose-300 text-rose-950 text-xs rounded-lg p-2.5 font-medium">
+                          <strong>⚠️ Motivo da recusa registrada:</strong> {member.documentRejectionReason}
                         </div>
                       )}
                     </div>
                   ) : (
                     <div className="text-xs text-rose-700 font-bold flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>Nenhum documento anexado ainda. Anexe o arquivo abaixo para permitir a validação.</span>
+                      <span>Nenhum documento anexado ainda. Anexe o arquivo acima para permitir a validação.</span>
                     </div>
                   )}
                 </div>
 
-                {/* BOTÕES DE CONTROLE DO ADMIN */}
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {/* Botão de Upload / Tirar Foto */}
-                  <Label
-                    htmlFor={`upload-doc-member-${member.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl font-bold text-xs cursor-pointer shadow-xs transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-emerald-800" />
-                    <span>{hasProof ? 'Substituir / Anexar Mais' : 'Anexar Documento'}</span>
-                  </Label>
-                  <input
-                    id={`upload-doc-member-${member.id}`}
-                    type="file"
-                    accept="image/*,.pdf,.doc,.docx"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadMemberDoc(member, f);
-                    }}
-                  />
-
-                  {/* Botões de Aprovação e Recusa pelo Administrador */}
-                  {hasProof && (
-                    <>
+                {/* BARRA DE AÇÕES GERAIS DO INTEGRANTE */}
+                {hasProof && (
+                  <div className="border-t border-slate-200 pt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500 font-semibold">
+                      {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).length > 1
+                        ? 'Ação em lote (todos os documentos deste integrante):'
+                        : 'Ação rápida:'}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
                       {member.documentVerified ? (
                         <Button
                           type="button"
@@ -1242,7 +1256,7 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                           variant="outline"
                           disabled={isProcessing}
                           onClick={() => handleRevoke(member)}
-                          className="h-9 text-xs font-bold border-amber-400 text-amber-900 bg-amber-50 hover:bg-amber-100 gap-1.5"
+                          className="h-8 text-xs font-bold border-amber-400 text-amber-900 bg-amber-50 hover:bg-amber-100 gap-1.5"
                           title="Revogar validação para reanálise"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> Desfazer Validação
@@ -1254,9 +1268,12 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                             size="sm"
                             disabled={isProcessing}
                             onClick={() => handleApprove(member)}
-                            className="h-9 px-4 text-xs font-black bg-emerald-700 hover:bg-emerald-800 text-white shadow-md gap-1.5 cursor-pointer"
+                            className="h-8 px-3.5 text-xs font-black bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs gap-1.5 cursor-pointer"
                           >
-                            <CheckCircle2 className="w-4 h-4" /> Aprovar Documento
+                            <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                            {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).length > 1
+                              ? 'Aprovar Todos'
+                              : 'Aprovar Documento'}
                           </Button>
 
                           <Button
@@ -1265,18 +1282,22 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                             variant="destructive"
                             disabled={isProcessing}
                             onClick={() => {
+                              setRejectingAttachment(null);
                               setRejectingMemberId(member.id);
                               setRejectionReason(member.documentRejectionReason || '');
                             }}
-                            className="h-9 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs gap-1.5"
+                            className="h-8 px-3.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs gap-1.5"
                           >
-                            <XCircle className="w-3.5 h-3.5" /> Rejeitar Documento
+                            <XCircle className="w-3.5 h-3.5" />{' '}
+                            {memberDocs.filter((d) => isRealMediaUrl(d.dataUrl)).length > 1
+                              ? 'Rejeitar Todos'
+                              : 'Rejeitar Documento'}
                           </Button>
                         </>
                       )}
-                    </>
-                  )}
-                </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* DIÁLOGO / CAMPO INLINE PARA RECUSA COM MOTIVO */}
