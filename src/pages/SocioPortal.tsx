@@ -88,6 +88,7 @@ import {
   getValidityLabelFromDate,
   getMemberResolvedAttachments,
   isMemberBlockedForMissingDoc,
+  isSubscriptionBlockedByVehicleSticker,
   isClubDateExpired,
   attachMemberProofDocument,
   compressImageFile,
@@ -560,11 +561,15 @@ const SocioPortal: React.FC = () => {
       subscription.contractType === 'FAMILY_PUBLICIDADE' ||
       (subscription.planSummaryLabel && /family|adesiv|publicidade/i.test(subscription.planSummaryLabel));
 
+    // No Plano Lessa Family, se a foto do carro estiver ausente ou rejeitada, o plano fica INATIVO para TODOS
+    if (isSubscriptionBlockedByVehicleSticker(subscription)) {
+      return false;
+    }
+
     if (isFamily && !(subscription.status === 'ACTIVE' && subscription.manualStatusOverride)) {
-      const hasSticker = !!subscription.vehicleStickerPhotoUrl;
       const dependents = subscription.members?.filter((m, idx) => m.role === 'DEPENDENTE' && idx > 0) || [];
       const hasAllDepDocs = dependents.length === 0 || dependents.every((d) => memberHasProofDocument(d, subscription));
-      if (!hasSticker || !hasAllDepDocs) {
+      if (!hasAllDepDocs) {
         return false;
       }
     }
@@ -1141,16 +1146,41 @@ const SocioPortal: React.FC = () => {
       const dataUrl = file.type.startsWith('image/')
         ? await compressImageFile(file)
         : await fileToDataUrl(file);
+      const nowIso = new Date().toISOString();
+      const newStickerName = file.name.toLowerCase().includes('carro')
+        ? file.name
+        : `Carro_Adesivado_${file.name}`;
+      const newStickerAtt = {
+        id: `att_sticker_${Date.now()}`,
+        name: newStickerName,
+        mimeType: file.type || 'image/jpeg',
+        dataUrl,
+        createdAt: nowIso,
+        reviewStatus: 'EM_ANALISE' as const,
+      };
+      // Remove fotos de carro anteriores que haviam sido recusadas para dar lugar à nova foto
+      const cleanedSubAttachments = (subscription.attachments || []).filter(
+        (a) => !(/carro|adesiv/i.test(a.name || '') && a.reviewStatus === 'REJEITADO')
+      );
+      const cleanedMembers = (subscription.members || []).map((m) => ({
+        ...m,
+        attachments: (m.attachments || []).filter(
+          (a) => !(/carro|adesiv/i.test(a.name || '') && a.reviewStatus === 'REJEITADO')
+        ),
+      }));
+
       const updatedSub: ClubSubscription = {
         ...subscription,
         vehiclePlate: vehiclePlateInput.trim().toUpperCase() || subscription.vehiclePlate,
         vehicleModel: vehicleModelInput.trim() || subscription.vehicleModel,
         vehicleColor: vehicleColorInput.trim() || subscription.vehicleColor,
         vehicleStickerPhotoUrl: dataUrl,
-        vehicleStickerPhotoName: file.name,
+        vehicleStickerPhotoName: newStickerName,
         vehicleStickerStatus: 'PENDENTE',
         vehicleStickerRejectionReason: undefined,
-        updatedAt: new Date().toISOString(),
+        attachments: [...cleanedSubAttachments, newStickerAtt],
+        members: cleanedMembers,
+        updatedAt: nowIso,
         isModifiedFromSeed: true,
       };
       const nextState: ClubDatabaseState = {

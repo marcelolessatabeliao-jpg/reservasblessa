@@ -613,11 +613,79 @@ export const getMemberDocumentStatus = (
   return 'PENDENTE_ANEXO';
 };
 
+export const isSubscriptionFamilyPublicidade = (
+  sub?: Partial<ClubSubscription> | null
+): boolean => {
+  if (!sub) return false;
+  if (sub.contractType === 'FAMILY_PUBLICIDADE') return true;
+  if (sub.planSummaryLabel && /family|adesiv|publicidade/i.test(sub.planSummaryLabel)) return true;
+  return (sub.members || []).some(
+    (m) =>
+      m.modalityCode === 'PUBLICIDADE' ||
+      /family|adesiv|publicidade/i.test(m.modalityName || '')
+  );
+};
+
+export const isSubscriptionBlockedByVehicleSticker = (
+  sub?: Partial<ClubSubscription> | null
+): boolean => {
+  if (!sub || !isSubscriptionFamilyPublicidade(sub)) return false;
+
+  // Foto do carro expressamente rejeitada
+  if (sub.vehicleStickerStatus === 'REJEITADO') return true;
+
+  // Verifica nos anexos da assinatura e dos integrantes se existe foto do carro válida
+  const allAtts = [
+    ...(sub.attachments || []),
+    ...(sub.members || []).flatMap((m) => m.attachments || []),
+  ];
+  const carAtts = allAtts.filter((a) => {
+    const url = a.dataUrl || (a as any).fileUrl || '';
+    const name = a.name || (a as any).fileName || '';
+    const isReal =
+      Boolean(url) &&
+      url !== 'HAS_DOC_ATTACHED' &&
+      url !== 'HAS_DOC_REMOTE' &&
+      !url.startsWith('HAS_DOC_') &&
+      !url.includes('[COMPACTED_LOCAL]');
+    return (
+      isReal &&
+      (/carro|adesiv/i.test(name) ||
+        (Boolean(sub.vehicleStickerPhotoUrl) && url === sub.vehicleStickerPhotoUrl))
+    );
+  });
+
+  // Se existe foto do carro recusada e nenhuma outra aprovada, permanece bloqueado
+  const hasRejectedCarAtt = carAtts.some((a) => a.reviewStatus === 'REJEITADO');
+  const hasApprovedCarAtt = carAtts.some((a) => a.reviewStatus === 'APROVADO');
+  if (hasRejectedCarAtt && !hasApprovedCarAtt) return true;
+
+  // Verifica se há foto do carro anexada (em vehicleStickerPhotoUrl ou nos anexos)
+  const hasRealStickerUrl =
+    Boolean(
+      sub.vehicleStickerPhotoUrl &&
+        sub.vehicleStickerPhotoUrl.trim().length > 0 &&
+        sub.vehicleStickerPhotoUrl !== 'HAS_DOC_ATTACHED' &&
+        sub.vehicleStickerPhotoUrl !== 'HAS_DOC_REMOTE' &&
+        !sub.vehicleStickerPhotoUrl.startsWith('HAS_DOC_') &&
+        !sub.vehicleStickerPhotoUrl.includes('[COMPACTED_LOCAL]')
+    ) || carAtts.length > 0;
+
+  if (!hasRealStickerUrl) return true;
+
+  return false;
+};
+
 export const isMemberBlockedForMissingDoc = (
   member?: Partial<ClubMember> | null,
   sub?: Partial<ClubSubscription> | null
 ): boolean => {
   if (!member) return false;
+
+  // No Plano Lessa Family, se a foto do carro estiver ausente ou rejeitada, TODOS os integrantes ficam inativos
+  if (sub && isSubscriptionBlockedByVehicleSticker(sub)) {
+    return true;
+  }
 
   const hasRealDoc = memberHasProofUploaded(member, sub);
   const rule = getPlanDocumentRule(member.modalityCode, member.modalityName);
@@ -760,7 +828,10 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
 
   const titularMember =
     (sub.members || []).find((m) => m.role === 'TITULAR') || (sub.members || [])[0];
-  const holderMissingDoc = titularMember ? isMemberBlockedForMissingDoc(titularMember, sub) : false;
+  const vehicleStickerBlocked = isSubscriptionBlockedByVehicleSticker(sub);
+  const holderMissingDoc =
+    (titularMember ? isMemberBlockedForMissingDoc(titularMember, sub) : false) ||
+    vehicleStickerBlocked;
 
   const rawReasons: InactivityReason[] =
     sub.inactivityReasons && sub.inactivityReasons.length > 0
@@ -784,9 +855,13 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
   const hasManualReason =
     expandedReasons.has('SOLICITACAO_CLIENTE') || expandedReasons.has('ADMINISTRATIVO');
 
-  // Só atua automaticamente se o cadastro estiver inativo ou com motivos/pendências financeiras/documentais
+  // Só atua automaticamente se o cadastro estiver inativo ou com motivos/pendências financeiras/documentais (ou foto do carro ausente/rejeitada no Lessa Family)
   const shouldEvaluate =
-    sub.status === 'INACTIVE' || isReasonFinance || isReasonDocs || hasFinancialDebt;
+    sub.status === 'INACTIVE' ||
+    isReasonFinance ||
+    isReasonDocs ||
+    hasFinancialDebt ||
+    vehicleStickerBlocked;
 
   if (!shouldEvaluate) {
     return sub;

@@ -627,10 +627,41 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         };
       });
 
+      const shouldInactivateWholePlan = isCarStickerDoc && reviewStatus === 'REJEITADO';
+      const existingReasons =
+        currentSub.inactivityReasons ||
+        (currentSub.inactivityReason ? [currentSub.inactivityReason] : []);
+      const nextReasonsForCarReject: InactivityReason[] = Array.from(
+        new Set<InactivityReason>([...existingReasons, 'FALTA_DOCUMENTOS'])
+      );
+      const nextPrimaryReasonForCarReject: InactivityReason = nextReasonsForCarReject.includes('MENSALIDADE_VENCIDA')
+        ? 'MENSALIDADE_E_DOCUMENTOS'
+        : 'FALTA_DOCUMENTOS';
+
+      const finalMembers = shouldInactivateWholePlan
+        ? updatedMembers.map((m) => ({
+            ...m,
+            status: 'INACTIVE' as const,
+            inactivityReason: nextPrimaryReasonForCarReject,
+            inactivityReasons: nextReasonsForCarReject,
+          }))
+        : updatedMembers;
+
       const updatedSub: ClubSubscription = {
         ...currentSub,
         attachments: updatedSubAttachments,
-        members: updatedMembers,
+        members: finalMembers,
+        status: shouldInactivateWholePlan ? 'INACTIVE' : currentSub.status,
+        manualStatusOverride: shouldInactivateWholePlan ? false : currentSub.manualStatusOverride,
+        inactivityReason: shouldInactivateWholePlan
+          ? nextPrimaryReasonForCarReject
+          : currentSub.inactivityReason,
+        inactivityReasons: shouldInactivateWholePlan
+          ? nextReasonsForCarReject
+          : currentSub.inactivityReasons,
+        inactivityNotes: shouldInactivateWholePlan
+          ? `Foto do carro adesivado recusada: ${cleanReason}`
+          : currentSub.inactivityNotes,
         vehicleStickerStatus: isCarStickerDoc
           ? reviewStatus === 'REJEITADO'
             ? 'REJEITADO'
@@ -670,7 +701,9 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
             : `Documento aprovado: ${doc.name}`,
         description:
           reviewStatus === 'REJEITADO'
-            ? `Motivo registrado para o cliente: "${cleanReason}"`
+            ? shouldInactivateWholePlan
+              ? `Plano INATIVADO para todos os integrantes até o envio de nova foto do carro. Motivo: "${cleanReason}"`
+              : `Motivo registrado para o cliente: "${cleanReason}"`
             : `O arquivo "${doc.name}" foi marcado como aprovado.`,
         variant: reviewStatus === 'REJEITADO' ? 'destructive' : 'default',
       });
@@ -736,10 +769,74 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         ? subscription.attachments || []
         : (subscription.attachments || []).filter((a) => !matchesTarget(a));
 
+      const deletedIsCarPhoto =
+        /carro|adesiv/i.test(doc.name || '') ||
+        (Boolean(subscription.vehicleStickerPhotoUrl) &&
+          subscription.vehicleStickerPhotoUrl === targetUrl);
+      const remainingCarAtt = [
+        ...updatedSubAtts,
+        ...updatedMembers.flatMap((m) => m.attachments || []),
+      ].find((a) => /carro|adesiv/i.test(a.name || (a as any).fileName || ''));
+      const isFamilyPlan =
+        subscription.contractType === 'FAMILY_PUBLICIDADE' ||
+        /family|adesiv|publicidade/i.test(subscription.planSummaryLabel || '') ||
+        updatedMembers.some(
+          (m) =>
+            m.modalityCode === 'PUBLICIDADE' ||
+            /family|adesiv|publicidade/i.test(m.modalityName || '')
+        );
+      const shouldInactivateForMissingCar =
+        deletedIsCarPhoto && isFamilyPlan && !remainingCarAtt;
+
+      const existingDelReasons =
+        subscription.inactivityReasons ||
+        (subscription.inactivityReason ? [subscription.inactivityReason] : []);
+      const nextDelReasons: InactivityReason[] = Array.from(
+        new Set<InactivityReason>([...existingDelReasons, 'FALTA_DOCUMENTOS'])
+      );
+      const nextDelPrimaryReason: InactivityReason = nextDelReasons.includes('MENSALIDADE_VENCIDA')
+        ? 'MENSALIDADE_E_DOCUMENTOS'
+        : 'FALTA_DOCUMENTOS';
+
       const updatedSub: ClubSubscription = {
         ...subscription,
         attachments: updatedSubAtts,
-        members: updatedMembers,
+        members: shouldInactivateForMissingCar
+          ? updatedMembers.map((m) => ({
+              ...m,
+              status: 'INACTIVE' as const,
+              inactivityReason: nextDelPrimaryReason,
+              inactivityReasons: nextDelReasons,
+            }))
+          : updatedMembers,
+        vehicleStickerPhotoUrl: deletedIsCarPhoto
+          ? remainingCarAtt?.dataUrl || ''
+          : subscription.vehicleStickerPhotoUrl,
+        vehicleStickerPhotoName: deletedIsCarPhoto
+          ? remainingCarAtt?.name || ''
+          : subscription.vehicleStickerPhotoName,
+        vehicleStickerStatus: deletedIsCarPhoto
+          ? remainingCarAtt
+            ? remainingCarAtt.reviewStatus === 'APROVADO'
+              ? 'APROVADO'
+              : remainingCarAtt.reviewStatus === 'REJEITADO'
+                ? 'REJEITADO'
+                : 'PENDENTE'
+            : 'PENDENTE'
+          : subscription.vehicleStickerStatus,
+        status: shouldInactivateForMissingCar ? 'INACTIVE' : subscription.status,
+        manualStatusOverride: shouldInactivateForMissingCar
+          ? false
+          : subscription.manualStatusOverride,
+        inactivityReason: shouldInactivateForMissingCar
+          ? nextDelPrimaryReason
+          : subscription.inactivityReason,
+        inactivityReasons: shouldInactivateForMissingCar
+          ? nextDelReasons
+          : subscription.inactivityReasons,
+        inactivityNotes: shouldInactivateForMissingCar
+          ? 'Foto do carro adesivado ausente (obrigatória para ativação do Plano Lessa Family).'
+          : subscription.inactivityNotes,
         updatedAt: new Date().toISOString(),
         isModifiedFromSeed: true,
       };
