@@ -2245,19 +2245,74 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       .sort((a, b) => b.count - a.count);
   }, [state?.subscriptions, personFilter]);
 
-  // Função auxiliar para timestamp de criação do associado
-  const getSubTimestamp = (sub: ClubSubscription): number => {
+  // Função auxiliar para normalizar a data real de criação do associado (corrige datas futuras invertidas de importações legadas)
+  const getNormalizedSubDate = (sub: ClubSubscription): Date | null => {
+    const parseAnyDate = (val?: string): Date | null => {
+      if (!val) return null;
+      const str = String(val).trim();
+      if (!str) return null;
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(str)) {
+        const [datePart, timePart] = str.split(' ');
+        const [d, m, y] = datePart.split('/').map(Number);
+        const [hh, mm, ss] = timePart ? timePart.split(':').map(Number) : [0, 0, 0];
+        const dt = new Date(y, m - 1, d, hh || 0, mm || 0, ss || 0);
+        return isNaN(dt.getTime()) ? null : dt;
+      }
+      const dt = new Date(str);
+      return isNaN(dt.getTime()) ? null : dt;
+    };
+
+    const maxValidTime = Date.now() + 12 * 60 * 60 * 1000; // tolerância de 12h para fuso horário
     const raw = sub.createdAt || sub.contractSignedAt || sub.startDate;
-    if (!raw) return 0;
-    const str = String(raw).trim();
-    if (/^\d{2}\/\d{2}\/\d{4}/.test(str)) {
-      const [datePart, timePart] = str.split(' ');
-      const [d, m, y] = datePart.split('/').map(Number);
-      const [hh, mm, ss] = timePart ? timePart.split(':').map(Number) : [0, 0, 0];
-      return new Date(y, m - 1, d, hh || 0, mm || 0, ss || 0).getTime();
+    const primary = parseAnyDate(raw);
+
+    if (primary && primary.getTime() <= maxValidTime) {
+      return primary;
     }
-    const t = new Date(str).getTime();
-    return isNaN(t) ? 0 : t;
+
+    // Se a data veio no futuro (ex: dia/mês invertido na importação do Labcard: 2026-12-04 em vez de 2026-04-12)
+    if (sub.acceptanceLog?.timestamp) {
+      const logDt = parseAnyDate(sub.acceptanceLog.timestamp);
+      if (logDt && logDt.getTime() <= maxValidTime) return logDt;
+    }
+
+    if (raw) {
+      const isoMatch = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);
+      if (isoMatch) {
+        const year = Number(isoMatch[1]);
+        const month = Number(isoMatch[2]);
+        const day = Number(isoMatch[3]);
+        const rest = isoMatch[4] || '';
+        if (day >= 1 && day <= 12 && month >= 1 && month <= 31) {
+          const swapped = new Date(
+            `${year}-${String(day).padStart(2, '0')}-${String(month).padStart(2, '0')}${rest}`
+          );
+          if (!isNaN(swapped.getTime()) && swapped.getTime() <= maxValidTime) {
+            return swapped;
+          }
+        }
+      }
+    }
+
+    if (sub.startDate && sub.startDate !== raw) {
+      const startDt = parseAnyDate(sub.startDate);
+      if (startDt && startDt.getTime() <= maxValidTime) return startDt;
+    }
+
+    if (primary) {
+      // Fallback: se ainda estiver no futuro, reduz 1 ano para não furar a fila dos cadastros de hoje
+      const prevYear = new Date(primary);
+      prevYear.setFullYear(prevYear.getFullYear() - 1);
+      if (prevYear.getTime() <= maxValidTime) return prevYear;
+    }
+
+    return null;
+  };
+
+  // Função auxiliar para timestamp de criação do associado (sempre do mais recente real para o mais antigo)
+  const getSubTimestamp = (sub: ClubSubscription): number => {
+    const dt = getNormalizedSubDate(sub);
+    return dt ? dt.getTime() : 0;
   };
 
   // Filtered subscriptions (supports Clientes PF, Empresas PJ, Status, Via Site, Atrasadas, Sem Documentos, Planos, Período, Não visualizados)
@@ -8029,15 +8084,29 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             }}
                             className="py-3 px-4 border-r border-slate-200 cursor-pointer whitespace-nowrap"
                           >
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                              <span>{formatDateBR(sub.createdAt || sub.startDate)}</span>
-                            </div>
-                            {sub.createdAt && sub.createdAt.includes('T') ? (
-                              <div className="text-[10px] text-slate-500 font-medium pl-5">
-                                às {new Date(sub.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                              </div>
-                            ) : null}
+                            {(() => {
+                              const normDate = getNormalizedSubDate(sub);
+                              const dateText = normDate
+                                ? normDate.toLocaleDateString('pt-BR')
+                                : formatDateBR(sub.createdAt || sub.startDate);
+                              const showTime =
+                                normDate &&
+                                ((sub.createdAt && sub.createdAt.includes('T')) ||
+                                  (sub.acceptanceLog?.timestamp && sub.acceptanceLog.timestamp.includes(':')));
+                              return (
+                                <>
+                                  <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                    <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                                    <span>{dateText}</span>
+                                  </div>
+                                  {showTime ? (
+                                    <div className="text-[10px] text-slate-500 font-medium pl-5">
+                                      às {normDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                                    </div>
+                                  ) : null}
+                                </>
+                              );
+                            })()}
                             {!seenClubSubIds.has(sub.id) && (
                               <div className="pl-5 mt-1">
                                 <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-600 text-white uppercase tracking-wider animate-pulse">
@@ -8069,7 +8138,12 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             <div className="text-[10px] text-emerald-800 font-bold flex items-center gap-1 mt-0.5">
                               <span>Data do Cadastro:</span>
                               <span className="font-semibold text-slate-800">
-                                {formatDateBR(sub.createdAt || sub.startDate)}
+                                {(() => {
+                                  const normDate = getNormalizedSubDate(sub);
+                                  return normDate
+                                    ? normDate.toLocaleDateString('pt-BR')
+                                    : formatDateBR(sub.createdAt || sub.startDate);
+                                })()}
                               </span>
                             </div>
                             {matchedDependents.length > 0 && (
