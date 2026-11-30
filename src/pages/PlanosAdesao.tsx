@@ -2890,7 +2890,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                       Dados do Veículo e Foto do Carro Adesivado
                     </h3>
                     <p className="text-xs text-emerald-100/90 mt-0.5">
-                      O Plano Lessa Family é restrito ao dono do veículo e seus dependentes diretos (apenas cônjuge e filhos). É obrigatório o preenchimento dos dados do carro e o envio da foto do veículo adesivado.
+                      O Plano Lessa Family é restrito ao dono do veículo e seus dependentes diretos (apenas cônjuge e filhos). É obrigatório preencher os dados do carro e enviar a foto mostrando toda a traseira do veículo, placa legível e o vidro com o adesivo oficial.
                     </p>
                   </div>
                 </div>
@@ -2957,9 +2957,20 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                           OBRIGATÓRIO
                         </Badge>
                       </span>
-                      <p className="text-[11px] text-emerald-100 mt-0.5">
-                        Tire ou envie uma foto nítida do seu carro mostrando o adesivo oficial do Balneário Lessa.
+                      <p className="text-xs text-emerald-100 mt-1 leading-relaxed">
+                        Tire ou envie uma foto nítida pegando <strong className="text-amber-300">toda a traseira do carro</strong> (não enviar apenas o vidro), mostrando claramente o <strong className="text-amber-300">vidro com o adesivo oficial do Balneário Lessa</strong> e a <strong className="text-amber-300">placa legível</strong> para conferência do modelo e cor do veículo.
                       </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-bold">
+                          ✓ Traseira inteira do veículo
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-bold">
+                          ✓ Vidro com adesivo oficial
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-bold">
+                          ✓ Placa legível
+                        </span>
+                      </div>
                     </div>
 
                     {!vehicleStickerPhoto ? (

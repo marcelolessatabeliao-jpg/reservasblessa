@@ -352,11 +352,11 @@ export const getPlanDocumentRule = (
       requiresDocument: true,
       title: 'Documentação Obrigatória — Lessa Family Publicidade',
       summary:
-        'Para ativação do plano Lessa Family Publicidade, é obrigatório anexar documento oficial com foto (RG/CNH) do titular e dos dependentes (cônjuge/filhos), além da foto do veículo adesivado.',
+        'Para ativação do plano Lessa Family Publicidade, é obrigatório anexar documento oficial com foto (RG/CNH) do titular e dos dependentes (cônjuge/filhos), além da foto da traseira inteira do veículo mostrando o vidro com o adesivo oficial e a placa legível.',
       acceptedDocs: [
         'RG ou CNH com foto legível (Titular e Dependentes)',
         'Certidão de Nascimento (filhos) ou Casamento/União Estável (cônjuge)',
-        'Documento do veículo (CRLV) e foto nítida do carro adesivado',
+        'Foto nítida da traseira inteira do carro mostrando o vidro com o adesivo oficial e a placa legível (não enviar apenas o vidro)',
       ],
     };
   }
