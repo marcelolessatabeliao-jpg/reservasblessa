@@ -18438,7 +18438,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 open={unifiedCardModalOpen}
                 onOpenChange={(o) => !o && setUnifiedCardModalOpen(false)}
               >
-                <DialogContent className="max-w-lg">
+                <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle className="text-lg font-black text-slate-800 text-center flex items-center justify-center gap-2">
                       <CreditCard className="w-5 h-5 text-emerald-700" />
@@ -18587,7 +18587,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               ))}
                             </select>
 
-                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium">
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium">
                               {Array.from({ length: 12 }, (_, idx) => idx + 1).map((x) => {
                                 const isSelected = unifiedCardInstallments === x;
                                 return (
