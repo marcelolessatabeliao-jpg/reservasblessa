@@ -238,6 +238,58 @@ Deno.serve(async (req) => {
           if (crPage.length < 1000) break;
         }
 
+        // 5A-2. Limpeza automática de cadastros duplicados do MESMO CPF sem nenhum pagamento confirmado
+        // (ex.: cliente tentou pagar 1x e abandonou, depois refez o cadastro e pagou na 2ª tentativa)
+        if (updatedByCode.size > 0) {
+          const paidCpfs = new Map<string, Set<string>>();
+          for (const [code, sub] of updatedByCode.entries()) {
+            const cpfDigits = String(sub?.holderCpf || '').replace(/\D/g, '');
+            const hasPaid = Array.isArray(sub?.invoices) && sub.invoices.some((inv: any) => inv?.status === 'PAID');
+            if (cpfDigits.length === 11 && hasPaid) {
+              if (!paidCpfs.has(cpfDigits)) paidCpfs.set(cpfDigits, new Set());
+              paidCpfs.get(cpfDigits)!.add(code);
+            }
+          }
+
+          if (paidCpfs.size > 0) {
+            for (let from = 0; from < 50000; from += 1000) {
+              const { data: dupPage, error: dupErr } = await supabaseAdmin
+                .from('club_records')
+                .select('subscription_code, status, holder_cpf, payload')
+                .order('subscription_code', { ascending: true })
+                .range(from, from + 999);
+              if (dupErr || !Array.isArray(dupPage) || dupPage.length === 0) break;
+
+              for (const row of dupPage) {
+                const rowCpf = String(row.holder_cpf || row.payload?.holderCpf || '').replace(/\D/g, '');
+                const keepCodes = paidCpfs.get(rowCpf);
+                if (!keepCodes) continue;
+                const rowCode = String(row.subscription_code || '').trim();
+                if (!rowCode || keepCodes.has(rowCode)) continue;
+
+                const subPayload = row.payload || {};
+                const isSiteOrigin = subPayload.origin === 'SITE';
+                const isNotActive = row.status !== 'ACTIVE' && subPayload.status !== 'ACTIVE';
+                const hasAnyPaidInvoice =
+                  Array.isArray(subPayload.invoices) &&
+                  subPayload.invoices.some((inv: any) => inv?.status === 'PAID');
+
+                if (isSiteOrigin && isNotActive && !hasAnyPaidInvoice) {
+                  await supabaseAdmin
+                    .from('club_records')
+                    .delete()
+                    .eq('subscription_code', rowCode);
+                  console.log(
+                    `[asaas-webhook] Removido cadastro duplicado sem pagamento #${rowCode} (CPF ${rowCpf}) após confirmação de pagamento`
+                  );
+                }
+              }
+
+              if (dupPage.length < 1000) break;
+            }
+          }
+        }
+
         // 5B. Espelho legado em `site_settings` (apenas se não encontrado em `club_records`)
         if (updatedByCode.size === 0) {
           const { data: settingsRow } = await supabaseAdmin

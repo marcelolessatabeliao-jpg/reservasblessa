@@ -3775,6 +3775,58 @@ export interface CreateSubscriptionInput {
   members: CreateSubscriptionMemberInput[];
 }
 
+/**
+ * Remove automaticamente cadastros duplicados do MESMO CPF que estejam inativos/pendentes
+ * e NÃO possuam nenhuma fatura paga (ex.: tentativas anteriores abandonadas no site).
+ * Nunca remove cadastros legados do Labcard nem cadastros com pagamentos confirmados.
+ */
+export const cleanupUnpaidDuplicateSubscriptionsForCpf = async (
+  state: ClubDatabaseState,
+  cpf: string,
+  keepSubscriptionCode?: string,
+  keepSubscriptionId?: string
+): Promise<string[]> => {
+  const cleanCpf = cleanDigits(cpf);
+  if (!cleanCpf || cleanCpf.length !== 11) return [];
+
+  const duplicates = (state.subscriptions || []).filter((s) => {
+    if (!s) return false;
+    if (keepSubscriptionCode && s.subscriptionCode === keepSubscriptionCode) return false;
+    if (keepSubscriptionId && s.id === keepSubscriptionId) return false;
+    if (cleanDigits(s.holderCpf) !== cleanCpf) return false;
+    if (s.origin !== 'SITE') return false;
+    if (s.status === 'ACTIVE') return false;
+    const hasPaidInvoice = (s.invoices || []).some((inv) => inv.status === 'PAID');
+    if (hasPaidInvoice) return false;
+    return true;
+  });
+
+  if (duplicates.length === 0) return [];
+
+  const dupIds = new Set(duplicates.map((d) => d.id));
+  const dupCodes = duplicates
+    .map((d) => String(d.subscriptionCode || '').trim())
+    .filter(Boolean);
+
+  state.subscriptions = (state.subscriptions || []).filter((s) => !dupIds.has(s.id));
+  state.deletedSubscriptionIds = Array.from(
+    new Set([...(state.deletedSubscriptionIds || []), ...Array.from(dupIds)])
+  );
+
+  // Remove também de public.club_records (mantendo segurança: apenas códigos identificados como duplicados sem pagamento)
+  for (const code of dupCodes) {
+    try {
+      await (supabase.from as any)('club_records')
+        .delete()
+        .eq('subscription_code', code);
+    } catch (err) {
+      console.warn('[club-service] Erro ao remover duplicado sem pagamento de club_records:', code, err);
+    }
+  }
+
+  return dupCodes;
+};
+
 export const createClubSubscription = async (
   input: CreateSubscriptionInput
 ): Promise<{ subscription: ClubSubscription; firstInvoice?: ClubInvoice }> => {
@@ -4209,6 +4261,16 @@ export const createClubSubscription = async (
   }
   if (!savedPermanent) {
     throw new Error('Falha ao gravar o cadastro no banco de dados (club_records). Tente novamente.');
+  }
+
+  // 1B. Se for novo cadastro pelo SITE, limpa automaticamente tentativas anteriores inativas e sem pagamento do mesmo CPF
+  if ((input.origin || 'SITE') === 'SITE' && cleanHolderCpf && cleanHolderCpf.length === 11) {
+    await cleanupUnpaidDuplicateSubscriptionsForCpf(
+      state,
+      cleanHolderCpf,
+      subscription.subscriptionCode,
+      subscription.id
+    );
   }
 
   // 2. Gravação imediata no estado global (waitForCloud: true — SEM debounce!) antes de abrir pagamento Asaas
@@ -5830,6 +5892,14 @@ export const markClubInvoicePaid = async (
         description: `Mensalidade ${paidInv.referenceMonth || `${paidInv.installmentNumber}/${paidInv.totalInstallments}`}`,
         createdBy: 'CLUB_INVOICE_PAID',
       });
+    }
+    if (sub.holderCpf) {
+      await cleanupUnpaidDuplicateSubscriptionsForCpf(
+        state,
+        sub.holderCpf,
+        sub.subscriptionCode,
+        sub.id
+      );
     }
   }
   return saveClubState(state, { waitForCloud: true });

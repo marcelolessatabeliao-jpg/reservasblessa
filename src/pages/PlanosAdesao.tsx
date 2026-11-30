@@ -3934,14 +3934,18 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                       ? isPrePaid
                         ? '● STATUS ATUAL: PLANO ATIVO (PRÉ-PAGO CONFIRMADO • CARTEIRINHAS LIBERADAS)'
                         : '● STATUS ATUAL: PLANO ATIVO (PAGAMENTO IDENTIFICADO • ACESSO E EDIÇÃO LIBERADOS)'
-                      : '● STATUS ATUAL: PLANO INATIVO (AGUARDANDO PAGAMENTO PARA ATIVAR)'}
+                      : (isFamilyPlan || createdSub.contractType === 'FAMILY_PUBLICIDADE')
+                        ? '● STATUS ATUAL: CADASTRO RECEBIDO — AGUARDANDO VALIDAÇÃO DOS DOCUMENTOS E FOTO DO CARRO'
+                        : '● STATUS ATUAL: PLANO INATIVO (AGUARDANDO PAGAMENTO PARA ATIVAR)'}
                   </div>
                   <h2 className="text-2xl font-black text-slate-900">
                     {createdSub.status === 'ACTIVE'
                       ? isPrePaid
                         ? `Cadastro Concluído e Assinatura Ativa, ${createdSub.holderName}!`
                         : `Assinatura Ativa, ${createdSub.holderName}!`
-                      : `Falta apenas o pagamento para ativar seu plano, ${createdSub.holderName}!`}
+                      : (isFamilyPlan || createdSub.contractType === 'FAMILY_PUBLICIDADE')
+                        ? `Cadastro Lessa Family recebido, ${createdSub.holderName}!`
+                        : `Falta apenas o pagamento para ativar seu plano, ${createdSub.holderName}!`}
                   </h2>
                   <p className="text-sm text-slate-600">
                     Código da Assinatura: <strong>#{createdSub.subscriptionCode}</strong> •{' '}
@@ -4010,8 +4014,18 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
               {/* CARD DE DADOS DE ACESSO AO PORTAL DO SÓCIO (LOGIN = EMAIL, SENHA = DATA DE NASCIMENTO) */}
               {(() => {
                 const access = getMemberAccessMessage(createdSub);
+                const isFamilyCreated =
+                  isFamilyPlan || createdSub.contractType === 'FAMILY_PUBLICIDADE';
                 return (
                   <div className="bg-slate-900 text-white p-5 rounded-3xl border-2 border-amber-400 shadow-xl space-y-3">
+                    {isFamilyCreated && (
+                      <div className="rounded-xl bg-amber-400/15 border border-amber-300/40 px-3.5 py-2.5 text-xs text-amber-100 leading-relaxed">
+                        <strong className="text-amber-300 block mb-0.5">
+                          ⚠️ Guarde agora seu acesso ao Portal do Sócio (Plano Lessa Family):
+                        </strong>
+                        Como o Plano Lessa Family não gera cobrança por e-mail, salve seu <strong>Login e Senha</strong> abaixo ou clique em <strong>Receber Login no WhatsApp</strong> para acompanhar a validação da foto do carro e baixar suas carteirinhas em <strong>balneariolessa.com.br/socio</strong>.
+                      </div>
+                    )}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
@@ -4021,7 +4035,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                           Seu Login e Senha para acessar o Portal
                         </h4>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           size="sm"
@@ -4033,7 +4047,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                             });
                           }}
                           variant="outline"
-                          className="bg-white/10 hover:bg-white/20 border-white/20 text-white font-bold text-xs h-9"
+                          className="bg-white/10 hover:bg-white/20 border-white/20 text-white font-bold text-xs h-9 flex-1 sm:flex-none"
                         >
                           <Copy className="w-3.5 h-3.5 mr-1.5" /> Copiar Acesso
                         </Button>
@@ -4041,7 +4055,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                           type="button"
                           size="sm"
                           asChild
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs h-9"
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs h-9 flex-1 sm:flex-none"
                         >
                           <a href={access.whatsappUrl} target="_blank" rel="noopener noreferrer">
                             Receber Login no WhatsApp
