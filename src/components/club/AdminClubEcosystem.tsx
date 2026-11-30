@@ -885,6 +885,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [unifiedCardLoading, setUnifiedCardLoading] = useState(false);
   const [unifiedCardUrl, setUnifiedCardUrl] = useState('');
   const [unifiedCardInstallments, setUnifiedCardInstallments] = useState<number>(12);
+  const [unifiedCardCarneFilter, setUnifiedCardCarneFilter] = useState<string>('ALL');
 
   // Modal para + ADD CARNÊ (Adicionar novo carnê baseado na soma dos planos)
   const [carneModalOpen, setCarneModalOpen] = useState(false);
@@ -18194,14 +18195,28 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const openCount = selectedSubForDetail.invoices.filter(
+                        const allOpen = selectedSubForDetail.invoices.filter(
                           (i) =>
                             !isClubInvoiceReservation(i) &&
                             i.status !== 'PAID' &&
                             i.status !== 'CANCELLED' &&
                             i.amount > 0
-                        ).length;
-                        setUnifiedCardInstallments(Math.min(12, Math.max(1, openCount || 1)));
+                        );
+                        const openCarneGroups = Array.from(
+                          new Set(allOpen.map((i) => String(Number(i.carneGroup) || 1)))
+                        ).sort((a, b) => Number(b) - Number(a));
+                        const initialCarne =
+                          selectedCarneNumber !== 'ALL' && openCarneGroups.includes(selectedCarneNumber)
+                            ? selectedCarneNumber
+                            : openCarneGroups.length > 1
+                              ? openCarneGroups[0]
+                              : 'ALL';
+                        const scopedOpen =
+                          initialCarne === 'ALL'
+                            ? allOpen
+                            : allOpen.filter((i) => String(Number(i.carneGroup) || 1) === initialCarne);
+                        setUnifiedCardCarneFilter(initialCarne);
+                        setUnifiedCardInstallments(Math.min(12, Math.max(1, scopedOpen.length || 1)));
                         setUnifiedCardUrl('');
                         setUnifiedCardModalOpen(true);
                       }}
@@ -18432,13 +18447,30 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                   </DialogHeader>
 
                   {(() => {
-                    const pending = selectedSubForDetail.invoices.filter(
+                    const allPending = selectedSubForDetail.invoices.filter(
                       (i) =>
                         !isClubInvoiceReservation(i) &&
                         i.status !== 'PAID' &&
                         i.status !== 'CANCELLED' &&
                         i.amount > 0
                     );
+                    const pendingCarneGroups = Array.from(
+                      new Set(allPending.map((i) => String(Number(i.carneGroup) || 1)))
+                    ).sort((a, b) => Number(b) - Number(a));
+
+                    const effectiveCarneFilter =
+                      unifiedCardCarneFilter !== 'ALL' && pendingCarneGroups.includes(unifiedCardCarneFilter)
+                        ? unifiedCardCarneFilter
+                        : pendingCarneGroups.length > 1
+                          ? unifiedCardCarneFilter
+                          : 'ALL';
+
+                    const pending =
+                      effectiveCarneFilter === 'ALL'
+                        ? allPending
+                        : allPending.filter(
+                            (i) => String(Number(i.carneGroup) || 1) === effectiveCarneFilter
+                          );
                     const totalPendingVal = Number(
                       pending.reduce((acc, i) => acc + i.amount, 0).toFixed(2)
                     );
@@ -18454,11 +18486,73 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           </p>
                         </div>
 
+                        {pendingCarneGroups.length > 1 && (
+                          <div className="space-y-1.5">
+                            <Label className="text-[11px] font-black text-slate-800 uppercase block">
+                              Qual carnê deseja incluir no Link de Cartão?
+                            </Label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {pendingCarneGroups.map((grp) => {
+                                const grpInvs = allPending.filter(
+                                  (i) => String(Number(i.carneGroup) || 1) === grp
+                                );
+                                const grpTotal = Number(
+                                  grpInvs.reduce((acc, i) => acc + i.amount, 0).toFixed(2)
+                                );
+                                const isSel = effectiveCarneFilter === grp;
+                                return (
+                                  <button
+                                    key={grp}
+                                    type="button"
+                                    disabled={Boolean(unifiedCardUrl)}
+                                    onClick={() => {
+                                      setUnifiedCardCarneFilter(grp);
+                                      setUnifiedCardInstallments(Math.min(12, Math.max(1, grpInvs.length || 1)));
+                                    }}
+                                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                                      isSel
+                                        ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                                        : 'bg-white text-slate-800 border-slate-300 hover:border-emerald-500'
+                                    }`}
+                                  >
+                                    Carnê #{grp} ({grpInvs.length}x • {formatCurrency(grpTotal)})
+                                  </button>
+                                );
+                              })}
+                              <button
+                                type="button"
+                                disabled={Boolean(unifiedCardUrl)}
+                                onClick={() => {
+                                  setUnifiedCardCarneFilter('ALL');
+                                  setUnifiedCardInstallments(Math.min(12, Math.max(1, allPending.length || 1)));
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                                  effectiveCarneFilter === 'ALL'
+                                    ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+                                }`}
+                              >
+                                Todos ({allPending.length}x • {formatCurrency(allPending.reduce((acc, i) => acc + i.amount, 0))})
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5">
                           <div className="flex justify-between font-bold text-slate-700">
                             <span>Associado:</span>
                             <span>{selectedSubForDetail.holderName} (#{selectedSubForDetail.subscriptionCode})</span>
                           </div>
+                          {pendingCarneGroups.length > 1 && (
+                            <div className="flex justify-between font-bold text-slate-700">
+                              <span>Carnê selecionado:</span>
+                              <span className="text-emerald-800 font-black">
+                                {effectiveCarneFilter === 'ALL'
+                                  ? 'Todos os Carnês em aberto'
+                                  : `Apenas Carnê #${effectiveCarneFilter}`}
+                              </span>
+                            </div>
+                          )}
                           <div className="flex justify-between font-bold text-slate-700">
                             <span>Parcelas em aberto com valor:</span>
                             <span>{pending.length} parcela(s)</span>
@@ -18658,8 +18752,9 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               size="sm"
                               onClick={async () => {
                                 const nowIso = new Date().toISOString();
+                                const pendingIdSet = new Set(pending.map((p) => p.id));
                                 const updatedInvoices = selectedSubForDetail.invoices.map((inv) =>
-                                  inv.status !== 'CANCELLED'
+                                  pendingIdSet.has(inv.id) && inv.status !== 'CANCELLED'
                                     ? {
                                         ...inv,
                                         status: 'PAID' as const,
