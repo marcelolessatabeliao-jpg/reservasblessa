@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getLabcardSubscriptions, doesPlanAllowDependents, REGULARIZED_ACTIVE_CARDS } from './labcard-seed';
 import { getLabcardAuditEvidenceByCard } from './labcard-audit-logs';
+import { awardCashbackForPayment } from './cashback-service';
 import { saveStateToIndexedDB, loadStateFromIndexedDB } from './club-indexeddb';
 import {
   saveMemberPermanentDocs,
@@ -5042,6 +5043,19 @@ export const processClubCreditCardPayment = async (
     );
   }
   await saveMemberPermanentDocs(targetSub.subscriptionCode, targetSub, 'CREDIT_CARD_PAYMENT');
+  if (isPaid && totalValue > 0 && targetSub.holderCpf) {
+    void awardCashbackForPayment({
+      cpf: targetSub.holderCpf,
+      subscriptionCode: targetSub.subscriptionCode,
+      customerName: targetSub.holderName,
+      customerPhone: targetSub.holderPhone,
+      source: 'MENSALIDADE',
+      paidAmount: totalValue,
+      referenceId: `inv_${invoice.id}`,
+      description: `Mensalidade ${invoice.referenceMonth || `${invoice.installmentNumber}/${invoice.totalInstallments}`}`,
+      createdBy: 'CLUB_CARD_PAYMENT',
+    });
+  }
   await saveClubState(state, { waitForCloud: true });
 
   return {
@@ -5665,6 +5679,21 @@ export const markClubInvoicePaid = async (
       invoices: sub.invoices.map((i) => ({ ...i, pixQrCode: undefined })),
     };
     await saveMemberPermanentDocs(sub.subscriptionCode, cleanSubForDb, 'MARK_INVOICE_PAID');
+    // Credita cashback automaticamente (idempotente por inv.id)
+    const paidInv = sub.invoices.find((i) => i.id === invoiceId);
+    if (paidInv && paidInv.amount > 0 && sub.holderCpf) {
+      void awardCashbackForPayment({
+        cpf: sub.holderCpf,
+        subscriptionCode: sub.subscriptionCode,
+        customerName: sub.holderName,
+        customerPhone: sub.holderPhone,
+        source: 'MENSALIDADE',
+        paidAmount: paidInv.amount,
+        referenceId: `inv_${paidInv.id}`,
+        description: `Mensalidade ${paidInv.referenceMonth || `${paidInv.installmentNumber}/${paidInv.totalInstallments}`}`,
+        createdBy: 'CLUB_INVOICE_PAID',
+      });
+    }
   }
   return saveClubState(state, { waitForCloud: true });
 };

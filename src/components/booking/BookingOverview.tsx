@@ -19,6 +19,17 @@ import { ptBR } from 'date-fns/locale';
 import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
+import {
+  CashbackConfig,
+  CashbackSummary,
+  DEFAULT_CASHBACK_CONFIG,
+  awardCashbackForPayment,
+  calculateMaxCashbackRedemption,
+  cleanCashbackCpf,
+  fetchCashbackConfig,
+  fetchCashbackSummaryByCpf,
+  redeemCashbackBalance,
+} from '@/lib/cashback-service';
 
 interface Props {
   booking: BookingState;
@@ -91,6 +102,99 @@ export function BookingOverview({
   const [actionError, setActionError] = useState<string | null>(null);
   const { getPrice } = useServices();
   const { toast } = useToast();
+
+  // Programa de Cashback (consulta por CPF + resgate + crédito automático ao confirmar pagamento)
+  const [cashbackConfig, setCashbackConfig] = useState<CashbackConfig>(DEFAULT_CASHBACK_CONFIG);
+  const [cashbackSummary, setCashbackSummary] = useState<CashbackSummary | null>(null);
+  const [useCashback, setUseCashback] = useState(false);
+  const cashbackProcessedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    void fetchCashbackConfig().then(setCashbackConfig);
+  }, []);
+
+  useEffect(() => {
+    const cpfDigits = cleanCashbackCpf(booking.entry.cpf);
+    if (cpfDigits.length !== 11) {
+      setCashbackSummary(null);
+      setUseCashback(false);
+      return;
+    }
+    let cancelled = false;
+    void fetchCashbackSummaryByCpf(cpfDigits).then((sum) => {
+      if (!cancelled) setCashbackSummary(sum);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [booking.entry.cpf]);
+
+  const maxCashbackUsable = useMemo(() => {
+    if (!cashbackSummary || cashbackSummary.availableBalance <= 0 || totals.total <= 0) return 0;
+    let maxAmt = calculateMaxCashbackRedemption(
+      totals.total,
+      cashbackSummary.availableBalance,
+      cashbackConfig
+    );
+    // Asaas exige mínimo de R$ 5,00 quando há saldo restante a pagar; se sobrar entre 0,01 e 4,99, ajusta para deixar R$ 5,00
+    const remaining = Number((totals.total - maxAmt).toFixed(2));
+    if (remaining > 0 && remaining < 5) {
+      maxAmt = Math.max(0, Number((totals.total - 5).toFixed(2)));
+    }
+    return maxAmt;
+  }, [cashbackSummary, totals.total, cashbackConfig]);
+
+  const appliedCashbackDiscount = useCashback ? maxCashbackUsable : 0;
+  const effectivePayableTotal = Math.max(
+    0,
+    Number((totals.total - appliedCashbackDiscount).toFixed(2))
+  );
+
+  // Ao confirmar pagamento da reserva, debita o cashback utilizado e credita novo cashback (idempotente)
+  useEffect(() => {
+    if (!paymentConfirmed || !persistedOrderId) return;
+    if (cashbackProcessedRef.current === persistedOrderId) return;
+    const cpfDigits = cleanCashbackCpf(booking.entry.cpf);
+    if (cpfDigits.length !== 11) return;
+    cashbackProcessedRef.current = persistedOrderId;
+
+    void (async () => {
+      try {
+        if (appliedCashbackDiscount > 0) {
+          await redeemCashbackBalance({
+            cpf: cpfDigits,
+            customerName: booking.entry.name || 'Cliente',
+            customerPhone: booking.entry.phone,
+            amount: appliedCashbackDiscount,
+            source: 'RESGATE_RESERVA',
+            referenceId: `redeem_bkg_${persistedOrderId}`,
+            description: `Desconto aplicado na reserva ${persistedConfirmationCode || persistedOrderId}`,
+            createdBy: 'BOOKING_CHECKOUT',
+          });
+        }
+        if (effectivePayableTotal > 0) {
+          const earned = await awardCashbackForPayment({
+            cpf: cpfDigits,
+            customerName: booking.entry.name || 'Cliente',
+            customerPhone: booking.entry.phone,
+            source: 'RESERVA',
+            paidAmount: effectivePayableTotal,
+            referenceId: `earn_bkg_${persistedOrderId}`,
+            description: `Reserva ${persistedConfirmationCode || persistedOrderId}`,
+            createdBy: 'BOOKING_CONFIRMED',
+          });
+          if (earned.awarded && earned.amount > 0) {
+            toast({
+              title: `🎁 Você ganhou ${formatCurrency(earned.amount)} de Cashback!`,
+              description: 'O saldo já está disponível no seu CPF para próximas reservas ou mensalidades.',
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('[BookingOverview] Erro ao processar cashback:', err);
+      }
+    })();
+  }, [paymentConfirmed, persistedOrderId, persistedConfirmationCode, booking.entry.cpf, booking.entry.name, booking.entry.phone, appliedCashbackDiscount, effectivePayableTotal, toast]);
 
   // Travar a rolagem da página de fundo quando o modal de cartão estiver aberto
   useEffect(() => {
@@ -464,12 +568,12 @@ export function BookingOverview({
 
       // Se não temos ordem ou os itens/valor mudaram drasticamente, o back-end cuida de atualizar se passarmos o ID
       let methodStatus = method !== 'LOCAL' ? 'awaiting_payment' : 'pending';
-      if (totals.total === 0) methodStatus = 'confirmed';
+      if (effectivePayableTotal === 0) methodStatus = 'confirmed';
 
       const result = await saveBooking({
         ...booking,
         entry: { ...booking.entry, name: fullName }
-      }, totals.total, null, items, methodStatus, orderId);
+      }, effectivePayableTotal, null, items, methodStatus, orderId);
       
       if (!result?.orderId) throw new Error("Erro ao salvar pedido.");
       orderId = result.orderId;
@@ -491,9 +595,14 @@ export function BookingOverview({
         } catch (e) {}
       }
 
-      if (totals.total === 0) {
+      if (effectivePayableTotal === 0) {
          setPaymentConfirmed(true);
-         toast({ title: 'Reserva Confirmada', description: 'Sua reserva gratuita foi concluída com sucesso!' });
+         toast({
+           title: 'Reserva Confirmada',
+           description: appliedCashbackDiscount > 0
+             ? `Sua reserva foi quitada integralmente com ${formatCurrency(appliedCashbackDiscount)} de Cashback!`
+             : 'Sua reserva gratuita foi concluída com sucesso!',
+         });
          return;
       }
 
@@ -503,7 +612,7 @@ export function BookingOverview({
         trackFBEvent(
           'InitiateCheckout',
           {
-            value: totals.total,
+            value: effectivePayableTotal,
             currency: 'BRL',
             content_name: 'Reserva Balneário Lessa - PIX',
             content_category: 'Parque Aquático, Day Use e Reservas',
@@ -521,7 +630,7 @@ export function BookingOverview({
             phone: booking.entry.phone,
             cpf: booking.entry.cpf,
             billingType: 'PIX',
-            value: totals.total,
+            value: effectivePayableTotal,
             description: `Reserva Balneário Lessa - ${fullName}`,
           }
         });
@@ -558,7 +667,7 @@ export function BookingOverview({
         trackFBEvent(
           'InitiateCheckout',
           {
-            value: totals.total,
+            value: effectivePayableTotal,
             currency: 'BRL',
             content_name: method === 'DEBIT_CARD' ? 'Reserva Balneário Lessa - Débito' : 'Reserva Balneário Lessa - Cartão',
             content_category: 'Parque Aquático, Day Use e Reservas',
@@ -570,7 +679,7 @@ export function BookingOverview({
 
         const isCredit = method === 'CREDIT_CARD';
         const effectiveInstallments = isCredit ? Math.max(1, installmentsCount) : 1;
-        const installmentValue = Number((totals.total / effectiveInstallments).toFixed(2));
+        const installmentValue = Number((effectivePayableTotal / effectiveInstallments).toFixed(2));
 
         const cardRequestBody: any = {
           orderId,
@@ -579,8 +688,8 @@ export function BookingOverview({
           phone: booking.entry.phone,
           cpf: (cardData?.cpfCnpj || booking.entry.cpf || '').replace(/\D/g, ''),
           billingType: method,
-          value: totals.total,
-          totalValue: totals.total,
+          value: effectivePayableTotal,
+          totalValue: effectivePayableTotal,
           installmentCount: effectiveInstallments,
           installmentValue: installmentValue,
           description: `Reserva Balneário Lessa (${confCode || orderId}) - ${fullName}`,
@@ -1336,6 +1445,39 @@ export function BookingOverview({
             )}
           </div>
         </div>
+
+        {/* CARD DE SALDO DE CASHBACK DISPONÍVEL PARA RESGATE NA RESERVA */}
+        {cashbackConfig.enabled && cashbackSummary && maxCashbackUsable > 0 && !paymentConfirmed && (
+          <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50 border-2 border-amber-400 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-slate-950">
+                  ✨ Cashback Disponível
+                </span>
+                <span className="text-xs font-black text-emerald-900">
+                  Saldo: {formatCurrency(cashbackSummary.availableBalance)}
+                </span>
+              </div>
+              <p className="text-xs text-slate-700">
+                Você pode abater <strong>{formatCurrency(maxCashbackUsable)}</strong> nesta reserva!
+                {useCashback && (
+                  <span className="block text-emerald-800 font-black mt-0.5">
+                    ✓ Total atualizado com Cashback: {formatCurrency(effectivePayableTotal)}
+                  </span>
+                )}
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black cursor-pointer shrink-0 shadow-xs">
+              <input
+                type="checkbox"
+                checked={useCashback}
+                onChange={(e) => setUseCashback(e.target.checked)}
+                className="w-4 h-4 accent-amber-400"
+              />
+              {useCashback ? `Cashback Aplicado (-${formatCurrency(appliedCashbackDiscount)})` : `Usar ${formatCurrency(maxCashbackUsable)}`}
+            </label>
+          </div>
+        )}
 
           <div className="flex flex-col gap-4">
             {paymentConfirmed ? (

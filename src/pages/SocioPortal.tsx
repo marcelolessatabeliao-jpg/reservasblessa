@@ -58,6 +58,15 @@ import {
 } from '@/lib/club-types';
 import { getLabcardAuditEvidenceByCard } from '@/lib/labcard-audit-logs';
 import {
+  CashbackConfig,
+  CashbackSummary,
+  DEFAULT_CASHBACK_CONFIG,
+  calculateMaxCashbackRedemption,
+  fetchCashbackConfig,
+  fetchCashbackSummaryByCpf,
+  redeemCashbackBalance,
+} from '@/lib/cashback-service';
+import {
   ClubDatabaseState,
   fetchClubState,
   getClubStateSync,
@@ -935,6 +944,128 @@ const SocioPortal: React.FC = () => {
   };
 
   const [uploadingVehicleSticker, setUploadingVehicleSticker] = useState(false);
+  const [cashbackConfig, setCashbackConfig] = useState<CashbackConfig>(DEFAULT_CASHBACK_CONFIG);
+  const [cashbackSummary, setCashbackSummary] = useState<CashbackSummary | null>(null);
+  const [showCashbackExtract, setShowCashbackExtract] = useState(false);
+  const [applyingCashbackInvoiceId, setApplyingCashbackInvoiceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchCashbackConfig().then(setCashbackConfig);
+  }, []);
+
+  useEffect(() => {
+    if (!subscription?.holderCpf) {
+      setCashbackSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchCashbackSummaryByCpf(subscription.holderCpf).then((sum) => {
+      if (!cancelled) setCashbackSummary(sum);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [subscription?.holderCpf, subscription?.updatedAt]);
+
+  const handleApplyCashbackToInvoice = async (invoice: ClubInvoice) => {
+    if (!subscription || !state || !cashbackSummary) return;
+    if (invoice.status === 'PAID') return;
+
+    if (cashbackConfig.requireUpToDateClub && overdueInvoices.length > 0 && invoice.status !== 'OVERDUE') {
+      toast({
+        title: 'Regularize mensalidades vencidas',
+        description: 'As regras do programa exigem mensalidades em dia para resgatar cashback.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    let discount = calculateMaxCashbackRedemption(
+      invoice.amount,
+      cashbackSummary.availableBalance,
+      cashbackConfig
+    );
+    const remainingAfter = Number((invoice.amount - discount).toFixed(2));
+    if (remainingAfter > 0 && remainingAfter < 5) {
+      discount = Math.max(0, Number((invoice.amount - 5).toFixed(2)));
+    }
+    if (discount <= 0) {
+      toast({
+        title: 'Saldo insuficiente para abater esta parcela',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setApplyingCashbackInvoiceId(invoice.id);
+    try {
+      await redeemCashbackBalance({
+        cpf: subscription.holderCpf,
+        subscriptionCode: subscription.subscriptionCode,
+        customerName: subscription.holderName,
+        customerPhone: subscription.holderPhone,
+        amount: discount,
+        source: 'RESGATE_MENSALIDADE',
+        referenceId: `redeem_inv_${invoice.id}_${Date.now()}`,
+        description: `Abatimento na mensalidade ${invoice.referenceMonth || `${invoice.installmentNumber}/${invoice.totalInstallments}`}`,
+        createdBy: 'SOCIO_PORTAL',
+      });
+
+      const newAmount = Math.max(0, Number((invoice.amount - discount).toFixed(2)));
+      const updatedSub: ClubSubscription = {
+        ...subscription,
+        invoices: subscription.invoices.map((inv) =>
+          inv.id === invoice.id
+            ? {
+                ...inv,
+                amount: newAmount,
+                status: newAmount === 0 ? 'PAID' : inv.status,
+                paidAt: newAmount === 0 ? new Date().toISOString() : inv.paidAt,
+                asaasPaymentId: undefined,
+                invoiceUrl: undefined,
+                pixPayload: undefined,
+                pixQrCode: undefined,
+                notes: `${inv.notes ? `${inv.notes} | ` : ''}Cashback aplicado: -${formatCurrency(discount)}`,
+              }
+            : inv
+        ),
+        updatedAt: new Date().toISOString(),
+        isModifiedFromSeed: true,
+      };
+      const nextState: ClubDatabaseState = {
+        ...state,
+        subscriptions: state.subscriptions.map((s) =>
+          s.id === updatedSub.id ? updatedSub : s
+        ),
+        lastSyncTimestamp: new Date().toISOString(),
+      };
+      const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf || updatedSub.id;
+      if (permCode) {
+        await saveMemberPermanentDocs(permCode, updatedSub, 'CASHBACK_REDEEM_INVOICE');
+      }
+      const saved = await saveClubState(nextState, { waitForCloud: true });
+      setState(saved);
+      setSubscription(updatedSub);
+      const freshSummary = await fetchCashbackSummaryByCpf(subscription.holderCpf);
+      setCashbackSummary(freshSummary);
+
+      toast({
+        title: `🎁 Cashback de ${formatCurrency(discount)} aplicado!`,
+        description:
+          newAmount === 0
+            ? 'Sua mensalidade foi quitada integralmente com seu saldo de Cashback!'
+            : `Novo valor da parcela: ${formatCurrency(newAmount)}. Agora você já pode gerar o PIX ou Cartão com o desconto.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível aplicar o Cashback',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      });
+    } finally {
+      setApplyingCashbackInvoiceId(null);
+    }
+  };
   const [vehiclePlateInput, setVehiclePlateInput] = useState('');
   const [vehicleModelInput, setVehicleModelInput] = useState('');
   const [vehicleColorInput, setVehicleColorInput] = useState('');
@@ -3898,6 +4029,107 @@ const SocioPortal: React.FC = () => {
                       {isSyncingAsaas ? 'Sincronizando...' : 'Atualizar Faturas do Asaas'}
                     </Button>
                   </div>
+
+                  {/* CARD DE SALDO & EXTRATO DE CASHBACK */}
+                  {cashbackConfig.enabled && (
+                    <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-slate-950">
+                              <Gift className="w-3 h-3" /> Cashback Balneário Lessa ({cashbackConfig.percent}%)
+                            </span>
+                            <span className="text-xs font-semibold text-slate-600">
+                              Ganhe em mensalidades e reservas!
+                            </span>
+                          </div>
+                          <div className="text-xl font-black text-emerald-900">
+                            Saldo Disponível: {formatCurrency(cashbackSummary?.availableBalance || 0)}
+                          </div>
+                          {cashbackSummary && cashbackSummary.totalEarned > 0 && (
+                            <div className="text-[11px] text-slate-500">
+                              Total acumulado: <strong>{formatCurrency(cashbackSummary.totalEarned)}</strong> • Já utilizado:{' '}
+                              <strong>{formatCurrency(cashbackSummary.totalRedeemed)}</strong>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(() => {
+                            const targetInv = overdueInvoices[0] || nextPayableInvoice;
+                            const canApply =
+                              Boolean(targetInv) &&
+                              targetInv!.status !== 'PAID' &&
+                              (cashbackSummary?.availableBalance || 0) > 0 &&
+                              calculateMaxCashbackRedemption(
+                                targetInv!.amount,
+                                cashbackSummary?.availableBalance || 0,
+                                cashbackConfig
+                              ) > 0;
+                            if (!canApply || !targetInv) return null;
+                            let previewDiscount = calculateMaxCashbackRedemption(
+                              targetInv.amount,
+                              cashbackSummary?.availableBalance || 0,
+                              cashbackConfig
+                            );
+                            const rem = Number((targetInv.amount - previewDiscount).toFixed(2));
+                            if (rem > 0 && rem < 5) {
+                              previewDiscount = Math.max(0, Number((targetInv.amount - 5).toFixed(2)));
+                            }
+                            if (previewDiscount <= 0) return null;
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={applyingCashbackInvoiceId === targetInv.id}
+                                onClick={() => void handleApplyCashbackToInvoice(targetInv)}
+                                className="bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs h-9 cursor-pointer"
+                              >
+                                <Gift className="w-3.5 h-3.5 mr-1.5" />
+                                {applyingCashbackInvoiceId === targetInv.id
+                                  ? 'Aplicando...'
+                                  : `Abater ${formatCurrency(previewDiscount)} na parcela ${targetInv.installmentNumber}/${targetInv.totalInstallments}`}
+                              </Button>
+                            );
+                          })()}
+                          {(cashbackSummary?.transactions?.length || 0) > 0 && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setShowCashbackExtract((v) => !v)}
+                              className="border-amber-400 text-amber-950 bg-white hover:bg-amber-50 font-bold text-xs h-9 cursor-pointer"
+                            >
+                              {showCashbackExtract ? 'Ocultar Extrato' : `Ver Extrato (${cashbackSummary?.transactions.length})`}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {showCashbackExtract && cashbackSummary && cashbackSummary.transactions.length > 0 && (
+                        <div className="bg-white rounded-xl border border-amber-200 divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                          {cashbackSummary.transactions.map((tx) => {
+                            const isEarn = tx.tx_type === 'EARN' || tx.tx_type === 'ADJUST';
+                            return (
+                              <div key={tx.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                <div className="min-w-0">
+                                  <div className="font-bold text-slate-800 truncate">
+                                    {tx.description || tx.source}
+                                  </div>
+                                  <div className="text-[10px] text-slate-400">
+                                    {new Date(tx.created_at).toLocaleDateString('pt-BR')}
+                                    {tx.expires_at ? ` • Válido até ${new Date(tx.expires_at).toLocaleDateString('pt-BR')}` : ''}
+                                  </div>
+                                </div>
+                                <span className={`font-black shrink-0 ${isEarn ? 'text-emerald-700' : 'text-amber-700'}`}>
+                                  {isEarn ? '+' : '-'} {formatCurrency(tx.amount)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-3">
                     {sortedInvoices.map((inv) => {

@@ -30,6 +30,7 @@ import { getAdminOrders, markOrderAsPaid } from '@/integrations/supabase/orders'
 import { PaymentModal } from '@/components/booking/PaymentModal';
 import { InternalBookingAssistant } from '@/components/admin/InternalBookingAssistant';
 import { AdminCreditsTab } from '@/components/admin/AdminCreditsTab';
+import { AdminCashbackTab } from '@/components/admin/AdminCashbackTab';
 import { AdminDashboardTab } from '@/components/admin/AdminDashboardTab';
 import { AdminRelatoriosTab } from '@/components/admin/AdminRelatoriosTab';
 import { AdminClubEcosystem } from '@/components/club/AdminClubEcosystem';
@@ -124,7 +125,7 @@ const QUAD_MODELS_LABELS: Record<string, string> = {
   'adulto-crianca': 'Adulto + Criança'
 };
 
-type TabType = 'painel' | 'reservas' | 'quiosques' | 'chales' | 'quads' | 'vendas' | 'creditos' | 'relatorios' | 'disponibilidade' | 'clube';
+type TabType = 'painel' | 'reservas' | 'quiosques' | 'chales' | 'quads' | 'vendas' | 'creditos' | 'cashback' | 'relatorios' | 'disponibilidade' | 'clube';
 
 const normalizeQuadType = (t: string) => {
   const slow = (t || '').toLowerCase();
@@ -473,7 +474,7 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     if (typeof window !== 'undefined') {
       const saved = sessionStorage.getItem('admin_active_tab') as TabType;
-      const validTabs: TabType[] = ['painel', 'reservas', 'quiosques', 'chales', 'quads', 'vendas', 'relatorios', 'creditos', 'disponibilidade', 'clube'];
+      const validTabs: TabType[] = ['painel', 'reservas', 'quiosques', 'chales', 'quads', 'vendas', 'relatorios', 'creditos', 'cashback', 'disponibilidade', 'clube'];
       if (saved && validTabs.includes(saved)) return saved;
     }
     return 'painel';
@@ -3427,6 +3428,13 @@ export default function Admin() {
                     <Wallet className="w-4 h-4" />
                     <span>Créditos</span>
                  </button>
+                 <button onClick={() => setActiveTab('cashback')} className={cn(
+                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   activeTab === 'cashback' ? "bg-emerald-400 text-emerald-950 shadow-md" : "text-white hover:bg-white/10"
+                 )}>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Cashback</span>
+                 </button>
                  <button 
                    onClick={() => setActiveTab('relatorios')} 
                    title="Relatórios Financeiros" 
@@ -3648,6 +3656,9 @@ export default function Admin() {
              )}
              {activeTab === 'creditos' && (
                 <AdminCreditsTab credits={credits} fetchData={fetchData} toast={toast} />
+             )}
+             {activeTab === 'cashback' && (
+                <AdminCashbackTab toast={toast} />
              )}
              {activeTab === 'disponibilidade' && renderDisponibilidadeTab()}
              {activeTab === 'clube' && (
