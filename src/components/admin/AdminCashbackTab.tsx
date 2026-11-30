@@ -35,6 +35,7 @@ import {
   redeemCashbackBalance,
   saveCashbackConfig,
 } from '@/lib/cashback-service';
+import { getClubStateSync } from '@/lib/club-service';
 
 interface AdminCashbackTabProps {
   toast: (opts: { title: string; description?: string; variant?: 'default' | 'destructive' }) => void;
@@ -60,9 +61,9 @@ const SOURCE_LABELS: Record<string, string> = {
   MENSALIDADE: 'Mensalidade Lessa Club',
   RESERVA: 'Reserva no Site',
   MANUAL_ADMIN: 'Crédito Manual (Admin)',
-  RESGATE_RESERVA: 'Resgate em Reserva',
-  RESGATE_MENSALIDADE: 'Resgate em Mensalidade',
-  RESGATE_PRESENCIAL: 'Resgate Presencial (Balneário)',
+  RESGATE_RESERVA: 'Desconto em Reserva',
+  RESGATE_MENSALIDADE: 'Desconto em Mensalidade',
+  RESGATE_PRESENCIAL: 'Resgate em Consumo (Balneário)',
 };
 
 export const AdminCashbackTab: React.FC<AdminCashbackTabProps> = ({ toast }) => {
@@ -105,8 +106,22 @@ export const AdminCashbackTab: React.FC<AdminCashbackTabProps> = ({ toast }) => 
     void loadAll();
   }, []);
 
-  // Agrupa transações por CPF para carteira consolidada
+  // Agrupa transações por CPF para carteira consolidada e relaciona com o Plano do Lessa Club
   const wallets = useMemo(() => {
+    const clubSubs = getClubStateSync()?.subscriptions || [];
+    const subByCpf = new Map<string, { code: string; plan: string }>();
+    for (const s of clubSubs) {
+      const hc = cleanCashbackCpf(s.holderCpf);
+      const planLabel = (s.planSummaryLabel || s.members?.[0]?.modalityName || 'Lessa Club').trim();
+      if (hc) subByCpf.set(hc, { code: s.subscriptionCode || '', plan: planLabel });
+      for (const m of s.members || []) {
+        const mc = cleanCashbackCpf(m.cpf);
+        if (mc && !subByCpf.has(mc)) {
+          subByCpf.set(mc, { code: s.subscriptionCode || '', plan: planLabel });
+        }
+      }
+    }
+
     const byCpf = new Map<string, CashbackTransaction[]>();
     for (const tx of transactions) {
       const c = cleanCashbackCpf(tx.cpf);
@@ -117,11 +132,13 @@ export const AdminCashbackTab: React.FC<AdminCashbackTabProps> = ({ toast }) => 
     const list = Array.from(byCpf.entries()).map(([cpf, txs]) => {
       const summary = computeCashbackSummary(cpf, txs);
       const latest = summary.transactions[0];
+      const linkedClub = subByCpf.get(cpf);
       return {
         ...summary,
         customerName: latest?.customer_name || 'Cliente',
         customerPhone: latest?.customer_phone || '',
-        subscriptionCode: latest?.subscription_code || '',
+        subscriptionCode: latest?.subscription_code || linkedClub?.code || '',
+        linkedPlanName: linkedClub?.plan || '',
         lastMovementAt: latest?.created_at || '',
       };
     });
@@ -506,7 +523,14 @@ export const AdminCashbackTab: React.FC<AdminCashbackTabProps> = ({ toast }) => 
                 {filteredWallets.slice(0, 50).map((w) => (
                   <tr key={w.cpf} className="hover:bg-slate-50/70">
                     <td className="py-2.5 px-3">
-                      <div className="font-bold text-slate-900">{w.customerName}</div>
+                      <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                        <span>{w.customerName}</span>
+                        {w.linkedPlanName && (
+                          <Badge variant="outline" className="text-[10px] font-bold bg-emerald-50 text-emerald-900 border-emerald-300">
+                            {w.linkedPlanName}
+                          </Badge>
+                        )}
+                      </div>
                       <div className="text-[11px] font-mono text-slate-500">
                         CPF: {w.cpf}
                         {w.subscriptionCode ? ` • Cartão #${w.subscriptionCode}` : ''}

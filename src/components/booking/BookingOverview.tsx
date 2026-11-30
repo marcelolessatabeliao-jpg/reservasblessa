@@ -30,6 +30,7 @@ import {
   fetchCashbackSummaryByCpf,
   redeemCashbackBalance,
 } from '@/lib/cashback-service';
+import { getClubStateSync } from '@/lib/club-service';
 
 interface Props {
   booking: BookingState;
@@ -160,9 +161,19 @@ export function BookingOverview({
 
     void (async () => {
       try {
+        // Relaciona automaticamente o CPF da reserva com o plano/cartão do Lessa Club (se for sócio)
+        const clubState = getClubStateSync();
+        const linkedSub = (clubState?.subscriptions || []).find(
+          (s) =>
+            cleanCashbackCpf(s.holderCpf) === cpfDigits ||
+            (s.members || []).some((m) => cleanCashbackCpf(m.cpf) === cpfDigits)
+        );
+        const linkedSubCode = linkedSub?.subscriptionCode || null;
+
         if (appliedCashbackDiscount > 0) {
           await redeemCashbackBalance({
             cpf: cpfDigits,
+            subscriptionCode: linkedSubCode,
             customerName: booking.entry.name || 'Cliente',
             customerPhone: booking.entry.phone,
             amount: appliedCashbackDiscount,
@@ -175,12 +186,13 @@ export function BookingOverview({
         if (effectivePayableTotal > 0) {
           const earned = await awardCashbackForPayment({
             cpf: cpfDigits,
+            subscriptionCode: linkedSubCode,
             customerName: booking.entry.name || 'Cliente',
             customerPhone: booking.entry.phone,
             source: 'RESERVA',
             paidAmount: effectivePayableTotal,
             referenceId: `earn_bkg_${persistedOrderId}`,
-            description: `Reserva ${persistedConfirmationCode || persistedOrderId}`,
+            description: `Reserva ${persistedConfirmationCode || persistedOrderId}${linkedSub?.planSummaryLabel ? ` • ${linkedSub.planSummaryLabel}` : ''}`,
             createdBy: 'BOOKING_CONFIRMED',
           });
           if (earned.awarded && earned.amount > 0) {
