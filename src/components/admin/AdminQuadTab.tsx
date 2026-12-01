@@ -55,7 +55,7 @@ export function AdminQuadTab({
   setRescheduleData,
   setRescheduleDate,
   requestDelete,
-  totalQuads = 3,
+  totalQuads = 5,
   onUpdateTotalQuads
 }: AdminQuadTabProps) {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -100,7 +100,7 @@ export function AdminQuadTab({
               </div>
               <div>
                  <h3 className="text-xs md:text-sm font-black text-blue-950 uppercase tracking-wider">Capacidade Prioritária</h3>
-                 <p className="text-[10px] text-blue-800 font-bold uppercase tracking-tighter">Define o total de quadriciclos disponíveis no sistema</p>
+                 <p className="text-[10px] text-blue-800 font-bold uppercase tracking-tighter">Define o total de quadriciclos por horário (ocupação máx. de 2 pessoas por quadriciclo)</p>
               </div>
            </div>
            <div className="flex items-center gap-3">

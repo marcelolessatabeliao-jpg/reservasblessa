@@ -45,8 +45,8 @@ export function InternalBookingAssistant({
   // Fetch max quads on mount e quando abrir o modal ou mudar a prop
   useEffect(() => {
     async function fetchConfig() {
-      const total = await getGlobalSetting('total_quads', totalQuads || 3);
-      const finalTotal = Math.max(1, Number(total) || 3);
+      const total = await getGlobalSetting('total_quads', totalQuads || 5);
+      const finalTotal = Math.max(1, Number(total) || 5);
       setMaxQuads(finalTotal);
       // Initialize slot availabilities with the fetched max quads
       const initialAvail: Record<string, number> = {};
@@ -498,7 +498,7 @@ export function InternalBookingAssistant({
                    <div className="flex items-center justify-between border-b border-emerald-100/50 pb-4">
                       <h4 className="text-xs font-black text-emerald-950 uppercase tracking-widest flex items-center gap-3">
                          <div className="p-2 bg-emerald-600 rounded-xl text-white shadow-lg shadow-emerald-200"><Bike className="w-4 h-4" /></div>
-                         3. Quadriciclos
+                         <span>3. Quadriciclos <span className="text-[10px] font-bold text-slate-500">({maxQuads}/horário • máx. 2 pessoas/quad)</span></span>
                       </h4>
                       <div className="flex items-center gap-3">
                          <button 

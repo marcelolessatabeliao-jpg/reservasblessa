@@ -19,8 +19,8 @@ interface Props {
   onRemoveQuad?: (index: number) => void;
 }
 
-// Capacidade configurável de quadriciclos por horário (padrão oficial: 3 quadriciclos)
-const DEFAULT_QUADS_PER_SLOT = 3;
+// Capacidade configurável de quadriciclos por horário (padrão oficial: 5 quadriciclos, máx. 2 pessoas por quadriciclo)
+const DEFAULT_QUADS_PER_SLOT = 5;
 
 export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Props) {
   const { getPrice, isLoading } = useServices();
@@ -476,7 +476,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                             Configurar Passeio das {slot}
                           </h4>
                           <span className="text-[11px] text-amber-300 font-bold block">
-                            {maxSlotCapacity} quadriciclo{maxSlotCapacity !== 1 ? 's' : ''} disponível{maxSlotCapacity !== 1 ? 'is' : ''} (Limite: máximo {maxSlotCapacity} por horário)
+                            {maxSlotCapacity} quadriciclo{maxSlotCapacity !== 1 ? 's' : ''} disponível{maxSlotCapacity !== 1 ? 'is' : ''} (Limite: máximo {maxSlotCapacity} por horário • ocupação máx. de 2 pessoas por quadriciclo)
                           </span>
                         </div>
                       </div>
@@ -563,7 +563,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               {QUAD_BLACK_FRIDAY_ACTIVE ? '🔥 BLACK FRIDAY' : '10% OFF'}
                             </span>
                           </div>
-                          <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">Até 2 pessoas por quadriciclo · 40 minutos</span>
+                          <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">Ocupação máxima: 2 pessoas por quadriciclo · 40 minutos</span>
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">

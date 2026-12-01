@@ -44,7 +44,7 @@ export function AdminDashboardTab({
   orders,
   isAllowedDay,
   isHoliday,
-  totalQuads = 2,
+  totalQuads = 5,
   onBookingClick
 }: AdminDashboardTabProps) {
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
@@ -440,8 +440,13 @@ export function AdminDashboardTab({
 
                   {/* Right: Quadriciclos */}
                   <div className="p-4 md:p-6 bg-blue-100/30 space-y-4">
-                     <h4 className="text-[14px] font-black text-blue-800 flex items-center gap-3">
-                        <Bike className="w-5 h-5 text-blue-700" /> Quadriciclos
+                     <h4 className="text-[14px] font-black text-blue-800 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-3">
+                           <Bike className="w-5 h-5 text-blue-700" /> Quadriciclos
+                        </span>
+                        <span className="text-[10px] font-black text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-lg">
+                           {totalQuads}/horário • máx. 2 pessoas/quad
+                        </span>
                      </h4>
                   
                      <div className="flex flex-col gap-2.5">
