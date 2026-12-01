@@ -3296,33 +3296,36 @@ export default function Admin() {
           {/* HEADER SECTION - FLATTENED & CLEAN */}
           <div className="flex flex-col gap-4 mb-6">
               {/* ROW 1: FLATTENED TITLE & BASIC CONTROLS */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-3 md:gap-4">
                   <h1 className="text-lg sm:text-xl md:text-2xl font-black tracking-tighter text-[#FFF033] md:whitespace-nowrap uppercase text-center md:text-left">
                      PAINEL DE RESERVAS BALNEÁRIO LESSA
                   </h1>
 
-                  {/* BOTAO NOVA RESERVA NO MEIO AO TOPO */}
-                  <div className="flex items-center justify-center my-1 md:my-0">
-                    <InternalBookingAssistant 
-                       onCreated={fetchData} 
-                       isHoliday={isHoliday} 
-                       isAllowedDay={isAllowedDay} 
-                       kioskReservations={kioskReservations}
-                       quadReservations={quadReservations}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between md:justify-end w-full md:w-auto gap-2">
-                     <div className="flex items-center gap-2 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 backdrop-blur-md">
+                  {/* MOBILE: tudo na mesma linha (Sync + Nova Reserva + Backup/Atualizar/Sair) | DESKTOP: Nova Reserva no centro e controles à direita */}
+                  <div className="flex items-center justify-between md:flex-1 w-full gap-1.5 sm:gap-2">
+                     <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 backdrop-blur-md shrink-0 md:order-2 md:ml-auto">
                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest hidden sm:inline">Live Sync Ativo</span>
                         <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest sm:hidden">Sync</span>
                      </div>
-                     <div className="flex items-center gap-2">
+
+                     {/* BOTAO NOVA RESERVA */}
+                     <div className="flex items-center justify-center shrink-0 md:order-1 md:mx-auto">
+                       <InternalBookingAssistant 
+                          onCreated={fetchData} 
+                          isHoliday={isHoliday} 
+                          isAllowedDay={isAllowedDay} 
+                          kioskReservations={kioskReservations}
+                          quadReservations={quadReservations}
+                       />
+                     </div>
+
+                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 md:order-3">
                          <Button 
                             onClick={handleExportBackup}
                             variant="outline"
-                            className="h-9 px-3 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-black text-[10px] hover:bg-emerald-500 hover:text-white transition-all shadow-lg"
+                            className="h-9 px-2.5 sm:px-3 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-black text-[10px] hover:bg-emerald-500 hover:text-white transition-all shadow-lg shrink-0"
+                            title="Exportar Backup"
                           >
                             <Database className="w-3.5 h-3.5 sm:mr-1" /> <span className="hidden sm:inline">BACKUP</span>
                           </Button>
@@ -3339,6 +3342,7 @@ export default function Admin() {
                          <Button 
                            className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-500 p-0 border border-rose-500/30 hover:bg-rose-500 hover:text-white transition-all shadow-lg shrink-0" 
                            onClick={handleLogout}
+                           title="Sair"
                          >
                             <LogOut className="w-4 h-4" />
                          </Button>
@@ -3374,93 +3378,94 @@ export default function Admin() {
             </div>
           )}
 
-           <div className="flex flex-col lg:flex-row lg:items-center p-2 bg-emerald-950/60 backdrop-blur-xl rounded-2xl md:rounded-3xl w-full border border-white/20 shadow-premium mb-6 gap-3">
-              {/* TABS CONTAINER — grade 4x2 no mobile, linha no desktop */}
-              <div className="grid grid-cols-4 lg:flex lg:flex-nowrap items-center gap-1.5 w-full lg:w-auto p-1">
+           <div className="p-2 bg-emerald-950/60 backdrop-blur-xl rounded-2xl md:rounded-3xl w-full border border-white/20 shadow-premium mb-6 overflow-hidden">
+              {/* TABS CONTAINER — grade 4 colunas no mobile, organizado 100% dentro do card verde no desktop */}
+              <div className="grid grid-cols-4 lg:flex lg:flex-wrap lg:items-center lg:justify-between gap-1 lg:gap-1.5 w-full p-0.5">
                  <button onClick={() => setActiveTab('painel')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'painel' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <LayoutDashboard className="w-4 h-4" />
+                    <LayoutDashboard className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Visão Geral</span>
                  </button>
                  <button onClick={() => setActiveTab('quiosques')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'quiosques' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <Tent className="w-4 h-4" />
+                    <Tent className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Quiosques</span>
                  </button>
-                 <button onClick={() => setActiveTab("chales")} className={cn("py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all", activeTab === "chales" ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10")}>
-                    <Home className="w-4 h-4" />
-                    <span>Hospedagem & Chalés</span>
+                 <button onClick={() => setActiveTab("chales")} className={cn("py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap", activeTab === "chales" ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10")}>
+                    <Home className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
+                    <span className="lg:hidden">Chalés</span>
+                    <span className="hidden lg:inline">Chalés</span>
                  </button>
                  <button onClick={() => setActiveTab('quads')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'quads' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <Bike className="w-4 h-4" />
+                    <Bike className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Quadriciclos</span>
                  </button>
                  <button onClick={() => setActiveTab('reservas')} className={cn(
-                    "relative py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                    "relative py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                     activeTab === 'reservas' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                   )}>
-                     <CalendarCheck className="w-4 h-4" />
+                     <CalendarCheck className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                      <span>Agenda</span>
                      {agendaMovementsCount > 0 && (
-                       <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-black shadow-md border-2 border-slate-900 pointer-events-none z-20">
+                       <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-black shadow-md border-2 border-slate-900 pointer-events-none z-20">
                          {agendaMovementsCount > 99 ? '99+' : agendaMovementsCount}
                        </span>
                      )}
                   </button>
                   <button onClick={() => setActiveTab('vendas')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'vendas' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <ShoppingBag className="w-4 h-4" />
+                    <ShoppingBag className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Vendas</span>
                  </button>
                  <button onClick={() => setActiveTab('creditos')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'creditos' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <Wallet className="w-4 h-4" />
+                    <Wallet className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Créditos</span>
                  </button>
                  <button onClick={() => setActiveTab('cashback')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'cashback' ? "bg-emerald-400 text-emerald-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <Sparkles className="w-4 h-4" />
+                    <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Cashback</span>
                  </button>
                  <button 
                    onClick={() => setActiveTab('relatorios')} 
                    title="Relatórios Financeiros" 
                    className={cn(
-                     "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                     "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                      activeTab === 'relatorios' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                    )}
                  >
-                    <FileSpreadsheet className="w-4 h-4" />
-                    <span className="lg:hidden">Relatórios</span>
+                    <FileSpreadsheet className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
+                    <span>Relatórios</span>
                  </button>
                  <button onClick={() => setActiveTab('disponibilidade')} className={cn(
-                   "py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                   "py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                    activeTab === 'disponibilidade' ? "bg-amber-500 text-amber-950 shadow-md" : "text-white hover:bg-white/10"
                  )}>
-                    <Settings className="w-4 h-4" />
+                    <Settings className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                     <span>Bloqueios</span>
                  </button>
                  <button onClick={() => setActiveTab('clube')} className={cn(
-                    "relative py-2.5 px-2 rounded-xl lg:rounded-2xl lg:px-4 text-[10px] lg:text-[13px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 transition-all",
+                    "relative py-2 px-1.5 rounded-xl lg:rounded-2xl lg:px-2.5 xl:px-3 text-[10px] lg:text-[11px] xl:text-[12px] font-black flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-1.5 transition-all whitespace-nowrap",
                     activeTab === 'clube' ? "bg-amber-500 text-amber-950 shadow-md" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30"
                   )}>
-                     <CreditCard className="w-4 h-4" />
+                     <CreditCard className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                      <span>Lessa Club</span>
                      {clubMovementsCount > 0 && (
-                       <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-black shadow-md border-2 border-slate-900 pointer-events-none z-20">
+                       <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-black shadow-md border-2 border-slate-900 pointer-events-none z-20">
                          {clubMovementsCount > 99 ? '99+' : clubMovementsCount}
                        </span>
                      )}

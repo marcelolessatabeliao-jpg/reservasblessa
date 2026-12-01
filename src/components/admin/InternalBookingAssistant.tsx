@@ -286,8 +286,8 @@ export function InternalBookingAssistant({
         setIsOpen(open);
     }}>
       <DialogTrigger asChild>
-        <Button className="rounded-xl lg:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 h-auto text-xs lg:text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all border border-emerald-400/40 whitespace-nowrap">
-          <CalendarPlus className="w-4 h-4 flex-shrink-0 text-emerald-200" />
+        <Button className="rounded-xl lg:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black h-9 sm:h-10 px-2.5 sm:px-4 py-0 text-[10px] sm:text-xs lg:text-[13px] uppercase tracking-wider flex items-center justify-center gap-1.5 sm:gap-2 shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all border border-emerald-400/40 whitespace-nowrap shrink-0">
+          <CalendarPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 text-emerald-200" />
           <span>Nova Reserva</span>
         </Button>
       </DialogTrigger>
