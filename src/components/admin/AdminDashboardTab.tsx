@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { format, isToday, parseISO, startOfDay } from 'date-fns';
+import React, { useState, useEffect, useMemo } from 'react';
+import { addDays, format, isToday, parseISO, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
   Users, 
@@ -9,7 +9,9 @@ import {
   AlertTriangle,
   HelpCircle,
   CheckCircle2,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Home,
+  ExternalLink
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from "@/lib/utils";
 import { KIOSKS } from '@/lib/admin-constants';
 import { getGlobalSetting, updateGlobalSetting } from '@/lib/booking-service';
+import { extractChaleDetailsFromOrder, parseChaleMetadata, extractChaleIdsFromMetadata } from '@/lib/chale-voucher-utils';
 
 interface AdminDashboardTabProps {
   targetDate: Date;
@@ -49,6 +52,166 @@ export function AdminDashboardTab({
 
   const targetDateStr = format(targetDate, 'yyyy-MM-dd');
   const isClosed = blockedDates.includes(targetDateStr);
+
+  // Extrai todas as reservas ativas de Chalés (pedidos online + reservas locais) mapeadas por data (yyyy-MM-dd)
+  const { chalesByDate, upcomingChaleDates } = useMemo(() => {
+    type ChaleDayEntry = {
+      id: string;
+      orderId?: string;
+      chaleId: number;
+      guestName: string;
+      checkInDate: string;
+      checkOutDate: string;
+      status: string;
+      packageTitle?: string;
+    };
+
+    const byDate: Record<string, ChaleDayEntry[]> = {};
+    const seenKeys = new Set<string>();
+
+    const addEntryToDates = (entry: ChaleDayEntry) => {
+      const inStr = (entry.checkInDate || '').split('T')[0];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(inStr)) return;
+      const outRaw = (entry.checkOutDate || '').split('T')[0];
+      const outStr = /^\d{4}-\d{2}-\d{2}$/.test(outRaw) ? outRaw : inStr;
+
+      try {
+        const inD = parseISO(inStr);
+        const outD = parseISO(outStr);
+        let curr = new Date(inD);
+        let safety = 0;
+        do {
+          const dStr = format(curr, 'yyyy-MM-dd');
+          const dedupKey = `${dStr}_${entry.chaleId}_${(entry.orderId || entry.id || entry.guestName).toLowerCase()}`;
+          if (!seenKeys.has(dedupKey)) {
+            seenKeys.add(dedupKey);
+            if (!byDate[dStr]) byDate[dStr] = [];
+            byDate[dStr].push(entry);
+          }
+          curr = addDays(curr, 1);
+          safety += 1;
+        } while (curr < outD && safety < 31);
+      } catch {
+        // Ignora data inválida
+      }
+    };
+
+    const allSourceOrders = [...(orders || []), ...(bookings || [])];
+    const processedOrderIds = new Set<string>();
+
+    for (const o of allSourceOrders) {
+      if (!o) continue;
+      const st = String(o.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'canceled' || st === 'refunded' || st === 'expired') continue;
+      const oid = String(o.id || '');
+      if (oid && processedOrderIds.has(oid)) continue;
+
+      const parsed = extractChaleDetailsFromOrder(o);
+      if (parsed && parsed.checkInDate) {
+        if (oid) processedOrderIds.add(oid);
+        const chaleIds = parsed.chaleIds && parsed.chaleIds.length > 0 ? parsed.chaleIds : [1];
+        chaleIds.forEach((cid) => {
+          addEntryToDates({
+            id: `${oid || parsed.guestName}-${cid}`,
+            orderId: oid || undefined,
+            chaleId: Number(cid),
+            guestName: parsed.guestName || o.customer_name || o.name || 'Hóspede',
+            checkInDate: parsed.checkInDate,
+            checkOutDate: parsed.checkOutDate || parsed.checkInDate,
+            status: st,
+            packageTitle: parsed.packageTitle,
+          });
+        });
+        continue;
+      }
+
+      // Fallback para pedidos com item de chalé sem parser completo
+      const items = Array.isArray(o.order_items) ? o.order_items : [];
+      items.forEach((item: any) => {
+        const txt = `${item.product_name || ''} ${item.product_id || ''}`.toLowerCase();
+        if (!txt.includes('chal')) return;
+        const meta = parseChaleMetadata(item.metadata);
+        const cIds = extractChaleIdsFromMetadata(meta, `${item.product_name || ''} ${item.product_id || ''}`);
+        const checkIn = meta.check_in_date || o.visit_date || '';
+        const checkOut = meta.check_out_date || checkIn;
+        if (!checkIn) return;
+        if (oid) processedOrderIds.add(oid);
+        (cIds.length > 0 ? cIds : [1]).forEach((cid) => {
+          addEntryToDates({
+            id: `${oid || item.id}-${cid}`,
+            orderId: oid || undefined,
+            chaleId: Number(cid),
+            guestName: o.customer_name || o.name || 'Hóspede',
+            checkInDate: String(checkIn).split('T')[0],
+            checkOutDate: String(checkOut).split('T')[0],
+            status: st,
+            packageTitle: item.product_name,
+          });
+        });
+      });
+    }
+
+    // Reservas manuais de chalés salvas localmente no painel
+    try {
+      const savedLocal = localStorage.getItem('lessa_admin_chale_reservations_v2');
+      if (savedLocal) {
+        const parsedLocal = JSON.parse(savedLocal);
+        if (Array.isArray(parsedLocal)) {
+          parsedLocal.forEach((r: any) => {
+            if (!r || r.status === 'cancelled' || !r.checkInDate) return;
+            addEntryToDates({
+              id: String(r.id || `local-${r.chaleId}-${r.checkInDate}`),
+              orderId: r.orderId,
+              chaleId: Number(r.chaleId) || 1,
+              guestName: r.guestName || 'Hóspede',
+              checkInDate: String(r.checkInDate).split('T')[0],
+              checkOutDate: String(r.checkOutDate || r.checkInDate).split('T')[0],
+              status: String(r.status || 'pending').toLowerCase(),
+              packageTitle: r.packageTitle,
+            });
+          });
+        }
+      }
+    } catch {}
+
+    // Ordenar chalés dentro de cada dia pelo número do chalé
+    Object.keys(byDate).forEach((d) => {
+      byDate[d].sort((a, b) => a.chaleId - b.chaleId);
+    });
+
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const upcoming = Object.keys(byDate)
+      .filter((d) => d >= todayStr)
+      .sort()
+      .map((dateStr) => ({
+        dateStr,
+        entries: byDate[dateStr],
+      }));
+
+    return { chalesByDate: byDate, upcomingChaleDates: upcoming };
+  }, [orders, bookings]);
+
+  const dayChales = chalesByDate[targetDateStr] || [];
+
+  const handleOpenChaleReservation = (entry: {
+    orderId?: string;
+    guestName: string;
+    checkInDate: string;
+    chaleId: number;
+  }) => {
+    const payload = {
+      search: entry.guestName,
+      date: entry.checkInDate,
+      bookingId: entry.orderId,
+      chaleId: entry.chaleId,
+      openVoucher: true,
+    };
+    try {
+      sessionStorage.setItem('admin_pending_chale_focus', JSON.stringify(payload));
+    } catch {}
+    window.dispatchEvent(new CustomEvent('admin:navigate-tab', { detail: { tab: 'chales' } }));
+    window.dispatchEvent(new CustomEvent('admin:filter-chales', { detail: payload }));
+  };
 
   useEffect(() => {
     getGlobalSetting('blocked_dates', []).then(val => {
@@ -373,15 +536,19 @@ export function AdminDashboardTab({
 
       <div className="space-y-6">
          <Card className="bg-white border-2 border-emerald-100 shadow-sm rounded-3xl overflow-hidden">
-            <div className="p-4 md:p-6 border-b border-emerald-100 bg-emerald-50/30"><div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div className="flex items-center justify-center gap-2 py-2 px-3 bg-emerald-800 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
-                     <Tent className="w-3.5 h-3.5" /> Quiosques
+            <div className="p-4 md:p-5 border-b border-emerald-100 bg-emerald-50/30">
+               <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-center gap-1.5 py-2 px-2.5 bg-emerald-800 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
+                     <Tent className="w-3.5 h-3.5 shrink-0" /> Quiosques
                   </div>
-                  <div className="flex items-center justify-center gap-2 py-2 px-3 bg-blue-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
-                     <Bike className="w-3.5 h-3.5" /> Quads
+                  <div className="flex items-center justify-center gap-1.5 py-2 px-2.5 bg-blue-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
+                     <Bike className="w-3.5 h-3.5 shrink-0" /> Quads
                   </div>
-                  <div className="flex items-center justify-center gap-2 py-2 px-3 bg-red-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
-                     <Users className="w-3.5 h-3.5" /> Reservas (Entrada)
+                  <div className="flex items-center justify-center gap-1.5 py-2 px-2.5 bg-red-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
+                     <Users className="w-3.5 h-3.5 shrink-0" /> Entradas
+                  </div>
+                  <div className="flex items-center justify-center gap-1.5 py-2 px-2.5 bg-amber-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider">
+                     <Home className="w-3.5 h-3.5 shrink-0" /> Chalés (topo)
                   </div>
                </div>
             </div>
@@ -463,18 +630,38 @@ export function AdminDashboardTab({
                     const isDayToday = isToday(date);
                     const isFull = kiosksFull && quadsFull;
                     const isClosedDay = !isAllowedDay(date) || blockedDates.includes(dateStr);
+                    const dayChalesForCell = chalesByDate[dateStr] || [];
+                    const hasChale = dayChalesForCell.length > 0;
 
                     return (
                       <div className={cn(
                         "relative flex flex-col items-center rounded-full w-full h-full justify-center transition-all", 
                         isFull && !isSelected && "bg-red-50/50 border border-red-100",
-                        isClosedDay && !isSelected && "opacity-25 grayscale-[0.5]"
+                        hasChale && !isSelected && !isFull && "border border-amber-400/80 bg-amber-50/40",
+                        isClosedDay && !isSelected && !hasChale && "opacity-25 grayscale-[0.5]"
                       )}>
+                        {/* Marcação de Chalés na parte de cima dos números */}
+                        {hasChale && (
+                          <div
+                            className={cn(
+                              "flex items-center justify-center gap-0.5 px-1 rounded-full leading-none mb-0.5 shadow-xs",
+                              isSelected
+                                ? "bg-amber-400 text-emerald-950"
+                                : "bg-amber-500 text-white"
+                            )}
+                            title={`${dayChalesForCell.length} chalé(s) ocupado(s): ${dayChalesForCell.map(c => `CH ${String(c.chaleId).padStart(2, '0')}`).join(', ')}`}
+                          >
+                            <Home className="w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0" />
+                            <span className="text-[7px] sm:text-[8px] font-black leading-none">
+                              {dayChalesForCell.length}
+                            </span>
+                          </div>
+                        )}
                         <span className={cn(
-                          "font-black",
+                          "font-black leading-none",
                           isSelected ? "text-white" : isDayToday ? "text-emerald-950" : "",
                           isFull && !isSelected && "text-red-600",
-                          isClosedDay && !isSelected && "text-emerald-900/40"
+                          isClosedDay && !isSelected && !hasChale && "text-emerald-900/40"
                         )}>{date.getDate()}</span>
                         <div className="flex gap-0.5 mt-0.5">
                           {hasKiosk && <div className={cn("w-1 h-1 sm:w-1.5 sm:h-1.5 md:w-2 md:h-2 rounded-full shadow-md border border-white/40", kiosksFull ? "bg-red-600" : "bg-emerald-600")} />}
@@ -492,6 +679,128 @@ export function AdminDashboardTab({
                   holiday: { border: '2px dashed #10b981', color: '#059669' }
                 }}
               />
+            </div>
+         </Card>
+
+         {/* CARD ABAIXO DO CALENDÁRIO: OCUPAÇÃO DE CHALÉS NO DIA SELECIONADO + PRÓXIMAS DATAS */}
+         <Card className="bg-white border-2 border-amber-200 shadow-sm rounded-3xl overflow-hidden">
+            <div className="p-4 border-b border-amber-200 bg-amber-50/70 flex items-center justify-between gap-2">
+               <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                     <Home className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                     <h4 className="font-black text-xs text-amber-950 uppercase tracking-wide truncate">
+                        Chalés em {format(targetDate, 'dd/MM/yyyy')}
+                     </h4>
+                     <p className="text-[10px] font-bold text-amber-800/80 uppercase">
+                        {format(targetDate, 'EEEE', { locale: ptBR })}
+                     </p>
+                  </div>
+               </div>
+               <Badge className={cn(
+                 "font-black text-[10px] uppercase shrink-0",
+                 dayChales.length > 0 ? "bg-amber-600 text-white" : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+               )}>
+                  {dayChales.length > 0 ? `${dayChales.length} Ocupado${dayChales.length > 1 ? 's' : ''}` : 'Todos Livres'}
+               </Badge>
+            </div>
+
+            <div className="p-4 space-y-4">
+               {/* Reservas de chalé do dia selecionado */}
+               {dayChales.length === 0 ? (
+                 <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/30 p-3.5 text-center text-xs font-semibold text-slate-500">
+                    Nenhuma reserva de chalé para {format(targetDate, 'dd/MM/yyyy')}.
+                 </div>
+               ) : (
+                 <div className="space-y-2">
+                    {dayChales.map((ch) => {
+                      const isPaid = ['paid', 'pago', 'confirmed', 'checked-in', 'completed'].includes(ch.status);
+                      const inShort = ch.checkInDate ? format(parseISO(ch.checkInDate), 'dd/MM') : '';
+                      const outShort = ch.checkOutDate ? format(parseISO(ch.checkOutDate), 'dd/MM') : '';
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => handleOpenChaleReservation(ch)}
+                          className="w-full text-left rounded-2xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/80 hover:border-amber-400 p-3 transition-all shadow-2xs cursor-pointer group"
+                          title="Abrir reserva no Mapa de Chalés e enviar Voucher"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                             <div className="flex items-center gap-2 min-w-0">
+                                <span className="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-[11px] shrink-0">
+                                   CH {String(ch.chaleId).padStart(2, '0')}
+                                </span>
+                                <span className="font-black text-xs text-slate-900 truncate uppercase">
+                                   {ch.guestName}
+                                </span>
+                             </div>
+                             <Badge className={cn(
+                               "text-[9px] font-black uppercase px-1.5 py-0 shrink-0",
+                               isPaid ? "bg-emerald-600 text-white" : "bg-amber-400 text-slate-950"
+                             )}>
+                                {isPaid ? 'PAGO' : 'PENDENTE'}
+                             </Badge>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-[10px] font-bold text-slate-600">
+                             <span>
+                                Estadia: {inShort}{outShort && outShort !== inShort ? ` → ${outShort}` : ''}
+                             </span>
+                             <span className="text-amber-800 group-hover:underline inline-flex items-center gap-0.5 font-black">
+                                Ver / Voucher <ExternalLink className="w-2.5 h-2.5" />
+                             </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                 </div>
+               )}
+
+               {/* Próximas datas com ocupação de chalés */}
+               <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between">
+                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <CalendarIcon className="w-3.5 h-3.5 text-amber-600" />
+                        Datas com Chalés Ocupados
+                     </span>
+                     <span className="text-[10px] font-bold text-slate-400">
+                        {upcomingChaleDates.length} data(s)
+                     </span>
+                  </div>
+
+                  {upcomingChaleDates.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 italic">
+                       Nenhuma data futura com chalés reservados.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-0.5">
+                       {upcomingChaleDates.map((item) => {
+                         const isCurrent = item.dateStr === targetDateStr;
+                         const labelDate = format(parseISO(item.dateStr), 'dd/MM (EEE)', { locale: ptBR });
+                         const chList = item.entries.map((e) => `CH ${String(e.chaleId).padStart(2, '0')}`).join(', ');
+                         return (
+                           <button
+                             key={item.dateStr}
+                             type="button"
+                             onClick={() => setTargetDate(new Date(`${item.dateStr}T12:00:00`))}
+                             className={cn(
+                               "px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-all border flex items-center gap-1.5 cursor-pointer",
+                               isCurrent
+                                 ? "bg-amber-600 text-white border-amber-700 shadow-sm"
+                                 : "bg-white text-slate-800 border-amber-200 hover:bg-amber-50"
+                             )}
+                           >
+                             <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", isCurrent ? "bg-white" : "bg-amber-500")} />
+                             <span>{labelDate}:</span>
+                             <span className={cn("text-[10px] font-bold uppercase", isCurrent ? "text-amber-100" : "text-amber-800")}>
+                                {chList}
+                             </span>
+                           </button>
+                         );
+                       })}
+                    </div>
+                  )}
+               </div>
             </div>
          </Card>
       </div>

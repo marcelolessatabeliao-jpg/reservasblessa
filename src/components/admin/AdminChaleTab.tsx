@@ -2613,7 +2613,7 @@ export function AdminChaleTab({
                   Nenhuma reserva registrada para datas futuras. Todos os chalés estão disponíveis.
                 </p>
               ) : (
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {upcomingBookedDates.map(item => {
                     const isCurrent = item.dateStr === mapTargetDateStr;
                     const dateFormatted = format(parseISO(item.dateStr), 'dd/MM (EEE)', { locale: ptBR });
