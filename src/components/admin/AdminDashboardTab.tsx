@@ -107,17 +107,17 @@ export function AdminDashboardTab({
       if (oid && processedOrderIds.has(oid)) continue;
 
       const parsed = extractChaleDetailsFromOrder(o);
-      if (parsed && parsed.checkInDate) {
+      if (parsed && parsed.checkInDateStr) {
         if (oid) processedOrderIds.add(oid);
         const chaleIds = parsed.chaleIds && parsed.chaleIds.length > 0 ? parsed.chaleIds : [1];
         chaleIds.forEach((cid) => {
           addEntryToDates({
-            id: `${oid || parsed.guestName}-${cid}`,
+            id: `${oid || o.customer_name || o.name || 'chale'}-${cid}`,
             orderId: oid || undefined,
             chaleId: Number(cid),
-            guestName: parsed.guestName || o.customer_name || o.name || 'Hóspede',
-            checkInDate: parsed.checkInDate,
-            checkOutDate: parsed.checkOutDate || parsed.checkInDate,
+            guestName: o.customer_name || o.name || 'Hóspede',
+            checkInDate: parsed.checkInDateStr,
+            checkOutDate: parsed.checkOutDateStr || parsed.checkInDateStr,
             status: st,
             packageTitle: parsed.packageTitle,
           });

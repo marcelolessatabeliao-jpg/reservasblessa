@@ -306,7 +306,7 @@ export function useBooking() {
     return { 
       entriesTotal, 
       kiosksTotal, 
-      quadsTotal, 
+      quadsTotal: quadsNetTotal, 
       additionalsTotal, 
       chaleTotal: chaleSiteNet,
       campingTotal,
