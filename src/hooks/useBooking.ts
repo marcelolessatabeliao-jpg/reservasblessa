@@ -3,6 +3,7 @@ import {
   BookingState, ChildInfo, AdultInfo, KioskItem, QuadItem, AdditionalItem,
   ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON,
   KIOSK_INFO, ADDITIONAL_INFO,
+  QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES,
   getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
 } from '@/lib/booking-types';
 import { useServices } from '@/hooks/useServices';
@@ -223,14 +224,23 @@ export function useBooking() {
     const kiosksFallback: Record<string, number> = { maior: 150, menor: 100, familiar: 75 };
     const kiosksTotal = booking.kiosks.reduce((sum, k) => sum + k.quantity * getPrice(`kiosk_${k.type}`, kiosksFallback[k.type] ?? 75), 0);
     
-    // Quads fallback map (Retomada oficial: Individual R$ 130, Dupla R$ 195)
-    // O valor integral entra no subtotal e o desconto de 10% é aplicado no resumo geral
-    const quadFallback: Record<string, number> = { individual: 130, dupla: 195, 'adulto-crianca': 195 };
-    const quadsTotal = booking.quads.reduce((sum, q) => {
+    // Quads: mantém os valores regulares (R$ 130 / R$ 195) preservados e aplica tarifa Black Friday (R$ 95 / R$ 145) quando ativa
+    const quadsGrossTotal = booking.quads.reduce((sum, q) => {
       if (q.quantity <= 0) return sum;
-      const base = getPrice(`quad_${q.type}`, quadFallback[q.type] ?? 130);
-      return sum + q.quantity * base;
+      const regularBase = QUAD_BLACK_FRIDAY_ACTIVE
+        ? (QUAD_REGULAR_PRICES[q.type] ?? 130)
+        : getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
+      return sum + q.quantity * regularBase;
     }, 0);
+    const quadsNetTotal = booking.quads.reduce((sum, q) => {
+      if (q.quantity <= 0) return sum;
+      if (QUAD_BLACK_FRIDAY_ACTIVE) {
+        return sum + q.quantity * (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95);
+      }
+      const base = getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
+      return sum + q.quantity * base * 0.90;
+    }, 0);
+    const quadsDiscount = Math.max(0, Math.round((quadsGrossTotal - quadsNetTotal) * 100) / 100);
     
     // Additionals fallback map
     const addsFallback: Record<string, number> = { pesca: 20, 'futebol-sabao': 10 };
@@ -279,9 +289,11 @@ export function useBooking() {
       : (booking.camping.peopleCount || 0);
     const campingTotal = payingCampers * getPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
 
-    // Demais serviços têm 10% de desconto online; chalés em combo já possuem 10% OFF e diárias avulsas também recebem 10% OFF para pagamento via site no resumo
-    const otherGross = Math.round((entriesTotal + kiosksTotal + quadsTotal + additionalsTotal + campingTotal) * 100) / 100;
-    const otherDiscount = otherGross > 0 ? Math.round(otherGross * 0.10 * 100) / 100 : 0;
+    // Demais serviços têm 10% de desconto online; quadriciclos usam Black Friday (quando ativa) ou 10% OFF; chalés em combo já possuem 10% OFF
+    const nonQuadGross = Math.round((entriesTotal + kiosksTotal + additionalsTotal + campingTotal) * 100) / 100;
+    const nonQuadDiscount = nonQuadGross > 0 ? Math.round(nonQuadGross * 0.10 * 100) / 100 : 0;
+    const otherGross = Math.round((nonQuadGross + quadsGrossTotal) * 100) / 100;
+    const otherDiscount = Math.round((nonQuadDiscount + quadsDiscount) * 100) / 100;
     const chaleSiteNet = chaleGrossTotal > chaleTotal
       ? chaleTotal
       : Math.round(chaleGrossTotal * 0.90 * 100) / 100;

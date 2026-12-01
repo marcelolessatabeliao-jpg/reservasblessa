@@ -656,11 +656,24 @@ export const KIOSK_INFO: Record<KioskType, { price: number; capacity: string; av
   familiar: { price: 75,  capacity: 'Até 5 pessoas',   available: 6, label: 'Quiosque Familiar' },
 };
 
-export const QUAD_PRICES: Record<QuadType, number> = {
+// Promoção temporária Black Friday de Quadriciclo (altere para false para retornar aos valores regulares automaticamente)
+export const QUAD_BLACK_FRIDAY_ACTIVE = true;
+
+export const QUAD_REGULAR_PRICES: Record<QuadType, number> = {
   individual: 130,
   dupla: 195,
   'adulto-crianca': 195,
 };
+
+export const QUAD_BLACK_FRIDAY_PRICES: Record<QuadType, number> = {
+  individual: 95,
+  dupla: 145,
+  'adulto-crianca': 145,
+};
+
+export const QUAD_PRICES: Record<QuadType, number> = QUAD_BLACK_FRIDAY_ACTIVE
+  ? QUAD_BLACK_FRIDAY_PRICES
+  : QUAD_REGULAR_PRICES;
 
 export const QUAD_LABELS: Record<QuadType, string> = {
   individual: 'Passeio Individual (40 min)',
@@ -694,6 +707,8 @@ export const ADDITIONAL_INFO: Record<AdditionalService, { label: string; price: 
 };
 
 export function getQuadDiscount(date: Date | string | null): number {
+  // Durante a Black Friday o valor já é promocional fechado (Individual R$ 95 / Dupla R$ 145)
+  if (QUAD_BLACK_FRIDAY_ACTIVE) return 0;
   // Para os quadriciclos não terá 20% de desconto, apenas 10% fixo
   return 0.10;
 }

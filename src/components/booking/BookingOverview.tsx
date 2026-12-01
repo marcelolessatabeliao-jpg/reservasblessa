@@ -16,7 +16,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
 import {
@@ -465,8 +465,9 @@ export function BookingOverview({
     });
 
     booking.quads.filter(q => q.quantity > 0).forEach(q => {
-      const fallbackMap: Record<string, number> = { individual: 130, dupla: 195, 'adulto-crianca': 195 };
-      const basePrice = getPrice(`quad_${q.type}`, fallbackMap[q.type]);
+      const basePrice = QUAD_BLACK_FRIDAY_ACTIVE
+        ? (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95)
+        : getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
       items.push({ 
         product_id: `Quad ${QUAD_LABELS[q.type]}`, 
         quantity: q.quantity, 
@@ -1052,9 +1053,12 @@ export function BookingOverview({
             </h4>
             <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
               {booking.quads.filter(q => q.quantity > 0).map((q, idx) => {
-                const fallbackMap: Record<string, number> = { individual: 130, dupla: 195, 'adulto-crianca': 195 };
-                const basePrice = getPrice(`quad_${q.type}`, fallbackMap[q.type]);
+                const regularPrice = QUAD_REGULAR_PRICES[q.type] ?? 130;
+                const basePrice = QUAD_BLACK_FRIDAY_ACTIVE
+                  ? (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95)
+                  : getPrice(`quad_${q.type}`, regularPrice);
                 const totalPrice = q.quantity * basePrice;
+                const totalRegularPrice = q.quantity * regularPrice;
                 const quadIdx = booking.quads.findIndex(x => x === q || (x.type === q.type && x.time === q.time));
 
                 return (
@@ -1069,13 +1073,24 @@ export function BookingOverview({
                             ⏰ Horário: {q.time}
                           </span>
                         )}
-                        
+                        {QUAD_BLACK_FRIDAY_ACTIVE && (
+                          <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-black text-[10px] uppercase">
+                            🔥 Black Friday
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="whitespace-nowrap text-xs sm:text-sm font-black text-emerald-900">
-                        {formatCurrency(totalPrice)}
-                      </span>
+                      <div className="text-right">
+                        {QUAD_BLACK_FRIDAY_ACTIVE && totalRegularPrice > totalPrice && (
+                          <span className="block text-[10px] line-through font-bold text-slate-400 leading-none">
+                            {formatCurrency(totalRegularPrice)}
+                          </span>
+                        )}
+                        <span className="whitespace-nowrap text-xs sm:text-sm font-black text-emerald-900">
+                          {formatCurrency(totalPrice)}
+                        </span>
+                      </div>
                       {onUpdateQuad && (
                         <button
                           onClick={() => onUpdateQuad(quadIdx, { quantity: 0, time: null })}
