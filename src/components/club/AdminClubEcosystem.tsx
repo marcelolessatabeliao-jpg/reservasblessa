@@ -1814,6 +1814,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [baixaNotes, setBaixaNotes] = useState('');
   const [baixaPaymentMethod, setBaixaPaymentMethod] = useState<'PIX' | 'DINHEIRO' | 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'BOLETO' | 'TRANSFERENCIA' | 'CORTESIA'>('PIX');
   const [baixaReceivedAt, setBaixaReceivedAt] = useState('');
+  const [baixaDeleteInAsaas, setBaixaDeleteInAsaas] = useState(true);
   const [isSubmittingBaixa, setIsSubmittingBaixa] = useState(false);
 
   // Estados de salvamento para evitar cliques duplicados e congelamento da interface
@@ -5570,6 +5571,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
     setBaixaPaymentMethod(initialMethod);
     const todayIso = new Date().toISOString().slice(0, 10);
     setBaixaReceivedAt(invoice.paidAt ? invoice.paidAt.slice(0, 10) : todayIso);
+    setBaixaDeleteInAsaas(Boolean(invoice.asaasPaymentId));
     setManualBaixaModalOpen(true);
   };
 
@@ -5603,6 +5605,33 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
         ? (baixaReceivedAt.includes('T') ? baixaReceivedAt : `${baixaReceivedAt}T12:00:00.000Z`)
         : new Date().toISOString();
 
+      let asaasFeedback = '';
+      let clearAsaasLink = false;
+      if (baixaInvoice.asaasPaymentId && baixaDeleteInAsaas) {
+        try {
+          const { data: delRes, error: delErr } = await supabase.functions.invoke('create-payment', {
+            body: {
+              action: 'delete-if-unpaid',
+              paymentId: baixaInvoice.asaasPaymentId,
+            },
+          });
+          if (delErr) {
+            asaasFeedback = ` Aviso Asaas: não foi possível excluir automaticamente (${delErr.message}).`;
+          } else if (delRes?.deleted) {
+            clearAsaasLink = true;
+            asaasFeedback = ' Cobrança pendente excluída no Asaas.';
+          } else if (delRes?.alreadyDeleted) {
+            clearAsaasLink = true;
+            asaasFeedback = ' Cobrança já estava removida no Asaas.';
+          } else if (delRes?.alreadyPaidInAsaas) {
+            asaasFeedback = ' Cobrança já consta como paga no Asaas (mantida lá).';
+          }
+        } catch (asaasErr: any) {
+          console.warn('Falha ao excluir cobrança no Asaas durante baixa manual:', asaasErr);
+          asaasFeedback = ' Aviso: falha ao comunicar com o Asaas para exclusão.';
+        }
+      }
+
       const next = await markClubInvoicePaid(
         baixaSubId,
         baixaInvoice.id,
@@ -5612,6 +5641,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           amount: finalAmount,
           dueDate: parsedDueIso,
           notes: baixaNotes.trim() || undefined,
+          clearAsaasLink,
         }
       );
 
@@ -5629,7 +5659,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
       toast({
         title: 'Recebimento Confirmado!',
-        description: `Parcela ${baixaInvoice.installmentNumber} de ${baixaInvoice.totalInstallments || 12} (${formatCurrency(finalAmount)}) recebida via ${baixaPaymentMethod}.`,
+        description: `Parcela ${baixaInvoice.installmentNumber} de ${baixaInvoice.totalInstallments || 12} (${formatCurrency(finalAmount)}) recebida via ${baixaPaymentMethod}.${asaasFeedback}`,
       });
     } catch (err) {
       console.error('Erro ao baixar cobrança:', err);
@@ -5647,17 +5677,37 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const handleBatchSettleInvoices = async () => {
     if (!state || selectedInvoiceKeys.length === 0) return;
     let latestState = state;
+    let deletedAsaasCount = 0;
     for (const key of selectedInvoiceKeys) {
       const [subId, invId] = key.split('::');
       if (subId && invId) {
-        latestState = await markClubInvoicePaid(subId, invId, 'LOCAL');
+        let clearAsaasLink = false;
+        const targetSub = latestState.subscriptions.find((s) => s.id === subId);
+        const targetInv = targetSub?.invoices.find((i) => i.id === invId);
+        if (targetInv?.asaasPaymentId) {
+          try {
+            const { data: delRes } = await supabase.functions.invoke('create-payment', {
+              body: {
+                action: 'delete-if-unpaid',
+                paymentId: targetInv.asaasPaymentId,
+              },
+            });
+            if (delRes?.deleted || delRes?.alreadyDeleted) {
+              clearAsaasLink = true;
+              if (delRes?.deleted) deletedAsaasCount += 1;
+            }
+          } catch (err) {
+            console.warn('Falha ao excluir cobrança no Asaas em lote:', err);
+          }
+        }
+        latestState = await markClubInvoicePaid(subId, invId, 'LOCAL', { clearAsaasLink });
       }
     }
     setState(latestState);
     setSelectedInvoiceKeys([]);
     toast({
       title: 'Baixa em lote concluída!',
-      description: `${selectedInvoiceKeys.length} fatura(s) marcada(s) como PAGA(S) e carteirinhas liberadas.`,
+      description: `${selectedInvoiceKeys.length} fatura(s) marcada(s) como PAGA(S) e carteirinhas liberadas.${deletedAsaasCount > 0 ? ` ${deletedAsaasCount} cobrança(s) pendente(s) excluída(s) no Asaas.` : ''}`,
     });
   };
 
@@ -26702,6 +26752,25 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 required
               />
             </div>
+
+            {baixaInvoice?.asaasPaymentId && (
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-300 bg-amber-50/90 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={baixaDeleteInAsaas}
+                  onChange={(e) => setBaixaDeleteInAsaas(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-amber-500 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
+                />
+                <div className="text-xs leading-snug text-slate-800">
+                  <span className="font-black text-amber-900 block">
+                    Excluir cobrança pendente no Asaas automaticamente
+                  </span>
+                  <span className="text-[11px] text-slate-600">
+                    Remove a cobrança em aberto no Asaas ({baixaInvoice.asaasPaymentId}) para fechar os relatórios e evitar lembretes/pagamentos duplicados. Se já estiver paga no Asaas, não será excluída.
+                  </span>
+                </div>
+              </label>
+            )}
 
             <div className="flex items-center justify-center gap-4 pt-4 border-t border-emerald-300/60">
               <Button

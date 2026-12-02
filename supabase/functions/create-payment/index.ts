@@ -67,9 +67,45 @@ Deno.serve(async (req) => {
     }
 
     // Exclusão / Cancelamento Oficial de Cobrança no Asaas
-    if (action === 'delete' || action === 'delete-payment') {
+    if (action === 'delete' || action === 'delete-payment' || action === 'delete-if-unpaid') {
       const targetPaymentId = paymentId || orderId;
       if (!targetPaymentId) throw new Error('paymentId é obrigatório para excluir cobrança no Asaas.');
+
+      const onlyIfUnpaid = action === 'delete-if-unpaid' || Boolean(body.onlyIfUnpaid);
+      if (onlyIfUnpaid) {
+        const checkReq = await fetch(`${ASAAS_URL}/payments/${targetPaymentId}`, {
+          headers: { 'access_token': ASAAS_API_KEY },
+        });
+        if (checkReq.status === 404) {
+          return new Response(JSON.stringify({
+            success: true,
+            deleted: false,
+            alreadyDeleted: true,
+            status: 'NOT_FOUND',
+          }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
+        }
+        const checkData = await checkReq.json().catch(() => ({}));
+        if (checkReq.ok) {
+          if (checkData?.deleted) {
+            return new Response(JSON.stringify({
+              success: true,
+              deleted: false,
+              alreadyDeleted: true,
+              status: 'DELETED',
+            }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
+          }
+          const st = String(checkData?.status || '').toUpperCase();
+          if (st === 'RECEIVED' || st === 'CONFIRMED' || st === 'RECEIVED_IN_CASH') {
+            return new Response(JSON.stringify({
+              success: true,
+              deleted: false,
+              alreadyPaidInAsaas: true,
+              status: st,
+              data: checkData,
+            }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
+          }
+        }
+      }
 
       const deleteReq = await fetch(`${ASAAS_URL}/payments/${targetPaymentId}`, {
         method: 'DELETE',
@@ -79,7 +115,7 @@ Deno.serve(async (req) => {
         },
       });
 
-      const deleteData = await deleteReq.json();
+      const deleteData = await deleteReq.json().catch(() => ({}));
       if (!deleteReq.ok && deleteReq.status !== 404) {
         const errMsg = deleteData.errors?.[0]?.description || 'Erro ao excluir cobrança no Asaas';
         throw new Error(`Asaas (Excluir Cobrança): ${errMsg}`);
@@ -87,6 +123,8 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({
         success: true,
+        deleted: deleteReq.status !== 404,
+        alreadyDeleted: deleteReq.status === 404,
         data: deleteData,
       }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
     }

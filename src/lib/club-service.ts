@@ -5837,6 +5837,7 @@ export const markClubInvoicePaid = async (
     amount?: number;
     dueDate?: string;
     notes?: string;
+    clearAsaasLink?: boolean;
   }
 ): Promise<ClubDatabaseState> => {
   const state = memoryClubState || (await fetchClubState());
@@ -5855,6 +5856,13 @@ export const markClubInvoicePaid = async (
       }
       if (options?.notes) {
         inv.notes = options.notes;
+      }
+      if (options?.clearAsaasLink) {
+        inv.asaasPaymentId = undefined;
+        inv.asaasInvoiceUrl = undefined;
+        inv.asaasBankSlipUrl = undefined;
+        inv.pixQrCode = undefined;
+        inv.pixCopyPaste = undefined;
       }
     }
     // Se estava pendente ou vencida e não há mais faturas vencidas, ativa a assinatura e carteirinhas com comprovação em dia
