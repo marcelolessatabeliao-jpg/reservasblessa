@@ -679,7 +679,7 @@ export default function Admin() {
   }, [bookings, orders, notificationsRefreshTrigger]);
 
   const [targetDate, setTargetDate] = useState<Date>(new Date());
-  const [totalQuads, setTotalQuads] = useState<number>(5);
+  const [totalQuads, setTotalQuads] = useState<number>(3);
   const [disableFutebolSabao, setDisableFutebolSabao] = useState(false);
   const [disablePesca, setDisablePesca] = useState(false);
   const [disableQuads, setDisableQuads] = useState(false);
@@ -818,8 +818,8 @@ export default function Admin() {
         );
       }
 
-      const tQuads = await getGlobalSetting('total_quads', 5);
-      setTotalQuads(Number(tQuads) || 5);
+      const tQuads = await getGlobalSetting('total_quads', 3);
+      setTotalQuads(Number(tQuads) || 3);
 
       const fsBlocked = await getGlobalSetting('disable_futebol_sabao', false);
       setDisableFutebolSabao(!!fsBlocked);
@@ -3020,9 +3020,15 @@ export default function Admin() {
             <Button 
               disabled={!isCapacityUnlocked}
               onClick={async () => {
-                const ok = await updateGlobalSetting('total_quads', totalQuads);
+                const safeTotal = Math.max(1, Number(totalQuads) || 3);
+                setTotalQuads(safeTotal);
+                const ok = await updateGlobalSetting('total_quads', safeTotal);
                 if (ok) {
-                   toast({ title: "✓ Configuração Atualizada!", description: "A nova capacidade já está refletindo em todo o sistema." });
+                   window.dispatchEvent(new CustomEvent('global_setting_updated', { detail: { key: 'total_quads', value: safeTotal } }));
+                   toast({
+                     title: "✓ Capacidade Mestre Atualizada!",
+                     description: `Agora são ${safeTotal} quadriciclo(s) por horário (máx. 2 pessoas/quad) em todo o site de reservas e painel admin.`,
+                   });
                    setIsCapacityUnlocked(false);
                 } else toast({ title: "Erro ao atualizar", variant: "destructive" });
               }}
@@ -3317,6 +3323,7 @@ export default function Admin() {
                           isAllowedDay={isAllowedDay} 
                           kioskReservations={kioskReservations}
                           quadReservations={quadReservations}
+                          totalQuads={totalQuads}
                        />
                      </div>
 

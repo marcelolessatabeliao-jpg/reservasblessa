@@ -45,8 +45,8 @@ export function InternalBookingAssistant({
   // Fetch max quads on mount e quando abrir o modal ou mudar a prop
   useEffect(() => {
     async function fetchConfig() {
-      const total = await getGlobalSetting('total_quads', totalQuads || 5);
-      const finalTotal = Math.max(1, Number(total) || 5);
+      const total = await getGlobalSetting('total_quads', totalQuads || 3);
+      const finalTotal = Math.max(1, Number(total) || 3);
       setMaxQuads(finalTotal);
       // Initialize slot availabilities with the fetched max quads
       const initialAvail: Record<string, number> = {};

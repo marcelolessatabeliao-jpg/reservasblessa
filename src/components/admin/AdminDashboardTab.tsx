@@ -44,7 +44,7 @@ export function AdminDashboardTab({
   orders,
   isAllowedDay,
   isHoliday,
-  totalQuads = 5,
+  totalQuads = 3,
   onBookingClick
 }: AdminDashboardTabProps) {
   const [blockedDates, setBlockedDates] = useState<string[]>([]);

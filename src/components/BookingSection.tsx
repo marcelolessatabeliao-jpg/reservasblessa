@@ -27,7 +27,8 @@ import {
   Ticket, 
   Home, 
   Fish, 
-  ClipboardList, 
+  ClipboardList,
+  CreditCard, 
   ArrowRight, 
   CheckCircle2, 
   ArrowLeft,
@@ -419,7 +420,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
       { id: 'quiosques', stepNum: 2, label: 'Quiosques', count: countQuiosques },
       { id: 'quads', stepNum: 3, label: 'Quadriciclos', count: countQuads },
       { id: 'diversoes', stepNum: 4, label: 'Diversões', count: countDiversoes },
-      { id: 'resumo', stepNum: 5, label: 'Resumo & Pagamento', count: 0 },
+      { id: 'resumo', stepNum: 5, label: 'Pagamento', count: 0 },
     ];
 
     const currentIdx = stepsList.findIndex(s => s.id === currentTab);
@@ -479,7 +480,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
           </button>
 
           <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-tight sm:tracking-wider text-emerald-950 bg-amber-100 border border-amber-300 px-2 sm:px-3 py-1 rounded-xl shadow-2xs whitespace-nowrap truncate min-w-0 text-center">
-            📍 Etapa {activeIndex + 1}/4: {stepsList[activeIndex].label}
+            📍 Etapa {activeIndex + 1}/5: {stepsList[activeIndex].label}
           </span>
 
           {nextStep && (
@@ -503,12 +504,13 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
       if (stepId === 'quiosques') return <Home className="w-3.5 h-3.5 shrink-0" />;
       if (stepId === 'quads') return <Bike className="w-3.5 h-3.5 shrink-0" />;
       if (stepId === 'diversoes') return <Fish className="w-3.5 h-3.5 shrink-0" />;
+      if (stepId === 'resumo') return <CreditCard className="w-3.5 h-3.5 shrink-0" />;
       return <ClipboardList className="w-3.5 h-3.5 shrink-0" />;
     };
 
     return (
       <div className="pt-4 border-t border-emerald-100">
-        {/* Desktop: Voltar + 4 Etapas + Próximo na mesma linha | Mobile: Barra 4 Etapas + Linha Voltar/Próximo */}
+        {/* Desktop: Voltar + 5 Etapas (incluindo Pagamento) + Próximo | Mobile: Barra 5 Etapas + Linha Voltar/Próximo */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-2.5">
           <button
             type="button"
@@ -519,20 +521,23 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
             Voltar
           </button>
 
-          {/* Barra Compacta das 4 Etapas Fixa (Grid 4 colunas no celular, inline-flex no desktop) */}
-          <div className="w-full md:w-auto grid grid-cols-4 md:inline-flex items-center justify-center gap-1 bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 p-1 sm:px-2 sm:py-1.5 rounded-xl border-2 border-amber-400/80 shadow-md">
-            {stepsList.filter(st => st.id !== 'resumo').map((st, idx) => {
+          {/* Barra Compacta das 5 Etapas Fixa (Grid 5 colunas no celular, inline-flex no desktop) */}
+          <div className="w-full md:w-auto grid grid-cols-5 md:inline-flex items-center justify-center gap-1 bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 p-1 sm:px-2 sm:py-1.5 rounded-xl border-2 border-amber-400/80 shadow-md">
+            {stepsList.map((st, idx) => {
               const isCurrent = idx === activeIndex;
+              const isPaymentStep = st.id === 'resumo';
               return (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => handleSelectStep(st.id)}
                   className={cn(
-                    "relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[9px] sm:text-[11px] font-black uppercase tracking-tight transition-all cursor-pointer select-none whitespace-nowrap min-w-0",
+                    "relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[8.5px] sm:text-[11px] font-black uppercase tracking-tight transition-all cursor-pointer select-none whitespace-nowrap min-w-0",
                     isCurrent
                       ? "bg-amber-400 text-emerald-950 shadow-sm font-black"
-                      : "bg-white/10 text-emerald-100 hover:bg-white/20 hover:text-white"
+                      : isPaymentStep
+                        ? "bg-emerald-600/80 text-white hover:bg-emerald-500 border border-emerald-400/40"
+                        : "bg-white/10 text-emerald-100 hover:bg-white/20 hover:text-white"
                   )}
                 >
                   {getStepIcon(st.id)}
@@ -1099,7 +1104,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                     <div className="pt-6 flex flex-col sm:flex-row justify-center items-center gap-3 px-4">
                       <Button 
                         size="lg"
-                        disabled={!booking.entry.visitDate || !booking.entry.name || !booking.entry.phone}
+                        disabled={!booking.entry.visitDate || (booking.entry.phone || '').replace(/\D/g, '').length < 10}
                         onClick={() => setCurrentStep('escolha_modalidade')}
                         className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white font-bold h-16 px-10 rounded-2xl shadow-xl shadow-primary/20 text-lg group"
                       >

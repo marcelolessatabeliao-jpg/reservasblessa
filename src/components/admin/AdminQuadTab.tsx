@@ -55,7 +55,7 @@ export function AdminQuadTab({
   setRescheduleData,
   setRescheduleDate,
   requestDelete,
-  totalQuads = 5,
+  totalQuads = 3,
   onUpdateTotalQuads
 }: AdminQuadTabProps) {
   const todayStr = format(new Date(), 'yyyy-MM-dd');

@@ -99,6 +99,7 @@ export function BookingOverview({
   const [chaleTermsAcceptedAt, setChaleTermsAcceptedAt] = useState<Date | null>(null);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [termsErrorHighlight, setTermsErrorHighlight] = useState(false);
+  const [nameError, setNameError] = useState(false);
   const [cpfError, setCpfError] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const { getPrice } = useServices();
@@ -357,13 +358,20 @@ export function BookingOverview({
       const fullName = booking.entry.name?.trim();
 
     if (!fullName || fullName.length < 2) {
+      setNameError(true);
+      const nameEl = document.getElementById('booking-name-input');
+      if (nameEl) {
+        nameEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nameEl.focus();
+      }
       toast({
-        title: 'Nome Obrigatório',
-        description: 'Por favor, informe seu Nome Completo para registrar a reserva.',
+        title: 'Nome do Titular Obrigatório',
+        description: 'Por favor, informe seu Nome Completo junto ao CPF para gerar o pagamento e registrar a reserva.',
         variant: 'destructive'
       });
       return;
     }
+    setNameError(false);
 
     const cleanPhoneDigits = (booking.entry.phone || '').replace(/\D/g, '');
     if (cleanPhoneDigits.length < 10) {
@@ -1433,43 +1441,76 @@ export function BookingOverview({
            );
         })()}
 
-        {/* Seção de Dados do Pagador */}
+        {/* Seção de Dados do Titular / Pagador (Nome Completo + CPF obrigatórios no pagamento) */}
         <div className={cn(
-          "bg-white p-4 sm:p-5 rounded-2xl border-2 shadow-sm space-y-2 transition-all",
-          cpfError ? "border-rose-500 ring-2 ring-rose-200 bg-rose-50/30" : "border-emerald-100"
+          "bg-white p-4 sm:p-5 rounded-2xl border-2 shadow-sm space-y-3 transition-all",
+          nameError || cpfError ? "border-rose-500 ring-2 ring-rose-200 bg-rose-50/30" : "border-emerald-100"
         )}>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-black text-emerald-950 uppercase tracking-widest flex items-center gap-2">
-              <User className="h-4 w-4 text-emerald-700" /> CPF do Responsável (Obrigatório para PIX e Cartão)
+              <User className="h-4 w-4 text-emerald-700" /> Dados do Titular para Pagamento (Obrigatório para PIX e Cartão)
             </h4>
-            {booking.entry.name && (
+            {booking.entry.phone && (
               <span className="text-[11px] font-bold text-slate-500">
-                Titular: <strong className="text-emerald-950">{booking.entry.name}</strong>
+                WhatsApp: <strong className="text-emerald-950">{booking.entry.phone}</strong>
               </span>
             )}
           </div>
-          <div className="space-y-1">
-            <Input
-              id="booking-cpf-input"
-              value={formatCpfMask(booking.entry.cpf || '')}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '').slice(0, 11);
-                setCpfError(false);
-                updateEntry?.({ cpf: val });
-              }}
-              placeholder="000.000.000-00 (digite seu CPF)"
-              className={cn(
-                "rounded-xl border-2 h-11 font-bold text-slate-800 text-sm shadow-xs transition-all",
-                cpfError 
-                  ? "border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-600 bg-white" 
-                  : "border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600"
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="booking-name-input" className="text-[11px] font-black uppercase text-emerald-950 tracking-tight block">
+                👤 Nome Completo do Titular *
+              </label>
+              <Input
+                id="booking-name-input"
+                value={booking.entry.name || ''}
+                onChange={(e) => {
+                  setNameError(false);
+                  updateEntry?.({ name: e.target.value });
+                }}
+                placeholder="Ex: João da Silva"
+                maxLength={200}
+                className={cn(
+                  "rounded-xl border-2 h-11 font-bold text-slate-800 text-sm shadow-xs transition-all",
+                  nameError
+                    ? "border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-600 bg-white"
+                    : "border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600"
+                )}
+              />
+              {nameError && (
+                <p className="text-[11px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
+                  ⚠️ Informe o nome completo do titular da reserva.
+                </p>
               )}
-            />
-            {cpfError && (
-              <p className="text-[11px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
-                ⚠️ Por favor, informe um CPF válido com 11 dígitos para processar o pagamento registrado.
-              </p>
-            )}
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="booking-cpf-input" className="text-[11px] font-black uppercase text-emerald-950 tracking-tight block">
+                🪪 CPF do Titular *
+              </label>
+              <Input
+                id="booking-cpf-input"
+                value={formatCpfMask(booking.entry.cpf || '')}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '').slice(0, 11);
+                  setCpfError(false);
+                  updateEntry?.({ cpf: val });
+                }}
+                placeholder="000.000.000-00 (digite seu CPF)"
+                className={cn(
+                  "rounded-xl border-2 h-11 font-bold text-slate-800 text-sm shadow-xs transition-all",
+                  cpfError 
+                    ? "border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-600 bg-white" 
+                    : "border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600"
+                )}
+              />
+              {cpfError && (
+                <p className="text-[11px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
+                  ⚠️ Por favor, informe um CPF válido com 11 dígitos para processar o pagamento registrado.
+                </p>
+              )}
+            </div>
           </div>
         </div>
 

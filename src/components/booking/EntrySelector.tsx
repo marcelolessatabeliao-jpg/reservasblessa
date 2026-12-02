@@ -759,44 +759,32 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   <User className="h-4 w-4" />
                 </span>
                 <span className="text-xs font-black uppercase tracking-wider text-emerald-950">
-                  Dados do Titular da Reserva
+                  WhatsApp para Contato & Voucher
                 </span>
               </div>
               <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                Campos Obrigatórios *
+                Campo Obrigatório *
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-black uppercase text-emerald-950 tracking-tight flex items-center gap-1.5">
-                  <span>👤</span> Nome Completo *
-                </label>
-                <Input
-                  placeholder="Ex: João da Silva"
-                  value={entry.name}
-                  onChange={(e) => onUpdateEntry({ name: e.target.value })}
-                  className="bg-slate-50 border-2 border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600 h-12 rounded-xl text-xs sm:text-sm font-bold text-slate-800 shadow-xs transition-all"
-                  maxLength={200}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-black uppercase text-emerald-950 tracking-tight flex items-center gap-1.5">
-                  <span>📱</span> WhatsApp com DDD *
-                </label>
-                <Input
-                  placeholder="(00) 00000-0000"
-                  value={formatPhone(entry.phone || '')}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/\D/g, '').slice(0, 11);
-                    onUpdateEntry({ phone: val });
-                  }}
-                  className="bg-slate-50 border-2 border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600 h-12 rounded-xl text-xs sm:text-sm font-bold text-slate-800 shadow-xs transition-all"
-                  maxLength={15}
-                  type="tel"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-black uppercase text-emerald-950 tracking-tight flex items-center gap-1.5">
+                <span>📱</span> WhatsApp com DDD *
+              </label>
+              <Input
+                placeholder="(00) 00000-0000"
+                value={formatPhone(entry.phone || '')}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '').slice(0, 11);
+                  onUpdateEntry({ phone: val });
+                }}
+                className="bg-slate-50 border-2 border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600 h-12 rounded-xl text-xs sm:text-sm font-bold text-slate-800 shadow-xs transition-all"
+                maxLength={15}
+                type="tel"
+              />
+              <p className="text-[11px] text-slate-500 font-medium">
+                Nome completo e CPF serão solicitados apenas na etapa final de pagamento.
+              </p>
             </div>
           </div>
         )}

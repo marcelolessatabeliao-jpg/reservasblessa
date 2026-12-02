@@ -19,8 +19,8 @@ interface Props {
   onRemoveQuad?: (index: number) => void;
 }
 
-// Capacidade configurável de quadriciclos por horário (padrão oficial: 5 quadriciclos, máx. 2 pessoas por quadriciclo)
-const DEFAULT_QUADS_PER_SLOT = 5;
+// Capacidade configurável de quadriciclos por horário (padrão oficial: 3 quadriciclos, máx. 2 pessoas por quadriciclo — sincronizado com o controle mestre do Painel Admin)
+const DEFAULT_QUADS_PER_SLOT = 3;
 
 export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Props) {
   const { getPrice, isLoading } = useServices();
