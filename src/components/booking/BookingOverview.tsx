@@ -16,7 +16,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
 import {
@@ -1346,10 +1346,16 @@ export function BookingOverview({
                   </div>
                 </div>
                 <div className="flex justify-between font-black text-emerald-950 pt-2.5 mt-2 border-t border-emerald-200 text-sm items-center">
-                  <span>Subtotal Camping</span>
+                  <span>
+                    Subtotal {isMotorhome ? 'Motorhome Park' : 'Camping'} ({booking.camping.nights === 2 ? '2 pernoites / 3 dias · 10% OFF' : '1 pernoite / 2 dias'})
+                  </span>
                   <div className="text-right flex items-center gap-2">
-                    <span className="text-xs text-slate-400 line-through font-bold">{formatCurrency(totalCamping)}</span>
-                    <span className="text-emerald-900 font-black">{formatCurrency(Math.round(totalCamping * 0.90 * 100) / 100)}</span>
+                    {booking.camping.nights === 2 && calculateCampingGrossTotal(booking.camping) > totalCamping && (
+                      <span className="text-xs text-slate-400 line-through font-bold">
+                        {formatCurrency(calculateCampingGrossTotal(booking.camping))}
+                      </span>
+                    )}
+                    <span className="text-emerald-900 font-black">{formatCurrency(totalCamping)}</span>
                     <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-1.5 py-0.5 rounded border border-amber-300">10% OFF</span>
                   </div>
                 </div>

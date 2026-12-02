@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import {
   BookingState, ChildInfo, AdultInfo, KioskItem, QuadItem, AdditionalItem,
-  ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal,
+  ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal,
   KIOSK_INFO, ADDITIONAL_INFO,
   QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES,
   getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
@@ -283,14 +283,16 @@ export function useBooking() {
       );
     }
 
-    // Camping & Motorhome Park (Barraca Própria: R$ 65/pessoa | Motorhome: Indiv. R$ 100, Casal R$ 150, Adicional R$ 50 | Crianças até 11a grátis)
+    // Camping & Motorhome Park (1 pernoite: tabela fechada | 2 pernoites: 10% OFF oficial)
+    const campingGrossTotal = calculateCampingGrossTotal(booking.camping);
     const campingTotal = calculateCampingTotal(booking.camping);
+    const campingDiscount = Math.max(0, Math.round((campingGrossTotal - campingTotal) * 100) / 100);
 
-    // Demais serviços têm 10% de desconto online; quadriciclos usam Black Friday (quando ativa) ou 10% OFF; chalés em combo já possuem 10% OFF
-    const nonQuadGross = Math.round((entriesTotal + kiosksTotal + additionalsTotal + campingTotal) * 100) / 100;
+    // Demais serviços (entradas, quiosques, adicionais) têm 10% de desconto online; quadriciclos usam Black Friday; camping usa tarifa oficial fechada (com 10% OFF nos pacotes de 2 pernoites)
+    const nonQuadGross = Math.round((entriesTotal + kiosksTotal + additionalsTotal) * 100) / 100;
     const nonQuadDiscount = nonQuadGross > 0 ? Math.round(nonQuadGross * 0.10 * 100) / 100 : 0;
-    const otherGross = Math.round((nonQuadGross + quadsGrossTotal) * 100) / 100;
-    const otherDiscount = Math.round((nonQuadDiscount + quadsDiscount) * 100) / 100;
+    const otherGross = Math.round((nonQuadGross + quadsGrossTotal + campingGrossTotal) * 100) / 100;
+    const otherDiscount = Math.round((nonQuadDiscount + quadsDiscount + campingDiscount) * 100) / 100;
     const chaleSiteNet = chaleGrossTotal > chaleTotal
       ? chaleTotal
       : Math.round(chaleGrossTotal * 0.90 * 100) / 100;

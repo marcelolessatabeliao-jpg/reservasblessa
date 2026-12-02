@@ -697,12 +697,17 @@ function ChaleSelectorInner({
   const getUnitStatus = (unitId: number) => {
     const isGlobalMaintenance = maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId);
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
+    const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
     if (isGlobalMaintenance || isDateBlocked) {
       return {
         isOccupied: true,
         isMaintenance: true,
-        badge: isGlobalMaintenance ? 'Manutenção' : 'Indisponível',
-        subtext: isGlobalMaintenance ? 'Bloqueado p/ manutenção' : 'Indisponível nestas datas',
+        badge: isGlobalMaintenance ? 'Manutenção' : isChristmasBlocked ? 'Natal (Bloqueado)' : 'Indisponível',
+        subtext: isGlobalMaintenance
+          ? 'Bloqueado p/ manutenção'
+          : isChristmasBlocked
+            ? 'Fechado para chalés em 24 e 25/12 (Natal)'
+            : 'Indisponível nestas datas',
         color: 'bg-amber-500 text-slate-950 border-amber-400'
       };
     }

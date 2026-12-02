@@ -100,9 +100,11 @@ export interface ChaleBooking {
 }
 
 export type CampingMode = 'barraca' | 'motorhome';
+export type CampingNights = 1 | 2;
 
 export interface CampingBooking {
   mode?: CampingMode; // 'barraca' (Barraca Própria) ou 'motorhome' (Motorhome Park)
+  nights?: CampingNights; // 1 = 1 pernoite / 2 dias | 2 = 2 pernoites / 3 dias (10% OFF)
   peopleCount: number; // total de campistas
   adultsCount?: number; // pagantes a partir de 12 anos
   childrenCount?: number; // crianças 0 a 11 anos (grátis)
@@ -142,12 +144,16 @@ export interface BookingState {
   camping: CampingBooking;
 }
 
-export const CAMPING_PRICE_PER_PERSON = 65; // Camping Barraca Própria: Individual R$ 65 | Casal R$ 130 | A partir de 12 anos R$ 65
-export const MOTORHOME_INDIVIDUAL_PRICE = 100; // Motorhome Park: Individual R$ 100
-export const MOTORHOME_COUPLE_PRICE = 150; // Motorhome Park: Casal R$ 150
-export const MOTORHOME_EXTRA_ADULT_PRICE = 50; // Motorhome Park: Adulto adicional R$ 50
+// Tabela comercial oficial — Balneário Lessa: Camping & Motorhome Park (Day Use chegada + saída inclusos)
+export const CAMPING_PRICE_PER_PERSON = 115; // Camping Barraca Própria: Individual (1 pernoite / 2 dias)
+export const CAMPING_COUPLE_PRICE = 190; // Camping Barraca Própria: Casal (1 pernoite / 2 dias)
+export const CAMPING_EXTRA_ADULT_PRICE = 95; // Camping Barraca Própria: Adulto adicional (3º+ a partir de 12 anos)
 
-export function calculateCampingTotal(camping?: CampingBooking | null): number {
+export const MOTORHOME_INDIVIDUAL_PRICE = 150; // Motorhome Park: Individual (1 pernoite / 2 dias)
+export const MOTORHOME_COUPLE_PRICE = 240; // Motorhome Park: Casal (1 pernoite / 2 dias, já com R$ 10 OFF casal)
+export const MOTORHOME_EXTRA_ADULT_PRICE = 100; // Motorhome Park: Adulto adicional (R$ 50 pernoite + R$ 25 chegada + R$ 25 saída)
+
+export function calculateCampingOneNightPrice(camping?: CampingBooking | null): number {
   if (!camping) return 0;
   const payingAdults =
     camping.adultsCount !== undefined ? camping.adultsCount : (camping.peopleCount || 0);
@@ -159,7 +165,26 @@ export function calculateCampingTotal(camping?: CampingBooking | null): number {
     return MOTORHOME_COUPLE_PRICE + (payingAdults - 2) * MOTORHOME_EXTRA_ADULT_PRICE;
   }
 
-  return payingAdults * CAMPING_PRICE_PER_PERSON;
+  if (payingAdults === 1) return CAMPING_PRICE_PER_PERSON;
+  if (payingAdults === 2) return CAMPING_COUPLE_PRICE;
+  return CAMPING_COUPLE_PRICE + (payingAdults - 2) * CAMPING_EXTRA_ADULT_PRICE;
+}
+
+export function calculateCampingGrossTotal(camping?: CampingBooking | null): number {
+  const oneNight = calculateCampingOneNightPrice(camping);
+  if (oneNight <= 0) return 0;
+  const nights = camping?.nights === 2 ? 2 : 1;
+  return oneNight * nights;
+}
+
+export function calculateCampingTotal(camping?: CampingBooking | null): number {
+  const gross = calculateCampingGrossTotal(camping);
+  if (gross <= 0) return 0;
+  // Pacote de 2 pernoites / 3 dias recebe 10% OFF oficial (230->207, 380->342, 300->270, 480->432)
+  if (camping?.nights === 2) {
+    return Math.round(gross * 0.90 * 100) / 100;
+  }
+  return gross;
 }
 
 export interface ChalePackageInfo {

@@ -468,16 +468,26 @@ export function isChaleBlockedForRange(
   return blockedDates.some((d) => d >= checkIn && d < checkOut);
 }
 
+// Datas oficialmente bloqueadas para hospedagem em chalés (ex.: Natal 24 e 25/12)
+export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25'];
+
 export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]>> {
+  const normalized: Record<number, string[]> = {};
+  // Aplica bloqueios oficiais (Natal 24 e 25/12) a todos os chalés (01 ao 12)
+  for (let id = 1; id <= 12; id += 1) {
+    normalized[id] = [...CHALE_OFFICIAL_BLOCKED_DATES];
+  }
   try {
     const raw = await getGlobalSetting('chale_blocked_dates', {});
-    const normalized: Record<number, string[]> = {};
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       Object.entries(raw).forEach(([k, val]) => {
         const id = Number(k);
         if (!isNaN(id) && id > 0 && Array.isArray(val)) {
           const clean = Array.from(
-            new Set(val.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+            new Set([
+              ...(normalized[id] || []),
+              ...val.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
+            ])
           ).sort();
           if (clean.length > 0) normalized[id] = clean;
         }
@@ -486,7 +496,7 @@ export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]
     return normalized;
   } catch (err) {
     console.warn('Erro ao carregar datas bloqueadas por chalé:', err);
-    return {};
+    return normalized;
   }
 }
 

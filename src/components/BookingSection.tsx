@@ -1373,7 +1373,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                           )}>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />
-                              <span className="text-amber-300 font-black">Barraca a partir de R$ 65 • Motorhome R$ 100</span>
+                              <span className="text-amber-300 font-black">Barraca R$ 115/190 • Motorhome R$ 150/240</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />

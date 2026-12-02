@@ -199,9 +199,10 @@ export function buildWhatsAppMessage(
     const payingAdults = booking.camping.adultsCount !== undefined ? booking.camping.adultsCount : booking.camping.peopleCount;
     const isMotorhome = booking.camping.mode === 'motorhome';
     const totalCamping = calculateCampingTotal(booking.camping);
+    const nightsLabel = booking.camping.nights === 2 ? '2 PERNOITES / 3 DIAS (10% OFF)' : '1 PERNOITE / 2 DIAS';
     msg += isMotorhome
-      ? `🚐 *MOTORHOME PARK (DIÁRIA):*\n`
-      : `⛺ *CAMPING — BARRACA PRÓPRIA (DIÁRIA):*\n`;
+      ? `🚐 *MOTORHOME PARK (${nightsLabel}):*\n`
+      : `⛺ *CAMPING — BARRACA PRÓPRIA (${nightsLabel}):*\n`;
     msg += `  ${payingAdults} pagante(s) (12+ anos) = ${formatCurrency(totalCamping)}\n`;
     if ((booking.camping.childrenCount || 0) > 0) {
       msg += `  👶 ${booking.camping.childrenCount} criança(s) até 11 anos: Grátis\n`;
