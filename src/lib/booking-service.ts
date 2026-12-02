@@ -515,9 +515,9 @@ export async function getBookedChaleIds(date?: string | null, outDate?: string |
 
     if (!date) return Array.from(new Set(bookedIds));
 
-    // Incluir chalés bloqueados especificamente para esta data
+    // Incluir chalés bloqueados especificamente para esta data ou período
     Object.entries(blockedDatesMap).forEach(([idStr, dates]) => {
-      if (dates.includes(date)) {
+      if (isChaleBlockedForRange(dates, date, outDate)) {
         const numId = Number(idStr);
         if (!isNaN(numId) && numId > 0) bookedIds.push(numId);
       }

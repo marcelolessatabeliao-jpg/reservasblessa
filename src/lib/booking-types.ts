@@ -916,8 +916,19 @@ export function isDateAvailableForHospedagem(date: Date | string | null | undefi
   return dateStr >= MIN_HOSPEDAGEM_CAMPING_DATE;
 }
 
+export function isChaleChristmasBlockedDate(date: Date | string | null | undefined): boolean {
+  if (!date) return false;
+  if (typeof date === 'string') {
+    const clean = date.split('T')[0];
+    if (/^\d{4}-12-(24|25)$/.test(clean)) return true;
+  }
+  const d = parseToRODate(date);
+  return d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25);
+}
+
 export function isDateAvailableForChale(date: Date | string | null | undefined): boolean {
   if (!date) return false;
+  if (isChaleChristmasBlockedDate(date)) return false;
   const d = parseToRODate(date);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');

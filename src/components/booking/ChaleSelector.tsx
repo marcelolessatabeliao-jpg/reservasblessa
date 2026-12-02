@@ -33,6 +33,7 @@ import {
   isHolidayDate,
   isChaleCheckInDay,
   isChaleCheckOutDay,
+  isChaleChristmasBlockedDate,
   calculateStayPricing
 } from '@/lib/booking-types';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
-import { getBookedChaleIds, getGlobalSetting, getChaleBlockedDatesMap, isChaleBlockedForRange } from '@/lib/booking-service';
+import { getBookedChaleIds, getGlobalSetting, getChaleBlockedDatesMap, isChaleBlockedForRange, CHALE_OFFICIAL_BLOCKED_DATES } from '@/lib/booking-service';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { format, addDays } from 'date-fns';
@@ -113,7 +114,13 @@ function ChaleSelectorInner({
   const [selectedChaleUnit, setSelectedChaleUnit] = useState<number | null>(chale.chaleId || null);
   const [bookedChaleIds, setBookedChaleIds] = useState<number[]>([]);
   const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([6, 7, 8, 9, 10, 11, 12]);
-  const [chaleBlockedDatesMap, setChaleBlockedDatesMap] = useState<Record<number, string[]>>({});
+  const [chaleBlockedDatesMap, setChaleBlockedDatesMap] = useState<Record<number, string[]>>(() => {
+    const init: Record<number, string[]> = {};
+    for (let id = 1; id <= 12; id += 1) {
+      init[id] = [...CHALE_OFFICIAL_BLOCKED_DATES];
+    }
+    return init;
+  });
   const [existingReservations, setExistingReservations] = useState<ChaleReservationDetail[]>([]);
   const [isLoadingBooked, setIsLoadingBooked] = useState<boolean>(false);
   const [isCheckInCalendarOpen, setIsCheckInCalendarOpen] = useState<boolean>(false);
@@ -174,15 +181,27 @@ function ChaleSelectorInner({
     };
   }, [anchorDate]);
 
-  // Garantir pacote padrão se ainda não definido ou se a data estiver antes de 19/11/2026
+  // Garantir pacote padrão se ainda não definido, antes de 19/11/2026 ou caindo no bloqueio de Natal (24 e 25/12)
   useEffect(() => {
     const minHosp = new Date('2026-11-19T00:00:00');
     const isBeforeMin = chale.checkInDate && new Date(chale.checkInDate) < minHosp;
-    if (!chale.packageType || !chale.checkInDate || isBeforeMin) {
+    const isCurrentChristmas = Boolean(
+      (chale.checkInDate && isChaleChristmasBlockedDate(chale.checkInDate)) ||
+      (chale.checkInDate && chale.checkOutDate && isChaleBlockedForRange(
+        CHALE_OFFICIAL_BLOCKED_DATES,
+        format(new Date(chale.checkInDate), 'yyyy-MM-dd'),
+        format(new Date(chale.checkOutDate), 'yyyy-MM-dd')
+      ))
+    );
+    if (!chale.packageType || !chale.checkInDate || isBeforeMin || isCurrentChristmas) {
+      const fridayBlocked = isChaleChristmasBlockedDate(refFriday);
+      const defaultIn = fridayBlocked ? refSaturday : refFriday;
+      const defaultOut = refSunday;
+      const defaultPkg: ChalePackageType = fridayBlocked ? 'diaria-sab-dom' : 'combo-2n-sex-dom';
       onUpdate({
-        packageType: 'combo-2n-sex-dom',
-        checkInDate: refFriday,
-        checkOutDate: refSunday,
+        packageType: defaultPkg,
+        checkInDate: defaultIn,
+        checkOutDate: defaultOut,
         includeSundayDayUse: true,
         chaleId: null,
         chaleIds: [],
@@ -192,7 +211,7 @@ function ChaleSelectorInner({
         chaleKids: {}
       });
     }
-  }, [chale.packageType, chale.checkInDate, refFriday, refSunday]);
+  }, [chale.packageType, chale.checkInDate, chale.checkOutDate, refFriday, refSaturday, refSunday]);
 
   // Datas ativas
   const checkInActive = useMemo(() => {
@@ -402,6 +421,14 @@ function ChaleSelectorInner({
 
   // Alterar data de entrada via calendário
   const handleSelectCheckInDate = (newInDate: Date) => {
+    if (isChaleChristmasBlockedDate(newInDate)) {
+      toast({
+        title: "Chalés bloqueados no Natal",
+        description: "Os dias 24 e 25 de dezembro estão bloqueados para hospedagem em chalés (Natal). Escolha a partir de 26/12 ou outra data.",
+        variant: "destructive"
+      });
+      return;
+    }
     const day = newInDate.getDay();
     newInDate.setHours(15, 0, 0, 0);
 
@@ -570,6 +597,20 @@ function ChaleSelectorInner({
       pkgType = 'diaria-dom-seg';
     }
 
+    const inStr = format(inDate, 'yyyy-MM-dd');
+    const outStr = format(outDate, 'yyyy-MM-dd');
+    if (
+      isChaleChristmasBlockedDate(inDate) ||
+      isChaleBlockedForRange(CHALE_OFFICIAL_BLOCKED_DATES, inStr, outStr)
+    ) {
+      toast({
+        title: "Datas bloqueadas no Natal (24 e 25/12)",
+        description: "Os chalés estão fechados nos dias 24 e 25 de dezembro por motivo do Natal. Selecione a partir do dia 26/12 ou escolha outra semana.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     onUpdate({
       packageType: pkgType,
       checkInDate: inDate,
@@ -660,10 +701,15 @@ function ChaleSelectorInner({
     } else {
       inDate.setHours(15, 0, 0, 0);
     }
-    const outDate = addDays(inDate, 2);
+    const isFridayChristmas = isChaleChristmasBlockedDate(inDate);
+    if (isFridayChristmas) {
+      inDate = addDays(inDate, 1);
+      inDate.setHours(15, 0, 0, 0);
+    }
+    const outDate = addDays(inDate, isFridayChristmas ? 1 : 2);
     outDate.setHours(12, 0, 0, 0);
     onUpdate({
-      packageType: 'combo-2n-sex-dom',
+      packageType: isFridayChristmas ? 'diaria-sab-dom' : 'combo-2n-sex-dom',
       checkInDate: inDate,
       checkOutDate: outDate,
       includeSundayDayUse: true
@@ -673,7 +719,9 @@ function ChaleSelectorInner({
     setIsCheckOutCalendarOpen(false);
     toast({
       title: "Datas Redefinidas",
-      description: "As datas foram redefinidas para o Combo Sexta a Domingo padrão.",
+      description: isFridayChristmas
+        ? "Como 24 e 25/12 estão bloqueados (Natal), redefinimos para Sábado a Domingo (26 a 27/12)."
+        : "As datas foram redefinidas para o Combo Sexta a Domingo padrão.",
     });
   };
 
@@ -1019,6 +1067,10 @@ function ChaleSelectorInner({
                     <div className="flex items-start gap-1.5 text-amber-300">
                       <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
                       <span className="leading-tight">Check-in às 15h · Check-out às 12h</span>
+                    </div>
+                    <div className="flex items-start gap-1.5 text-rose-300">
+                      <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0 mt-0.5" />
+                      <span className="leading-tight">24 e 25/12 (Natal): Chalés bloqueados</span>
                     </div>
 
                     <button
