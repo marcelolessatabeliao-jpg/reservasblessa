@@ -209,6 +209,14 @@ export function buildWhatsAppMessage(
     if ((booking.camping.seniorsCount || 0) > 0) {
       msg += `  🧓 ${booking.camping.seniorsCount} idoso(s) 60+: Grátis\n`;
     }
+    const campNames = [
+      ...(booking.camping.adultNames || []).map((n) => n.trim()).filter(Boolean),
+      ...(booking.camping.childNames || []).map((n) => n.trim()).filter(Boolean).map((n) => `${n} (Criança)`),
+      ...(booking.camping.seniorNames || []).map((n) => n.trim()).filter(Boolean).map((n) => `${n} (60+)`),
+    ];
+    if (campNames.length > 0) {
+      msg += `  🪪 Participantes: ${campNames.join(', ')}\n`;
+    }
     msg += `  ☀️ Day use do dia seguinte incluso no balneário\n`;
     msg += `  ☕ Café da manhã NÃO incluso no camping\n`;
     msg += `  🔌 Permitido uso de banheiros e tomadas dos quiosques após 17h\n`;

@@ -107,6 +107,9 @@ export interface CampingBooking {
   adultsCount?: number; // pagantes a partir de 12 anos
   childrenCount?: number; // crianças 0 a 11 anos (grátis)
   seniorsCount?: number; // idosos 60+ (grátis)
+  adultNames?: string[]; // nomes dos pagantes (12+ anos)
+  childNames?: string[]; // nomes das crianças até 11 anos
+  seniorNames?: string[]; // nomes dos idosos 60+
   date: Date | null;
   notes?: string;
 }

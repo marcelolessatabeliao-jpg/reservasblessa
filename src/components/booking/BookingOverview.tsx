@@ -576,7 +576,10 @@ export function BookingOverview({
           total_people: booking.camping.peopleCount,
           adults: payingAdults,
           children: booking.camping.childrenCount || 0,
-          seniors: booking.camping.seniorsCount || 0
+          seniors: booking.camping.seniorsCount || 0,
+          adult_names: (booking.camping.adultNames || []).map((n) => n.trim()).filter(Boolean),
+          child_names: (booking.camping.childNames || []).map((n) => n.trim()).filter(Boolean),
+          senior_names: (booking.camping.seniorNames || []).map((n) => n.trim()).filter(Boolean),
         }
       });
     }
@@ -1309,6 +1312,26 @@ export function BookingOverview({
                         + {booking.camping.seniorsCount} idoso(s) 60+: Grátis
                       </span>
                     )}
+                    {(() => {
+                      const allCampNames = [
+                        ...(booking.camping.adultNames || []).filter((n) => n.trim()),
+                        ...(booking.camping.childNames || []).filter((n) => n.trim()).map((n) => `${n} (Criança)`),
+                        ...(booking.camping.seniorNames || []).filter((n) => n.trim()).map((n) => `${n} (60+)`),
+                      ];
+                      if (allCampNames.length === 0) return null;
+                      return (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {allCampNames.map((n, ni) => (
+                            <span
+                              key={ni}
+                              className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-950"
+                            >
+                              👤 {n}
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
                       ☀️ Day use do dia seguinte incluso · ☕ Café da manhã não incluso
                     </span>

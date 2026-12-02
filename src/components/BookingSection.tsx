@@ -390,9 +390,75 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
     return true;
   };
 
+  const validateDayUseEntries = (): boolean => {
+    const totalEntries =
+      (booking.entry.adults?.length || 0) + (booking.entry.children?.length || 0);
+    if (totalEntries <= 0) {
+      toast({
+        title: 'Adicione pelo menos 1 entrada',
+        description:
+          'No Day Use é obrigatório incluir pelo menos 1 entrada (Adulto, Criança, Melhor Idade ou PCD/TEA) antes de avançar para Quiosques, Quadriciclos ou Pagamento.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const validateCampingParticipants = (): boolean => {
+    const adultsQty =
+      booking.camping.adultsCount !== undefined
+        ? booking.camping.adultsCount
+        : booking.camping.peopleCount || 0;
+    const childrenQty = booking.camping.childrenCount || 0;
+    const seniorsQty = booking.camping.seniorsCount || 0;
+    const totalQty = adultsQty + childrenQty + seniorsQty;
+
+    if (totalQty <= 0) {
+      toast({
+        title: 'Selecione os participantes do Camping',
+        description:
+          'Informe a quantidade de pessoas no Camping ou Motorhome Park antes de avançar.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    const checkList = (arr: string[] | undefined, expected: number) => {
+      for (let i = 0; i < expected; i += 1) {
+        if (!arr || !arr[i] || arr[i].trim().length < 2) return false;
+      }
+      return true;
+    };
+
+    if (
+      !checkList(booking.camping.adultNames, adultsQty) ||
+      !checkList(booking.camping.childNames, childrenQty) ||
+      !checkList(booking.camping.seniorNames, seniorsQty)
+    ) {
+      toast({
+        title: 'Informe o nome de todos os participantes',
+        description:
+          'Preencha o nome completo de cada pessoa selecionada no Camping para identificação na portaria e emissão do voucher.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   const handleGoToSummary = (): boolean => {
+    if (modalidade === 'dayuse' && !validateDayUseEntries()) {
+      setDayUseTab('entradas');
+      return false;
+    }
     if (modalidade === 'hospedagem' && !validateHospedagemGuests()) {
       setHospedagemTab('chales');
+      return false;
+    }
+    if (modalidade === 'camping' && !validateCampingParticipants()) {
+      setCampingTab('camping');
       return false;
     }
     if (!booking.entry.visitDate) {
@@ -435,7 +501,13 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
         }
         return;
       }
+      if (modalidade === 'dayuse' && stepId !== 'entradas' && !validateDayUseEntries()) {
+        return;
+      }
       if (modalidade === 'hospedagem' && stepId !== 'chales' && !validateHospedagemGuests()) {
+        return;
+      }
+      if (modalidade === 'camping' && stepId !== 'camping' && !validateCampingParticipants()) {
         return;
       }
       if (modalidade === 'dayuse') {

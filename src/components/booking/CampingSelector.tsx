@@ -34,6 +34,7 @@ import {
 } from '@/lib/booking-types';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -63,6 +64,17 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
     peopleCount: totalCampers,
   });
 
+  const resizeNames = (current: string[] | undefined, nextLen: number): string[] => {
+    const base = Array.isArray(current) ? [...current] : [];
+    if (base.length > nextLen) return base.slice(0, nextLen);
+    while (base.length < nextLen) base.push('');
+    return base;
+  };
+
+  const adultNames = resizeNames(camping.adultNames, adultsCount);
+  const childNames = resizeNames(camping.childNames, childrenCount);
+  const seniorNames = resizeNames(camping.seniorNames, seniorsCount);
+
   const handleSelectMode = (nextMode: CampingMode) => {
     onUpdate({ mode: nextMode });
   };
@@ -72,6 +84,7 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
     onUpdate({
       mode,
       adultsCount: val,
+      adultNames: resizeNames(camping.adultNames, val),
       peopleCount: newTotal
     });
   };
@@ -81,6 +94,7 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
     onUpdate({
       mode,
       childrenCount: val,
+      childNames: resizeNames(camping.childNames, val),
       peopleCount: newTotal
     });
   };
@@ -90,8 +104,24 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
     onUpdate({
       mode,
       seniorsCount: val,
+      seniorNames: resizeNames(camping.seniorNames, val),
       peopleCount: newTotal
     });
+  };
+
+  const handleChangeParticipantName = (
+    group: 'adultNames' | 'childNames' | 'seniorNames',
+    idx: number,
+    value: string
+  ) => {
+    const targetArr =
+      group === 'adultNames'
+        ? [...adultNames]
+        : group === 'childNames'
+          ? [...childNames]
+          : [...seniorNames];
+    targetArr[idx] = value;
+    onUpdate({ [group]: targetArr });
   };
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -406,6 +436,72 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
             </div>
           </div>
         </div>
+
+        {/* IDENTIFICAÇÃO NOMINAL DE CADA PARTICIPANTE (OBRIGATÓRIO PARA PORTARIA E VOUCHER) */}
+        {totalCampers > 0 && (
+          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h5 className="font-black text-xs sm:text-sm text-emerald-950 uppercase tracking-wide flex items-center gap-1.5">
+                  🪪 Identificação dos Participantes (Obrigatório para Voucher e Portaria)
+                </h5>
+                <p className="text-[11px] text-emerald-800/90 font-medium">
+                  Preencha o nome completo de cada pessoa que participará do {mode === 'motorhome' ? 'Motorhome Park' : 'Camping'}.
+                </p>
+              </div>
+              <Badge className="bg-emerald-800 text-white text-[10px] font-black uppercase">
+                {totalCampers} pessoa{totalCampers > 1 ? 's' : ''}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {adultNames.map((name, idx) => (
+                <div key={`camp-adult-${idx}`} className="space-y-1">
+                  <label className="text-[11px] font-black uppercase text-emerald-950 block">
+                    👤 {mode === 'motorhome' ? `Adulto #${idx + 1}` : `Participante 12+ anos #${idx + 1}`} *
+                  </label>
+                  <Input
+                    value={name}
+                    onChange={(e) => handleChangeParticipantName('adultNames', idx, e.target.value)}
+                    placeholder={`Nome completo do participante ${idx + 1}`}
+                    maxLength={120}
+                    className="h-10 rounded-xl bg-white border-2 border-emerald-200 focus-visible:border-emerald-600 text-xs sm:text-sm font-bold text-slate-900"
+                  />
+                </div>
+              ))}
+
+              {childNames.map((name, idx) => (
+                <div key={`camp-child-${idx}`} className="space-y-1">
+                  <label className="text-[11px] font-black uppercase text-emerald-800 block">
+                    👶 Criança até 11 anos #{idx + 1} (Grátis) *
+                  </label>
+                  <Input
+                    value={name}
+                    onChange={(e) => handleChangeParticipantName('childNames', idx, e.target.value)}
+                    placeholder={`Nome completo da criança ${idx + 1}`}
+                    maxLength={120}
+                    className="h-10 rounded-xl bg-white border-2 border-emerald-200 focus-visible:border-emerald-600 text-xs sm:text-sm font-bold text-slate-900"
+                  />
+                </div>
+              ))}
+
+              {seniorNames.map((name, idx) => (
+                <div key={`camp-senior-${idx}`} className="space-y-1">
+                  <label className="text-[11px] font-black uppercase text-emerald-800 block">
+                    🧓 Idoso 60+ #{idx + 1} (Grátis) *
+                  </label>
+                  <Input
+                    value={name}
+                    onChange={(e) => handleChangeParticipantName('seniorNames', idx, e.target.value)}
+                    placeholder={`Nome completo do idoso ${idx + 1}`}
+                    maxLength={120}
+                    className="h-10 rounded-xl bg-white border-2 border-emerald-200 focus-visible:border-emerald-600 text-xs sm:text-sm font-bold text-slate-900"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Resumo da Seleção de Camping */}
         {totalCampers > 0 && (
