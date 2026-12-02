@@ -16,7 +16,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
 import {
@@ -565,12 +565,14 @@ export function BookingOverview({
 
     if (booking.camping && (booking.camping.peopleCount > 0 || (booking.camping.adultsCount || 0) > 0)) {
       const payingAdults = booking.camping.adultsCount !== undefined ? booking.camping.adultsCount : booking.camping.peopleCount;
-      const campingPrice = getPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
+      const isMotorhome = booking.camping.mode === 'motorhome';
+      const totalCampingVal = calculateCampingTotal(booking.camping);
       items.push({
-        product_id: 'Área de Camping',
-        quantity: payingAdults,
-        unit_price: campingPrice,
+        product_id: isMotorhome ? 'Motorhome Park' : 'Camping — Barraca Própria',
+        quantity: 1,
+        unit_price: totalCampingVal,
         metadata: {
+          mode: booking.camping.mode || 'barraca',
           total_people: booking.camping.peopleCount,
           adults: payingAdults,
           children: booking.camping.childrenCount || 0,
@@ -1277,23 +1279,25 @@ export function BookingOverview({
           );
         })()}
 
-        {/* Camping */}
+        {/* Camping & Motorhome Park */}
         {booking.camping && (booking.camping.peopleCount > 0 || (booking.camping.adultsCount || 0) > 0) && (() => {
           const payingAdults = booking.camping.adultsCount !== undefined ? booking.camping.adultsCount : booking.camping.peopleCount;
-          const campingPrice = getPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
-          const totalCamping = payingAdults * campingPrice;
+          const isMotorhome = booking.camping.mode === 'motorhome';
+          const totalCamping = calculateCampingTotal(booking.camping);
 
           return (
             <div className="pb-5 border-b border-emerald-200">
               <h4 className="font-black text-emerald-950 mb-3 uppercase tracking-widest text-[11px] sm:text-xs flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-                Camping
+                {isMotorhome ? 'Motorhome Park' : 'Camping — Barraca Própria'}
               </h4>
               <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
                 <div className="flex justify-between items-center group/item gap-2 bg-white p-3 rounded-2xl border border-emerald-100 shadow-xs">
                   <div className="min-w-0 flex-1">
                     <span className="text-xs sm:text-sm font-black truncate block text-emerald-950">
-                      ⛺ {payingAdults}x Acesso Camping Adulto ({formatCurrency(campingPrice)} cada)
+                      {isMotorhome
+                        ? `🚐 Motorhome Park (${payingAdults === 1 ? 'Individual' : payingAdults === 2 ? 'Casal' : `Casal + ${payingAdults - 2} adicional(is)`})`
+                        : `⛺ Camping Barraca Própria (${payingAdults} pagante${payingAdults !== 1 ? 's' : ''} · 12+ anos)`}
                     </span>
                     {(booking.camping.childrenCount || 0) > 0 && (
                       <span className="text-[11px] text-emerald-700 font-bold block">

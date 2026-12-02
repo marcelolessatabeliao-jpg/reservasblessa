@@ -1,4 +1,4 @@
-import { BookingState, KIOSK_INFO, QUAD_LABELS, QUAD_PRICES, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, getQuadDiscount, formatCurrency, getPersonPrice, isSundayOrHoliday, calculateChaleTotal } from '@/lib/booking-types';
+import { BookingState, KIOSK_INFO, QUAD_LABELS, QUAD_PRICES, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, getQuadDiscount, formatCurrency, getPersonPrice, isSundayOrHoliday, calculateChaleTotal } from '@/lib/booking-types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { parseToRODate } from '@/utils/date-utils';
@@ -194,13 +194,15 @@ export function buildWhatsAppMessage(
     }
   }
 
-  // Camping
+  // Camping & Motorhome Park
   if (booking.camping && (booking.camping.peopleCount > 0 || (booking.camping.adultsCount || 0) > 0)) {
     const payingAdults = booking.camping.adultsCount !== undefined ? booking.camping.adultsCount : booking.camping.peopleCount;
-    const campingPrice = safeGetPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
-    const totalCamping = payingAdults * campingPrice;
-    msg += `⛺ *ÁREA DE CAMPING (PERNOITE):*\n`;
-    msg += `  ${payingAdults} adulto(s) pagante(s) x ${formatCurrency(campingPrice)} = ${formatCurrency(totalCamping)}\n`;
+    const isMotorhome = booking.camping.mode === 'motorhome';
+    const totalCamping = calculateCampingTotal(booking.camping);
+    msg += isMotorhome
+      ? `🚐 *MOTORHOME PARK (DIÁRIA):*\n`
+      : `⛺ *CAMPING — BARRACA PRÓPRIA (DIÁRIA):*\n`;
+    msg += `  ${payingAdults} pagante(s) (12+ anos) = ${formatCurrency(totalCamping)}\n`;
     if ((booking.camping.childrenCount || 0) > 0) {
       msg += `  👶 ${booking.camping.childrenCount} criança(s) até 11 anos: Grátis\n`;
     }

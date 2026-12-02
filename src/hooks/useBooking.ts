@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import {
   BookingState, ChildInfo, AdultInfo, KioskItem, QuadItem, AdditionalItem,
-  ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON,
+  ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal,
   KIOSK_INFO, ADDITIONAL_INFO,
   QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES,
   getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
@@ -283,11 +283,8 @@ export function useBooking() {
       );
     }
 
-    // Camping calculation: R$ 100 por pessoa pagante (crianças até 11 anos e idosos 60+ têm gratuidade)
-    const payingCampers = booking.camping.adultsCount !== undefined
-      ? booking.camping.adultsCount
-      : (booking.camping.peopleCount || 0);
-    const campingTotal = payingCampers * getPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
+    // Camping & Motorhome Park (Barraca Própria: R$ 65/pessoa | Motorhome: Indiv. R$ 100, Casal R$ 150, Adicional R$ 50 | Crianças até 11a grátis)
+    const campingTotal = calculateCampingTotal(booking.camping);
 
     // Demais serviços têm 10% de desconto online; quadriciclos usam Black Friday (quando ativa) ou 10% OFF; chalés em combo já possuem 10% OFF
     const nonQuadGross = Math.round((entriesTotal + kiosksTotal + additionalsTotal + campingTotal) * 100) / 100;

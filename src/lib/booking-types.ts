@@ -99,9 +99,12 @@ export interface ChaleBooking {
   notes?: string;
 }
 
+export type CampingMode = 'barraca' | 'motorhome';
+
 export interface CampingBooking {
+  mode?: CampingMode; // 'barraca' (Barraca Própria) ou 'motorhome' (Motorhome Park)
   peopleCount: number; // total de campistas
-  adultsCount?: number; // adultos pagantes (R$ 100 cada)
+  adultsCount?: number; // pagantes a partir de 12 anos
   childrenCount?: number; // crianças 0 a 11 anos (grátis)
   seniorsCount?: number; // idosos 60+ (grátis)
   date: Date | null;
@@ -136,7 +139,25 @@ export interface BookingState {
   camping: CampingBooking;
 }
 
-export const CAMPING_PRICE_PER_PERSON = 100;
+export const CAMPING_PRICE_PER_PERSON = 65; // Camping Barraca Própria: Individual R$ 65 | Casal R$ 130 | A partir de 12 anos R$ 65
+export const MOTORHOME_INDIVIDUAL_PRICE = 100; // Motorhome Park: Individual R$ 100
+export const MOTORHOME_COUPLE_PRICE = 150; // Motorhome Park: Casal R$ 150
+export const MOTORHOME_EXTRA_ADULT_PRICE = 50; // Motorhome Park: Adulto adicional R$ 50
+
+export function calculateCampingTotal(camping?: CampingBooking | null): number {
+  if (!camping) return 0;
+  const payingAdults =
+    camping.adultsCount !== undefined ? camping.adultsCount : (camping.peopleCount || 0);
+  if (payingAdults <= 0) return 0;
+
+  if (camping.mode === 'motorhome') {
+    if (payingAdults === 1) return MOTORHOME_INDIVIDUAL_PRICE;
+    if (payingAdults === 2) return MOTORHOME_COUPLE_PRICE;
+    return MOTORHOME_COUPLE_PRICE + (payingAdults - 2) * MOTORHOME_EXTRA_ADULT_PRICE;
+  }
+
+  return payingAdults * CAMPING_PRICE_PER_PERSON;
+}
 
 export interface ChalePackageInfo {
   id: ChalePackageType;

@@ -1273,11 +1273,11 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                           </div>
 
                           <h4 className="font-sans font-black text-lg sm:text-xl md:text-2xl text-white group-hover:text-amber-300 transition-colors">
-                            Área de Camping
+                            Camping & Motorhome Park
                           </h4>
 
                           <p className="text-xs text-emerald-100/90 leading-relaxed font-medium">
-                            Acampe com sua barraca em meio à natureza com estrutura completa de banheiros, duchas e acesso ao balneário.
+                            Acampe com sua barraca própria ou estacione seu motorhome em meio à natureza com banheiros, duchas e acesso ao balneário.
                           </p>
 
                           {/* Botão acordeom exclusivo mobile */}
@@ -1301,7 +1301,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                           )}>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />
-                              <span className="text-amber-300 font-black">Apenas R$ 100 por pessoa</span>
+                              <span className="text-amber-300 font-black">Barraca a partir de R$ 65 • Motorhome R$ 100</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />

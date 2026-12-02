@@ -20,8 +20,13 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { 
-  CampingBooking, 
-  CAMPING_PRICE_PER_PERSON, 
+  CampingBooking,
+  CampingMode,
+  CAMPING_PRICE_PER_PERSON,
+  MOTORHOME_INDIVIDUAL_PRICE,
+  MOTORHOME_COUPLE_PRICE,
+  MOTORHOME_EXTRA_ADULT_PRICE,
+  calculateCampingTotal,
   formatCurrency, 
   isOperatingDay,
   isDateAvailableForHospedagem,
@@ -29,7 +34,7 @@ import {
 } from '@/lib/booking-types';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge } from '@/components/ui/badge';
-import { useServices } from '@/hooks/useServices';
+import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -41,20 +46,31 @@ interface Props {
 }
 
 export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDate }: Props) {
-  const { getPrice } = useServices();
-  const pricePerPerson = getPrice('camping_per_person', CAMPING_PRICE_PER_PERSON);
+  const mode: CampingMode = camping.mode || 'barraca';
 
-  // Adultos pagantes (default para peopleCount se adultsCount não estiver definido)
+  // Pagantes (a partir de 12 anos)
   const adultsCount = camping.adultsCount !== undefined ? camping.adultsCount : (camping.peopleCount || 0);
   const childrenCount = camping.childrenCount || 0;
   const seniorsCount = camping.seniorsCount || 0;
   const totalCampers = adultsCount + childrenCount + seniorsCount;
 
-  const total = adultsCount * pricePerPerson;
+  const total = calculateCampingTotal({
+    ...camping,
+    mode,
+    adultsCount,
+    childrenCount,
+    seniorsCount,
+    peopleCount: totalCampers,
+  });
+
+  const handleSelectMode = (nextMode: CampingMode) => {
+    onUpdate({ mode: nextMode });
+  };
 
   const handleUpdateAdults = (val: number) => {
     const newTotal = val + childrenCount + seniorsCount;
     onUpdate({
+      mode,
       adultsCount: val,
       peopleCount: newTotal
     });
@@ -63,6 +79,7 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
   const handleUpdateChildren = (val: number) => {
     const newTotal = adultsCount + val + seniorsCount;
     onUpdate({
+      mode,
       childrenCount: val,
       peopleCount: newTotal
     });
@@ -71,6 +88,7 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
   const handleUpdateSeniors = (val: number) => {
     const newTotal = adultsCount + childrenCount + val;
     onUpdate({
+      mode,
       seniorsCount: val,
       peopleCount: newTotal
     });
@@ -108,35 +126,102 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
 
           <div>
             <h3 className="font-sans font-black text-2xl sm:text-4xl text-white tracking-tight">
-              Área de Camping <span className="text-amber-400">(Pernoite Sob as Estrelas)</span>
+              Camping & <span className="text-amber-400">Motorhome Park</span>
             </h3>
             <p className="text-emerald-100/90 text-xs sm:text-sm leading-relaxed max-w-2xl font-medium mt-2">
-              Acampe imerso na natureza exuberante do Balneário Lessa. Aproveite a tranquilidade da noite e usufrua do parque com Day Use do dia seguinte incluso!
+              Acampe com barraca própria ou estacione seu motorhome em meio à natureza exuberante do Balneário Lessa, com Day Use do dia seguinte incluso!
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
             <div className="bg-emerald-900/50 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-emerald-700/50 text-xs text-emerald-100">
-              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Tarifa por Pessoa</span>
-              <span className="text-amber-400 font-black text-sm sm:text-base">{formatCurrency(pricePerPerson)}</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Barraca Própria</span>
+              <span className="text-amber-400 font-black text-xs sm:text-sm">Indiv. R$ 65 • Casal R$ 130</span>
             </div>
 
             <div className="bg-emerald-900/50 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-emerald-700/50 text-xs text-emerald-100">
-              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Gratuidades Oficiais</span>
-              <span className="text-white font-black text-xs sm:text-sm">Idosos 60+ e Crianças</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Motorhome Park</span>
+              <span className="text-amber-400 font-black text-xs sm:text-sm">Indiv. R$ 100 • Casal R$ 150</span>
+            </div>
+
+            <div className="bg-emerald-900/50 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-emerald-700/50 text-xs text-emerald-100">
+              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Crianças até 11 anos</span>
+              <span className="text-white font-black text-xs sm:text-sm">Gratuito (+ Idosos 60+)</span>
             </div>
 
             <div className="bg-emerald-900/50 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-emerald-700/50 text-xs text-emerald-100">
               <span className="text-[10px] uppercase font-bold text-emerald-300 block">Dia Seguinte</span>
               <span className="text-amber-300 font-black text-xs sm:text-sm">Day Use Incluso</span>
             </div>
-
-            <div className="bg-emerald-900/50 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-emerald-700/50 text-xs text-emerald-100">
-              <span className="text-[10px] uppercase font-bold text-emerald-300 block">Café da Manhã</span>
-              <span className="text-rose-300 font-black text-xs sm:text-sm">NÃO Incluso</span>
-            </div>
           </div>
         </div>
+      </div>
+
+      {/* SELETOR DE MODALIDADE: BARRACA PRÓPRIA vs MOTORHOME PARK */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() => handleSelectMode('barraca')}
+          className={cn(
+            "text-left rounded-[1.75rem] border-2 p-5 transition-all cursor-pointer space-y-3 shadow-sm",
+            mode === 'barraca'
+              ? "bg-emerald-950 text-white border-amber-400 ring-2 ring-amber-400/40 shadow-xl"
+              : "bg-white text-emerald-950 border-emerald-200 hover:border-emerald-400"
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-black text-base flex items-center gap-2">
+              <span className="text-xl">⛺</span> Camping — Barraca Própria
+            </span>
+            <Badge className={cn(
+              "text-[10px] font-black uppercase",
+              mode === 'barraca' ? "bg-amber-400 text-emerald-950" : "bg-emerald-100 text-emerald-800"
+            )}>
+              {mode === 'barraca' ? '✓ Selecionado' : 'Selecionar'}
+            </Badge>
+          </div>
+          <div className={cn(
+            "grid grid-cols-2 gap-1.5 text-xs pt-2 border-t",
+            mode === 'barraca' ? "border-emerald-800 text-emerald-100" : "border-slate-100 text-slate-700"
+          )}>
+            <div>Individual (Diária): <strong className={mode === 'barraca' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(CAMPING_PRICE_PER_PERSON)}</strong></div>
+            <div>Casal (Diária): <strong className={mode === 'barraca' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(CAMPING_PRICE_PER_PERSON * 2)}</strong></div>
+            <div>A partir de 12 anos: <strong className={mode === 'barraca' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(CAMPING_PRICE_PER_PERSON)}</strong></div>
+            <div>Crianças até 11 anos: <strong className={mode === 'barraca' ? "text-emerald-300" : "text-emerald-700"}>Gratuito</strong></div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSelectMode('motorhome')}
+          className={cn(
+            "text-left rounded-[1.75rem] border-2 p-5 transition-all cursor-pointer space-y-3 shadow-sm",
+            mode === 'motorhome'
+              ? "bg-emerald-950 text-white border-amber-400 ring-2 ring-amber-400/40 shadow-xl"
+              : "bg-white text-emerald-950 border-emerald-200 hover:border-emerald-400"
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-black text-base flex items-center gap-2">
+              <span className="text-xl">🚐</span> Motorhome Park
+            </span>
+            <Badge className={cn(
+              "text-[10px] font-black uppercase",
+              mode === 'motorhome' ? "bg-amber-400 text-emerald-950" : "bg-emerald-100 text-emerald-800"
+            )}>
+              {mode === 'motorhome' ? '✓ Selecionado' : 'Selecionar'}
+            </Badge>
+          </div>
+          <div className={cn(
+            "grid grid-cols-2 gap-1.5 text-xs pt-2 border-t",
+            mode === 'motorhome' ? "border-emerald-800 text-emerald-100" : "border-slate-100 text-slate-700"
+          )}>
+            <div>Motorhome individual: <strong className={mode === 'motorhome' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(MOTORHOME_INDIVIDUAL_PRICE)}</strong></div>
+            <div>Motorhome com casal: <strong className={mode === 'motorhome' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(MOTORHOME_COUPLE_PRICE)}</strong></div>
+            <div>Adulto adicional: <strong className={mode === 'motorhome' ? "text-amber-300" : "text-emerald-900"}>{formatCurrency(MOTORHOME_EXTRA_ADULT_PRICE)}</strong></div>
+            <div>Crianças até 11 anos: <strong className={mode === 'motorhome' ? "text-emerald-300" : "text-emerald-700"}>Gratuito</strong></div>
+          </div>
+        </button>
       </div>
 
       {/* Alerta de Dias de Funcionamento */}
@@ -214,14 +299,54 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
 
         {/* Linhas de Seleção de Campistas */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Adultos Pagantes */}
+          {/* Pagantes (A partir de 12 anos) */}
           <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
             <div>
-              <div className="flex items-center justify-between">
-                <span className="font-black text-sm text-emerald-950">Adultos Pagantes</span>
-                <span className="text-xs font-black text-emerald-700">{formatCurrency(pricePerPerson)}</span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-black text-sm text-emerald-950">
+                  {mode === 'motorhome' ? 'Adultos / Pagantes' : 'A partir de 12 anos'}
+                </span>
+                <span className="text-xs font-black text-emerald-700">
+                  {mode === 'motorhome'
+                    ? adultsCount <= 1
+                      ? formatCurrency(MOTORHOME_INDIVIDUAL_PRICE)
+                      : adultsCount === 2
+                        ? `${formatCurrency(MOTORHOME_COUPLE_PRICE)} (Casal)`
+                        : `+${formatCurrency(MOTORHOME_EXTRA_ADULT_PRICE)}/extra`
+                    : `${formatCurrency(CAMPING_PRICE_PER_PERSON)}/pessoa`}
+                </span>
               </div>
-              <span className="text-[11px] text-muted-foreground">De 12 a 59 anos</span>
+              <span className="text-[11px] text-muted-foreground block mt-0.5">
+                {mode === 'motorhome'
+                  ? '1: R$ 100 • Casal (2): R$ 150 • Adicional: +R$ 50'
+                  : 'Individual: R$ 65 • Casal (2): R$ 130 • 12+ anos: R$ 65'}
+              </span>
+              <div className="flex items-center gap-1.5 mt-2">
+                <button
+                  type="button"
+                  onClick={() => handleUpdateAdults(1)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[10px] font-black border transition-all cursor-pointer",
+                    adultsCount === 1
+                      ? "bg-emerald-800 text-white border-emerald-800"
+                      : "bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-50"
+                  )}
+                >
+                  Individual ({formatCurrency(mode === 'motorhome' ? MOTORHOME_INDIVIDUAL_PRICE : CAMPING_PRICE_PER_PERSON)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateAdults(2)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[10px] font-black border transition-all cursor-pointer",
+                    adultsCount === 2
+                      ? "bg-emerald-800 text-white border-emerald-800"
+                      : "bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-50"
+                  )}
+                >
+                  Casal ({formatCurrency(mode === 'motorhome' ? MOTORHOME_COUPLE_PRICE : CAMPING_PRICE_PER_PERSON * 2)})
+                </button>
+              </div>
             </div>
 
             <div className="pt-2 flex justify-center">
@@ -286,13 +411,13 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
         {totalCampers > 0 && (
           <div className="border-t border-emerald-100 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
             <div className="flex items-center gap-3">
-              <span className="text-3xl">⛺</span>
+              <span className="text-3xl">{mode === 'motorhome' ? '🚐' : '⛺'}</span>
               <div>
                 <span className="font-black text-sm text-emerald-950 block">
-                  {totalCampers} campista{totalCampers > 1 ? 's' : ''} no total
+                  {mode === 'motorhome' ? 'Motorhome Park' : 'Camping — Barraca Própria'} · {totalCampers} pessoa{totalCampers > 1 ? 's' : ''}
                 </span>
                 <span className="text-[11px] text-emerald-800 font-medium">
-                  {adultsCount} pagante{adultsCount !== 1 ? 's' : ''} ({formatCurrency(pricePerPerson)}/cada)
+                  {adultsCount} pagante{adultsCount !== 1 ? 's' : ''} (12+ anos)
                   {childrenCount > 0 && ` · ${childrenCount} criança(s) grátis`}
                   {seniorsCount > 0 && ` · ${seniorsCount} idoso(s) grátis`}
                 </span>
@@ -300,7 +425,9 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-emerald-700 block">Total do Camping</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-700 block">
+                {mode === 'motorhome' ? 'Diária Motorhome Park' : 'Diária Camping'}
+              </span>
               <span className="text-2xl font-black text-emerald-950 font-sans">
                 {formatCurrency(total)}
               </span>
