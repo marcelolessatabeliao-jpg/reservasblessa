@@ -73,7 +73,9 @@ import {
   isChaleCheckOutDay,
   QUAD_TIMES,
   KIOSK_INFO,
-  QUAD_PRICES
+  QUAD_PRICES,
+  QUAD_REGULAR_PRICES,
+  QUAD_BLACK_FRIDAY_PRICES
 } from '@/lib/booking-types';
 import { AddItemsToBookingDialog } from './AddItemsToBookingDialog';
 import { PaymentModal } from '@/components/booking/PaymentModal';
@@ -388,6 +390,7 @@ export function AdminChaleTab({
   const [extraQuadType, setExtraQuadType] = useState<'none' | 'individual' | 'dupla'>('none');
   const [extraQuadTime, setExtraQuadTime] = useState<string>('10:00');
   const [extraQuadQty, setExtraQuadQty] = useState<number>(1);
+  const [extraQuadPriceMode, setExtraQuadPriceMode] = useState<'regular' | 'black'>('regular');
   const [extraPescaQty, setExtraPescaQty] = useState<number>(0);
   const [extraSabaoQty, setExtraSabaoQty] = useState<number>(0);
 
@@ -508,8 +511,11 @@ export function AdminChaleTab({
     const kioskGross = extraKioskType !== 'none' ? KIOSK_INFO[extraKioskType].price : 0;
     const kioskNet = Math.round(kioskGross * discountFactor * 100) / 100;
 
-    const quadGross = extraQuadType !== 'none' ? QUAD_PRICES[extraQuadType] * extraQuadQty : 0;
-    const quadNet = Math.round(quadGross * discountFactor * 100) / 100;
+    const activeQuadTable = extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES : QUAD_REGULAR_PRICES;
+    const quadGross = extraQuadType !== 'none' ? activeQuadTable[extraQuadType] * extraQuadQty : 0;
+    const quadNet = extraQuadPriceMode === 'black'
+      ? quadGross
+      : Math.round(quadGross * discountFactor * 100) / 100;
 
     const pescaGross = extraPescaQty * 20;
     const pescaNet = Math.round(pescaGross * discountFactor * 100) / 100;
@@ -554,6 +560,7 @@ export function AdminChaleTab({
     extraKioskType,
     extraQuadType,
     extraQuadQty,
+    extraQuadPriceMode,
     extraPescaQty,
     extraSabaoQty
   ]);
@@ -1287,6 +1294,7 @@ export function AdminChaleTab({
     setExtraQuadType('none');
     setExtraQuadTime('10:00');
     setExtraQuadQty(1);
+    setExtraQuadPriceMode('regular');
     setExtraPescaQty(0);
     setExtraSabaoQty(0);
     setFormPaymentMethod('PIX');
@@ -1360,6 +1368,7 @@ export function AdminChaleTab({
     setExtraQuadType(foundQuadType);
     setExtraQuadTime(foundQuadTime);
     setExtraQuadQty(foundQuadQty);
+    setExtraQuadPriceMode('regular');
     setExtraPescaQty(foundPesca);
     setExtraSabaoQty(foundSabao);
 
@@ -3835,7 +3844,41 @@ export function AdminChaleTab({
 
                 {/* Passeio de Quadriciclo */}
                 <div className="space-y-1.5">
-                  <Label className="text-[11px] font-black text-slate-800">Passeio de Quadriciclo:</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[11px] font-black text-slate-800">Passeio de Quadriciclo:</Label>
+                    <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-[10px] font-black">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExtraQuadPriceMode('regular');
+                          setFormCustomPriceOverride(null);
+                        }}
+                        className={cn(
+                          "px-2 py-0.5 rounded-md transition-all cursor-pointer",
+                          extraQuadPriceMode === 'regular'
+                            ? "bg-emerald-700 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        Original
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExtraQuadPriceMode('black');
+                          setFormCustomPriceOverride(null);
+                        }}
+                        className={cn(
+                          "px-2 py-0.5 rounded-md transition-all cursor-pointer",
+                          extraQuadPriceMode === 'black'
+                            ? "bg-amber-500 text-slate-950 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        Black
+                      </button>
+                    </div>
+                  </div>
                   <div className="flex gap-1.5">
                     <select
                       value={extraQuadType}
@@ -3850,8 +3893,12 @@ export function AdminChaleTab({
                       className="flex-1 h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-xs text-slate-900"
                     >
                       <option value="none">Nenhum Quadriciclo</option>
-                      <option value="individual">Individual ({formatCurrency(QUAD_PRICES.individual)})</option>
-                      <option value="dupla">De Dupla ({formatCurrency(QUAD_PRICES.dupla)})</option>
+                      <option value="individual">
+                        Individual ({formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES.individual : QUAD_REGULAR_PRICES.individual)})
+                      </option>
+                      <option value="dupla">
+                        De Dupla ({formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES.dupla : QUAD_REGULAR_PRICES.dupla)})
+                      </option>
                     </select>
                     {extraQuadType !== 'none' && (
                       <select
@@ -3869,10 +3916,10 @@ export function AdminChaleTab({
                     <div className="flex items-center justify-between bg-amber-50/70 px-3 py-1.5 rounded-xl border border-amber-200">
                       <div>
                         <span className="text-[11px] font-black text-slate-900 block">
-                          Qtd. de Quadriciclos
+                          Qtd. de Quadriciclos ({extraQuadPriceMode === 'black' ? 'Black' : 'Original'})
                         </span>
                         <span className="text-[10px] font-bold text-slate-600">
-                          {extraQuadQty}x {formatCurrency(QUAD_PRICES[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
+                          {extraQuadQty}x {formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES[extraQuadType] : QUAD_REGULAR_PRICES[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
