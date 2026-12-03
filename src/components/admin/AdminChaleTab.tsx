@@ -3834,20 +3834,24 @@ export function AdminChaleTab({
                 </div>
 
                 {/* Passeio de Quadriciclo */}
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label className="text-[11px] font-black text-slate-800">Passeio de Quadriciclo:</Label>
                   <div className="flex gap-1.5">
                     <select
                       value={extraQuadType}
                       onChange={(e) => {
-                        setExtraQuadType(e.target.value as any);
+                        const nextType = e.target.value as 'none' | 'individual' | 'dupla';
+                        setExtraQuadType(nextType);
+                        if (nextType !== 'none' && extraQuadQty < 1) {
+                          setExtraQuadQty(1);
+                        }
                         setFormCustomPriceOverride(null);
                       }}
                       className="flex-1 h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-xs text-slate-900"
                     >
                       <option value="none">Nenhum Quadriciclo</option>
-                      <option value="individual">Individual (R$ 130)</option>
-                      <option value="dupla">De Dupla (R$ 195)</option>
+                      <option value="individual">Individual ({formatCurrency(QUAD_PRICES.individual)})</option>
+                      <option value="dupla">De Dupla ({formatCurrency(QUAD_PRICES.dupla)})</option>
                     </select>
                     {extraQuadType !== 'none' && (
                       <select
@@ -3861,6 +3865,45 @@ export function AdminChaleTab({
                       </select>
                     )}
                   </div>
+                  {extraQuadType !== 'none' && (
+                    <div className="flex items-center justify-between bg-amber-50/70 px-3 py-1.5 rounded-xl border border-amber-200">
+                      <div>
+                        <span className="text-[11px] font-black text-slate-900 block">
+                          Qtd. de Quadriciclos
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-600">
+                          {extraQuadQty}x {formatCurrency(QUAD_PRICES[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setExtraQuadQty(q => Math.max(1, q - 1));
+                            setFormCustomPriceOverride(null);
+                          }}
+                          className="h-7 w-7 p-0 rounded-lg bg-white"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </Button>
+                        <span className="w-6 text-center font-black text-xs text-slate-950">{extraQuadQty}</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setExtraQuadQty(q => Math.min(20, q + 1));
+                            setFormCustomPriceOverride(null);
+                          }}
+                          className="h-7 w-7 p-0 rounded-lg bg-white"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Pesca Esportiva */}
