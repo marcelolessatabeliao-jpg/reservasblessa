@@ -1452,6 +1452,177 @@ export function AdminChaleTab({
     };
   };
 
+  // Helper para persistir reserva interna de chalé no Supabase (orders + order_items + quad_reservations)
+  const persistChaleReservationToSupabase = async (
+    res: ChaleReservation,
+    breakdown?: { chaleGross?: number; chaleFinal?: number }
+  ): Promise<string | null> => {
+    try {
+      const confCode = res.confirmationCode || `CHA-${Math.floor(1000 + Math.random() * 9000)}`;
+      // Idempotência: se já existir pedido com o mesmo confirmation_code no Supabase, reutiliza sem duplicar
+      if (confCode) {
+        const { data: existing } = await (supabase as any)
+          .from('orders')
+          .select('id')
+          .eq('confirmation_code', confCode)
+          .maybeSingle();
+        if (existing?.id) {
+          return existing.id;
+        }
+      }
+
+      const dbStatus = res.status === 'paid' ? 'paid' : res.status === 'cancelled' ? 'cancelled' : 'pending';
+      const nowIso = new Date().toISOString();
+      const notesWithMethod = [
+        res.notes && res.notes.trim() ? res.notes.trim() : 'Reserva interna de chalé (Painel Admin)',
+        res.paymentMethod ? `Forma: ${res.paymentMethod}` : ''
+      ].filter(Boolean).join(' • ');
+
+      const { data: orderData, error: orderErr } = await (supabase as any)
+        .from('orders')
+        .insert({
+          customer_name: res.guestName,
+          customer_phone: res.phone || null,
+          customer_cpf: res.cpf || null,
+          visit_date: res.checkInDate,
+          total_amount: Number(res.totalPrice || 0),
+          total: Number(res.totalPrice || 0),
+          status: dbStatus,
+          confirmation_code: confCode,
+          notes: notesWithMethod,
+          updated_at: nowIso
+        })
+        .select('id, confirmation_code')
+        .single();
+
+      if (orderErr || !orderData?.id) {
+        console.error('Erro ao inserir pedido de chalé no Supabase:', orderErr);
+        return null;
+      }
+
+      const createdOrderId: string = orderData.id;
+      const allGuestNames = [
+        ...(res.adultNames && res.adultNames.length > 0 ? res.adultNames : [res.guestName]),
+        ...(res.childNames || []).map(c => c.name)
+      ].filter(Boolean);
+
+      const childAgeGroups = (res.childNames || []).map(c => c.ageGroup || 'under11');
+      const extrasSum = (res.extraItems || []).reduce((acc, ext) => acc + Number(ext.price || 0), 0);
+      const inferredChaleNet = breakdown?.chaleFinal ?? Math.max(0, Number(res.totalPrice || 0) - extrasSum);
+      const inferredChaleGross = breakdown?.chaleGross ?? inferredChaleNet;
+
+      const itemsPayload: any[] = [
+        {
+          order_id: createdOrderId,
+          product_id: `Chalé ${String(res.chaleId).padStart(2, '0')}: ${res.packageTitle}`,
+          quantity: 1,
+          unit_price: inferredChaleNet,
+          metadata: {
+            package_type: res.packageType || 'custom',
+            package_title: res.packageTitle,
+            chale_id: res.chaleId,
+            chale_ids: [res.chaleId],
+            chalets_count: 1,
+            chale_occupancies: { [res.chaleId]: res.occupancyType || 'casal' },
+            chale_kids: { [res.chaleId]: childAgeGroups },
+            adults: res.adults || (res.occupancyType === 'individual' ? 1 : 2),
+            children: res.children || childAgeGroups.length,
+            children_ages: childAgeGroups,
+            guest_names: allGuestNames,
+            check_in_date: res.checkInDate,
+            check_in_time: res.checkInTime || '15:00',
+            check_out_date: res.checkOutDate,
+            check_out_time: res.checkOutTime || '12:00',
+            chale_gross_price: inferredChaleGross,
+            chale_net_price: inferredChaleNet,
+            payment_method: res.paymentMethod || 'PIX'
+          }
+        }
+      ];
+
+      const quadInserts: any[] = [];
+      (res.extraItems || []).forEach(ext => {
+        const qty = Math.max(1, Number(ext.quantity || 1));
+        const totalExtPrice = Number(ext.price || 0);
+        itemsPayload.push({
+          order_id: createdOrderId,
+          product_id: ext.name,
+          quantity: qty,
+          unit_price: Math.round((totalExtPrice / qty) * 100) / 100,
+          metadata: ext.timeSlot ? { time_slot: ext.timeSlot, time: ext.timeSlot } : {}
+        });
+
+        const low = (ext.name || '').toLowerCase();
+        if (low.includes('quad')) {
+          quadInserts.push({
+            order_id: createdOrderId,
+            quad_type: low.includes('dupla') ? 'dupla' : 'individual',
+            reservation_date: res.checkInDate,
+            time_slot: ext.timeSlot || '10:00',
+            quantity: qty,
+            price: totalExtPrice,
+            customer_name: res.guestName,
+            notes: `Reserva interna Chalé ${String(res.chaleId).padStart(2, '0')} (${confCode})`
+          });
+        }
+      });
+
+      const { error: itemsErr } = await (supabase as any).from('order_items').insert(itemsPayload);
+      if (itemsErr) {
+        console.error('Erro ao inserir order_items do chalé:', itemsErr);
+      }
+
+      if (quadInserts.length > 0) {
+        const { error: quadErr } = await (supabase as any).from('quad_reservations').insert(quadInserts);
+        if (quadErr) {
+          console.warn('Aviso ao inserir quad_reservations do chalé:', quadErr);
+        }
+      }
+
+      return createdOrderId;
+    } catch (err) {
+      console.error('Falha ao persistir reserva de chalé no Supabase:', err);
+      return null;
+    }
+  };
+
+  // Sincronizar automaticamente reservas internas antigas salvas apenas no navegador (localStorage) para o Supabase/Agenda
+  const syncedLocalIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const unsynced = localReservations.filter(r =>
+      r.id !== 'res-default-1' &&
+      r.confirmationCode !== 'CHA-8931' &&
+      !r.isOrder &&
+      !uuidRegex.test(String(r.orderId || '')) &&
+      !uuidRegex.test(String(r.id || '')) &&
+      !syncedLocalIdsRef.current.has(r.id)
+    );
+    if (unsynced.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      const migratedIds: string[] = [];
+      for (const localRes of unsynced) {
+        syncedLocalIdsRef.current.add(localRes.id);
+        const createdId = await persistChaleReservationToSupabase(localRes);
+        if (createdId && !cancelled) {
+          migratedIds.push(localRes.id);
+        }
+      }
+      if (!cancelled && migratedIds.length > 0) {
+        setLocalReservations(prev => prev.filter(r => !migratedIds.includes(r.id)));
+        toast({
+          title: 'Reservas internas sincronizadas com a Agenda!',
+          description: `${migratedIds.length} reserva(s) de chalé enviada(s) para o banco oficial e agora visível(is) na Agenda.`,
+        });
+        if (onRefresh) onRefresh();
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [localReservations]);
+
   // Salvar Nova Reserva ou Atualização (Confirmação Interna / Balcão)
   const handleSaveBooking = async () => {
     if (!formGuestName.trim()) {
@@ -1476,27 +1647,60 @@ export function AdminChaleTab({
     }
 
     const built = buildReservationFromForm();
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     if (isEditing && editingResId) {
-      setLocalReservations(prev => prev.map(r => (r.id === editingResId ? { ...r, ...built } : r)));
-
       const targetOrderId = selectedOriginalReservation?.orderId || (editingResId.includes('__ch') ? editingResId.split('__ch')[0] : editingResId);
       const isMultiUnitEdit = (selectedOriginalReservation?.chaletsCount || 1) > 1;
-      try {
-        await supabase.from('orders').update({
-          customer_name: isMultiUnitEdit ? (selectedOriginalReservation?.orderHolderName || built.guestName) : built.guestName,
-          customer_phone: built.phone,
-          customer_cpf: built.cpf || null,
-          total_amount: isMultiUnitEdit ? (selectedOriginalReservation?.totalPrice ?? built.totalPrice) : built.totalPrice,
-          status: built.status,
-          notes: built.notes
-        }).eq('id', targetOrderId);
-      } catch (e) {}
 
-      toast({ title: `✓ Reserva do Chalé ${String(formChaleId).padStart(2, '0')} atualizada!` });
+      if (uuidRegex.test(String(targetOrderId || ''))) {
+        setLocalReservations(prev => prev.map(r => (r.id === editingResId ? { ...r, ...built } : r)));
+        try {
+          await supabase.from('orders').update({
+            customer_name: isMultiUnitEdit ? (selectedOriginalReservation?.orderHolderName || built.guestName) : built.guestName,
+            customer_phone: built.phone,
+            customer_cpf: built.cpf || null,
+            visit_date: built.checkInDate,
+            total_amount: isMultiUnitEdit ? (selectedOriginalReservation?.totalPrice ?? built.totalPrice) : built.totalPrice,
+            status: built.status,
+            notes: built.notes
+          }).eq('id', targetOrderId);
+        } catch (e) {
+          console.error('Erro ao atualizar pedido de chalé:', e);
+        }
+      } else {
+        // Reserva antiga que só existia no localStorage -> migra para o Supabase agora
+        const createdOrderId = await persistChaleReservationToSupabase(built, {
+          chaleGross: modalPricingBreakdown.chaleGross,
+          chaleFinal: modalPricingBreakdown.chaleFinal
+        });
+        if (createdOrderId) {
+          setLocalReservations(prev => prev.filter(r => r.id !== editingResId));
+        } else {
+          setLocalReservations(prev => prev.map(r => (r.id === editingResId ? { ...r, ...built } : r)));
+        }
+      }
+
+      toast({ title: `✓ Reserva do Chalé ${String(formChaleId).padStart(2, '0')} atualizada e sincronizada!` });
     } else {
-      setLocalReservations(prev => [...prev.filter(r => r.chaleId !== formChaleId), built]);
-      toast({ title: `✓ Chalé ${String(formChaleId).padStart(2, '0')} reservado com sucesso (${formatCurrency(built.totalPrice)})!` });
+      const createdOrderId = await persistChaleReservationToSupabase(built, {
+        chaleGross: modalPricingBreakdown.chaleGross,
+        chaleFinal: modalPricingBreakdown.chaleFinal
+      });
+
+      if (createdOrderId) {
+        toast({
+          title: `✓ Chalé ${String(formChaleId).padStart(2, '0')} reservado com sucesso (${formatCurrency(built.totalPrice)})!`,
+          description: 'Reserva salva no banco oficial e já disponível na Agenda, Relatórios e site.'
+        });
+      } else {
+        setLocalReservations(prev => [...prev, built]);
+        toast({
+          title: `Reserva salva localmente (${formatCurrency(built.totalPrice)})`,
+          description: 'Houve falha de conexão ao sincronizar com a Agenda. Ela será reenviada automaticamente ao recarregar.',
+          variant: 'destructive'
+        });
+      }
     }
 
     setIsModalOpen(false);
@@ -1532,86 +1736,23 @@ export function AdminChaleTab({
       const built = buildReservationFromForm('pending', method === 'PIX' ? 'PIX' : 'Cartão de Crédito', undefined, confCode);
 
       // 1. Criar pedido no Supabase para permitir cobrança real via Asaas (PaymentModal)
-      let createdOrderId = `local-${Date.now()}`;
-      try {
-        const { data: orderData, error: orderErr } = await (supabase as any)
-          .from('orders')
-          .insert({
-            customer_name: built.guestName,
-            customer_phone: built.phone,
-            customer_cpf: built.cpf || null,
-            visit_date: built.checkInDate,
-            total_amount: built.totalPrice,
-            status: 'pending',
-            payment_method: method,
-            confirmation_code: confCode,
-            notes: built.notes
-          })
-          .select('id, confirmation_code')
-          .single();
+      const persistedOrderId = await persistChaleReservationToSupabase(built, {
+        chaleGross: modalPricingBreakdown.chaleGross,
+        chaleFinal: modalPricingBreakdown.chaleFinal
+      });
+      const createdOrderId = persistedOrderId || `local-${Date.now()}`;
 
-        if (!orderErr && orderData?.id) {
-          createdOrderId = orderData.id;
-          const allGuestNames = [
-            ...(built.adultNames || [built.guestName]),
-            ...(built.childNames || []).map(c => c.name)
-          ];
-          const itemsPayload: any[] = [
-            {
-              order_id: createdOrderId,
-              product_id: `Chalé ${String(built.chaleId).padStart(2, '0')}: ${built.packageTitle}`,
-              product_name: `Chalé ${String(built.chaleId).padStart(2, '0')} — ${built.packageTitle}`,
-              quantity: 1,
-              unit_price: modalPricingBreakdown.chaleFinal,
-              total_price: modalPricingBreakdown.chaleFinal,
-              metadata: {
-                package_type: built.packageType,
-                package_title: built.packageTitle,
-                chale_id: built.chaleId,
-                chale_ids: [built.chaleId],
-                chalets_count: 1,
-                chale_occupancies: { [built.chaleId]: built.occupancyType },
-                chale_kids: { [built.chaleId]: formKids.map(k => k.ageGroup) },
-                adults: built.adults,
-                children: built.children,
-                children_ages: formKids.map(k => k.ageGroup),
-                guest_names: allGuestNames,
-                check_in_date: built.checkInDate,
-                check_in_time: built.checkInTime,
-                check_out_date: built.checkOutDate,
-                check_out_time: built.checkOutTime,
-                chale_gross_price: modalPricingBreakdown.chaleGross,
-                chale_net_price: modalPricingBreakdown.chaleFinal
-              }
-            }
-          ];
-
-          (built.extraItems || []).forEach(ext => {
-            itemsPayload.push({
-              order_id: createdOrderId,
-              product_id: ext.name,
-              product_name: ext.name,
-              quantity: ext.quantity,
-              unit_price: ext.price / Math.max(1, ext.quantity),
-              total_price: ext.price,
-              metadata: ext.timeSlot ? { time_slot: ext.timeSlot } : {}
-            });
-          });
-
-          await (supabase as any).from('order_items').insert(itemsPayload);
-        }
-      } catch (dbErr) {
-        console.warn('Aviso ao criar pedido Supabase para pagamento admin:', dbErr);
+      if (!persistedOrderId) {
+        const finalReservation: ChaleReservation = {
+          ...built,
+          id: createdOrderId,
+          orderId: createdOrderId,
+          isOrder: false
+        };
+        setLocalReservations(prev => [...prev, finalReservation]);
+      } else if (onRefresh) {
+        onRefresh();
       }
-
-      const finalReservation: ChaleReservation = {
-        ...built,
-        id: createdOrderId,
-        orderId: createdOrderId,
-        isOrder: true
-      };
-
-      setLocalReservations(prev => [...prev.filter(r => r.chaleId !== formChaleId), finalReservation]);
       setIsModalOpen(false);
 
       setAdminPaymentData({
