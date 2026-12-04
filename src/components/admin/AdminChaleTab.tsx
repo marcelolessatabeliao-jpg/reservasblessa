@@ -1593,7 +1593,6 @@ export function AdminChaleTab({
     const unsynced = localReservations.filter(r =>
       r.id !== 'res-default-1' &&
       r.confirmationCode !== 'CHA-8931' &&
-      !r.isOrder &&
       !uuidRegex.test(String(r.orderId || '')) &&
       !uuidRegex.test(String(r.id || '')) &&
       !syncedLocalIdsRef.current.has(r.id)

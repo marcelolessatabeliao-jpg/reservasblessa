@@ -650,14 +650,30 @@ export default function Admin() {
   const [dbConnectionError, setDbConnectionError] = useState<string | null>(null);
   const [isUsingCachedData, setIsUsingCachedData] = useState<boolean>(() => !!(initialCache?.orders?.length || initialCache?.bookings?.length));
 
-  const agendaMovementsCount = useMemo(() => {
+  const unseenAgendaItems = useMemo(() => {
     const seenIds = getSeenReservationIds();
-    let count = 0;
+    const list: Array<{
+      id: string;
+      code: string;
+      name: string;
+      visitDate: string;
+      totalAmount: number;
+      isOrder: boolean;
+    }> = [];
 
     (bookings || []).forEach((b: any) => {
       if (b && b.id) {
         const isSeen = seenIds.has(b.id) || (b.confirmation_code && seenIds.has(b.confirmation_code));
-        if (!isSeen) count++;
+        if (!isSeen) {
+          list.push({
+            id: b.id,
+            code: String(b.confirmation_code || ''),
+            name: String(b.name || b.customer_name || 'Cliente'),
+            visitDate: String(b.visit_date || (typeof b.created_at === 'string' ? b.created_at.split('T')[0] : '')),
+            totalAmount: Number(b.total_amount ?? b.total ?? 0),
+            isOrder: false,
+          });
+        }
       }
     });
 
@@ -670,13 +686,24 @@ export default function Admin() {
               b.id === o.id ||
               (b.confirmation_code && o.confirmation_code && b.confirmation_code === o.confirmation_code)
           );
-          if (!isLinked) count++;
+          if (!isLinked) {
+            list.push({
+              id: o.id,
+              code: String(o.confirmation_code || ''),
+              name: String(o.customer_name || o.name || 'Cliente'),
+              visitDate: String(o.visit_date || (typeof o.created_at === 'string' ? o.created_at.split('T')[0] : '')),
+              totalAmount: Number(o.total_amount ?? o.total ?? 0),
+              isOrder: true,
+            });
+          }
         }
       }
     });
 
-    return count;
+    return list;
   }, [bookings, orders, notificationsRefreshTrigger]);
+
+  const agendaMovementsCount = unseenAgendaItems.length;
 
   const [targetDate, setTargetDate] = useState<Date>(new Date());
   const [totalQuads, setTotalQuads] = useState<number>(3);
@@ -3501,29 +3528,89 @@ export default function Admin() {
                   />
 
                   {agendaMovementsCount > 0 && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-50 border border-rose-200/80 rounded-2xl px-4 py-2.5 shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="relative flex h-2.5 w-2.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
-                        </span>
-                        <span className="text-xs font-bold text-rose-950">
-                          {agendaMovementsCount} {agendaMovementsCount === 1 ? 'nova reserva não visualizada' : 'novas reservas não visualizadas'}
-                        </span>
+                    <div className="flex flex-col gap-2.5 bg-rose-50 border border-rose-200/80 rounded-2xl px-4 py-3 shadow-sm">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="relative flex h-2.5 w-2.5 shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+                          </span>
+                          <span className="text-xs font-bold text-rose-950">
+                            {agendaMovementsCount} {agendaMovementsCount === 1 ? 'nova reserva não visualizada — clique para abrir:' : 'novas reservas não visualizadas — clique para abrir:'}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => {
+                            const allIds = [
+                              ...(bookings || []).flatMap((b: any) => [b.id, b.confirmation_code]),
+                              ...(orders || []).flatMap((o: any) => [o.id, o.confirmation_code]),
+                            ].filter(Boolean);
+                            markAllReservationsAsSeen(allIds);
+                            toast({ title: "Todas as reservas foram marcadas como vistas!" });
+                          }}
+                          className="text-xs font-black text-rose-700 hover:text-rose-900 underline self-end sm:self-auto transition-colors cursor-pointer"
+                        >
+                          Zerar notificações (Marcar todas como vistas)
+                        </button>
                       </div>
-                      <button
-                        onClick={() => {
-                          const allIds = [
-                            ...(bookings || []).flatMap((b: any) => [b.id, b.confirmation_code]),
-                            ...(orders || []).flatMap((o: any) => [o.id, o.confirmation_code]),
-                          ].filter(Boolean);
-                          markAllReservationsAsSeen(allIds);
-                          toast({ title: "Todas as reservas foram marcadas como vistas!" });
-                        }}
-                        className="text-xs font-black text-rose-700 hover:text-rose-900 underline self-end sm:self-auto transition-colors"
-                      >
-                        Zerar notificações (Marcar todas como vistas)
-                      </button>
+
+                      <div className="flex flex-wrap gap-2">
+                        {unseenAgendaItems.slice(0, 8).map((item) => {
+                          const todayStr = format(new Date(), 'yyyy-MM-dd');
+                          const cleanDate = item.visitDate ? item.visitDate.split('T')[0] : '';
+                          const brDate = /^\d{4}-\d{2}-\d{2}$/.test(cleanDate)
+                            ? `${cleanDate.slice(8, 10)}/${cleanDate.slice(5, 7)}/${cleanDate.slice(0, 4)}`
+                            : cleanDate || 'Sem data';
+                          const tabBucket: 'hoje' | 'futuras' | 'historico' =
+                            cleanDate === todayStr ? 'hoje' : cleanDate > todayStr ? 'futuras' : 'historico';
+                          const bucketLabel =
+                            tabBucket === 'hoje' ? 'HOJE' : tabBucket === 'futuras' ? 'FUTURA' : 'HISTÓRICO';
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setAgendaSubTab(tabBucket);
+                                setFilterDate('');
+                                setStatusFilter('all');
+                                setSearch(item.code || item.name);
+                                markReservationAsSeen([item.id, item.code].filter(Boolean));
+                              }}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-100/80 border border-rose-300 text-left shadow-xs transition-all cursor-pointer group"
+                              title="Clique para localizar esta reserva na Agenda"
+                            >
+                              <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+                              <span className="text-xs font-black text-slate-900 uppercase truncate max-w-[180px]">
+                                {item.name}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-600 whitespace-nowrap">
+                                {brDate}
+                              </span>
+                              <span className={cn(
+                                "text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase",
+                                tabBucket === 'hoje'
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : tabBucket === 'futuras'
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-slate-200 text-slate-700"
+                              )}>
+                                {bucketLabel}
+                              </span>
+                              {item.totalAmount > 0 && (
+                                <span className="text-[11px] font-black text-emerald-700 whitespace-nowrap">
+                                  {formatCurrency(item.totalAmount)}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                        {unseenAgendaItems.length > 8 && (
+                          <span className="inline-flex items-center px-2.5 py-1 text-[11px] font-bold text-rose-800">
+                            +{unseenAgendaItems.length - 8} mais...
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
 
