@@ -4,6 +4,7 @@ import { AdditionalItem, ADDITIONAL_INFO, formatCurrency } from '@/lib/booking-t
 import { Fish, CircleDot, Loader2, Sparkles, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useServices } from '@/hooks/useServices';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { getGlobalSetting } from '@/lib/booking-service';
 
 const ICONS: Record<string, typeof Fish> = {
@@ -18,6 +19,7 @@ interface Props {
 
 export function AdditionalSelector({ additionals, onUpdate }: Props) {
   const { getPrice, isLoading } = useServices();
+  const { config: catalogConfig } = useCatalogConfig();
   const [disabledServices, setDisabledServices] = useState<Record<string, boolean>>({
     'futebol-sabao': false,
     'pesca': false
@@ -48,15 +50,25 @@ export function AdditionalSelector({ additionals, onUpdate }: Props) {
     });
   }, [disabledServices, additionals, onUpdate]);
 
-  const visibleAdditionals = additionals.filter(item => item.type !== 'futebol-sabao');
+  const visibleAdditionals = additionals.filter((item) => {
+    if (item.type === 'futebol-sabao') return false;
+    if (ADDITIONAL_INFO[item.type]) return true;
+    const customProd = (catalogConfig.customProducts || []).find((p) => p.id === item.type);
+    return Boolean(customProd && customProd.active);
+  });
 
   return (
     <div className="space-y-3">
       {visibleAdditionals.map((item) => {
         const i = additionals.findIndex(a => a.type === item.type);
-        const info = ADDITIONAL_INFO[item.type];
-        const basePrice = getPrice(`add_${item.type}`, info.price);
-        const Icon = ICONS[item.type] || Fish;
+        const customProd = (catalogConfig.customProducts || []).find((p) => p.id === item.type);
+        const info = ADDITIONAL_INFO[item.type] || {
+          label: customProd?.name || item.type,
+          price: customProd?.price ?? 0,
+          description: customProd?.description || 'Serviço adicional disponível para reserva.',
+        };
+        const basePrice = customProd ? Number(customProd.price || 0) : getPrice(`add_${item.type}`, info.price);
+        const Icon = ICONS[item.type] || Sparkles;
         const isDisabled = disabledServices[item.type];
         const isSelected = item.quantity > 0;
         const isExpanded = !!expandedInfo[item.type];

@@ -33,6 +33,7 @@ import { AdminCreditsTab } from '@/components/admin/AdminCreditsTab';
 import { AdminCashbackTab } from '@/components/admin/AdminCashbackTab';
 import { AdminDashboardTab } from '@/components/admin/AdminDashboardTab';
 import { AdminRelatoriosTab } from '@/components/admin/AdminRelatoriosTab';
+import { AdminCatalogPanel } from '@/components/admin/AdminCatalogPanel';
 import { AdminClubEcosystem } from '@/components/club/AdminClubEcosystem';
 import { fetchClubState, compressImageToFile } from '@/lib/club-service';
 import {
@@ -2204,7 +2205,10 @@ export default function Admin() {
 
   const renderDisponibilidadeTab = () => {
     return (
-      <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="space-y-8 animate-in fade-in duration-500">
+        {/* CENTRAL DE CATÁLOGO, PREÇOS, QUANTIDADES E NOVOS PRODUTOS */}
+        <AdminCatalogPanel />
+
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white/70 p-6 rounded-3xl border border-slate-200 shadow-md">
           <div>
             <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Controle de Bloqueios e Disponibilidade</h3>

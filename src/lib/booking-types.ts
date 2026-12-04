@@ -56,7 +56,7 @@ export type QuadTime =
   | '15:00' 
   | '16:00';
 
-export type AdditionalService = 'pesca' | 'futebol-sabao';
+export type AdditionalService = 'pesca' | 'futebol-sabao' | (string & {});
 
 export type ChalePackageType = 
   | '1-diaria' 
@@ -515,20 +515,45 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
   const hasMondayOut = end.getDay() === 1;
   const hasThursdayIn = inDate.getDay() === 4;
 
+  // Permite sobreescrever valores das diárias via Catálogo do Painel Admin (site_settings.catalog_config)
+  let dynamicRates: Record<number, { individual: number; casal: number }> = CHALE_NIGHT_RATES;
+  let dynamicComboDiscount = 0.10;
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.chales) {
+          const c = parsed.chales;
+          dynamicRates = {
+            ...CHALE_NIGHT_RATES,
+            4: { individual: Number(c.thursdayIndividual ?? 240), casal: Number(c.thursdayCasal ?? 340) },
+            5: { individual: Number(c.fridayIndividual ?? 340), casal: Number(c.fridayCasal ?? 440) },
+            6: { individual: Number(c.saturdayIndividual ?? 370), casal: Number(c.saturdayCasal ?? 470) },
+            0: { individual: Number(c.sundayIndividual ?? 220), casal: Number(c.sundayCasal ?? 320) },
+          };
+          if (typeof c.comboDiscountPct === 'number' && c.comboDiscountPct >= 0 && c.comboDiscountPct <= 50) {
+            dynamicComboDiscount = c.comboDiscountPct / 100;
+          }
+        }
+      }
+    }
+  } catch {}
+
   while (current < end && nightsCount < 10) {
     const day = current.getDay();
     if (day === 0 || current.getDay() === 6) {
       hasSunday = true;
     }
-    const rate = CHALE_NIGHT_RATES[day] || { individual: 340, casal: 390 };
+    const rate = dynamicRates[day] || { individual: 340, casal: 390 };
     totalIndividualGross += rate.individual;
     totalCasalGross += rate.casal;
     nightsCount++;
     current.setDate(current.getDate() + 1);
   }
 
-  // 10% de desconto sobre a soma das diárias se for combo (>= 2 noites)
-  const discountPct = nightsCount >= 2 ? 0.10 : 0;
+  // 10% de desconto (ou percentual configurado) sobre a soma das diárias se for combo (>= 2 noites)
+  const discountPct = nightsCount >= 2 ? dynamicComboDiscount : 0;
   const totalIndividual = Math.round(totalIndividualGross * (1 - discountPct));
   const totalCasal = Math.round(totalCasalGross * (1 - discountPct));
 

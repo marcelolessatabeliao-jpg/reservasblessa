@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   BookingState, ChildInfo, AdultInfo, KioskItem, QuadItem, AdditionalItem,
   ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal,
@@ -7,6 +7,7 @@ import {
   getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
 } from '@/lib/booking-types';
 import { useServices } from '@/hooks/useServices';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 
 const initialState: BookingState = {
   entry: {
@@ -51,6 +52,25 @@ const initialState: BookingState = {
 
 export function useBooking() {
   const [booking, setBooking] = useState<BookingState>(initialState);
+  const { config: catalogConfig } = useCatalogConfig();
+
+  // Sincroniza produtos personalizados ativos criados no Painel Admin com a lista de adicionais
+  useEffect(() => {
+    const activeCustom = (catalogConfig.customProducts || []).filter((p) => p.active);
+    if (activeCustom.length === 0) return;
+    setBooking((prev) => {
+      const existingTypes = new Set(prev.additionals.map((a) => a.type));
+      const missing = activeCustom.filter((p) => !existingTypes.has(p.id));
+      if (missing.length === 0) return prev;
+      return {
+        ...prev,
+        additionals: [
+          ...prev.additionals,
+          ...missing.map((p) => ({ type: p.id, quantity: 0 })),
+        ],
+      };
+    });
+  }, [catalogConfig.customProducts]);
 
   const updateEntry = useCallback((updates: Partial<BookingState['entry']>) => {
     setBooking(prev => {
@@ -220,31 +240,57 @@ export function useBooking() {
     if (isLoading) return { entriesTotal: 0, kiosksTotal: 0, quadsTotal: 0, additionalsTotal: 0, chaleTotal: 0, campingTotal: 0, subtotal: 0, onlineDiscount: 0, total: 0 };
     const entriesTotal = calculateEntryTotal(booking.entry, getPrice);
     
-    // Kiosks fallback map
-    const kiosksFallback: Record<string, number> = { maior: 150, menor: 100, familiar: 75 };
-    const kiosksTotal = booking.kiosks.reduce((sum, k) => sum + k.quantity * getPrice(`kiosk_${k.type}`, kiosksFallback[k.type] ?? 75), 0);
+    // Kiosks: respeita valores dinâmicos do catálogo do painel admin
+    const kiosksFallback: Record<string, number> = {
+      maior: catalogConfig.kiosks.maior?.price ?? 150,
+      menor: catalogConfig.kiosks.menor?.price ?? 100,
+      familiar: catalogConfig.kiosks.familiar?.price ?? 75,
+    };
+    const kiosksTotal = booking.kiosks.reduce((sum, k) => sum + k.quantity * (kiosksFallback[k.type] ?? getPrice(`kiosk_${k.type}`, 75)), 0);
     
-    // Quads: mantém os valores regulares (R$ 130 / R$ 195) preservados e aplica tarifa Black Friday (R$ 95 / R$ 145) quando ativa
+    // Quads: respeita tabela dinâmica do catálogo (Black Friday ativa/desativada + valores editáveis)
+    const isBlackActive = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    const indMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'individual');
+    const dupMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'dupla');
+    const dynamicQuadRegular: Record<string, number> = {
+      individual: indMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual,
+      dupla: dupMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla,
+      'adulto-crianca': dupMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla,
+    };
+    const dynamicQuadPromo: Record<string, number> = {
+      individual: indMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.individual,
+      dupla: dupMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla,
+      'adulto-crianca': dupMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla,
+    };
+
     const quadsGrossTotal = booking.quads.reduce((sum, q) => {
       if (q.quantity <= 0) return sum;
-      const regularBase = QUAD_BLACK_FRIDAY_ACTIVE
-        ? (QUAD_REGULAR_PRICES[q.type] ?? 130)
-        : getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
+      const regularBase = dynamicQuadRegular[q.type] ?? 130;
       return sum + q.quantity * regularBase;
     }, 0);
     const quadsNetTotal = booking.quads.reduce((sum, q) => {
       if (q.quantity <= 0) return sum;
-      if (QUAD_BLACK_FRIDAY_ACTIVE) {
-        return sum + q.quantity * (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95);
+      if (isBlackActive) {
+        return sum + q.quantity * (dynamicQuadPromo[q.type] ?? 95);
       }
-      const base = getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
+      const base = dynamicQuadRegular[q.type] ?? 130;
       return sum + q.quantity * base * 0.90;
     }, 0);
     const quadsDiscount = Math.max(0, Math.round((quadsGrossTotal - quadsNetTotal) * 100) / 100);
     
-    // Additionals fallback map
+    // Additionals + Produtos personalizados criados no Painel Admin
     const addsFallback: Record<string, number> = { pesca: 20, 'futebol-sabao': 10 };
-    const additionalsTotal = booking.additionals.reduce((sum, a) => sum + a.quantity * getPrice(`add_${a.type}`, addsFallback[a.type]), 0);
+    const customPriceMap: Record<string, number> = {};
+    (catalogConfig.customProducts || []).forEach((p) => {
+      customPriceMap[p.id] = Number(p.price || 0);
+    });
+    const additionalsTotal = booking.additionals.reduce((sum, a) => {
+      if (a.quantity <= 0) return sum;
+      const unit = customPriceMap[a.type] !== undefined
+        ? customPriceMap[a.type]
+        : getPrice(`add_${a.type}`, addsFallback[a.type] ?? 0);
+      return sum + a.quantity * unit;
+    }, 0);
     
     // Chalés calculation (somente quando ao menos 1 chalé estiver selecionado)
     let chaleTotal = 0;
@@ -313,7 +359,7 @@ export function useBooking() {
       onlineDiscount, 
       total 
     };
-  }, [booking, getPrice, isLoading]);
+  }, [booking, getPrice, isLoading, catalogConfig]);
 
   const hasItems = useMemo(() => {
     return booking.entry.adults.length > 0 ||

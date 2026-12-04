@@ -1,0 +1,213 @@
+import { getGlobalSetting, updateGlobalSetting } from '@/lib/booking-service';
+
+export interface QuadModalityConfig {
+  id: 'individual' | 'dupla';
+  label: string;
+  regularPrice: number;
+  promoPrice: number;
+  durationLabel: string;
+  active: boolean;
+}
+
+export interface KioskTypeConfig {
+  id: 'maior' | 'menor' | 'familiar';
+  label: string;
+  price: number;
+  available: number;
+  capacity: string;
+  description: string;
+}
+
+export interface ChaleRatesConfig {
+  activeUnitsCount: number; // 1..12 (habilita Chalés 01..N e bloqueia N+1..12)
+  thursdayIndividual: number;
+  thursdayCasal: number;
+  fridayIndividual: number;
+  fridayCasal: number;
+  saturdayIndividual: number;
+  saturdayCasal: number;
+  sundayIndividual: number;
+  sundayCasal: number;
+  kidUnder11PerNight: number;
+  kid12PlusPerNight: number;
+  comboDiscountPct: number; // padrão 10
+}
+
+export interface CustomProductItem {
+  id: string;
+  name: string;
+  category: 'Diversões / Extras' | 'Aluguel / Equipamentos' | 'Experiências' | 'Outros';
+  price: number;
+  description: string;
+  unitLabel: string;
+  maxQuantity: number;
+  active: boolean;
+}
+
+export interface CatalogConfig {
+  quads: {
+    totalUnits: number;
+    maxPeoplePerUnit: number;
+    blackFridayActive: boolean;
+    modalities: QuadModalityConfig[];
+  };
+  chales: ChaleRatesConfig;
+  kiosks: Record<'maior' | 'menor' | 'familiar', KioskTypeConfig>;
+  customProducts: CustomProductItem[];
+  updatedAt?: string;
+}
+
+export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
+  quads: {
+    totalUnits: 3,
+    maxPeoplePerUnit: 2,
+    blackFridayActive: true,
+    modalities: [
+      {
+        id: 'individual',
+        label: 'Passeio Individual (40 min)',
+        regularPrice: 130,
+        promoPrice: 95,
+        durationLabel: '40 min',
+        active: true,
+      },
+      {
+        id: 'dupla',
+        label: 'Passeio de Dupla (40 min)',
+        regularPrice: 195,
+        promoPrice: 145,
+        durationLabel: '40 min',
+        active: true,
+      },
+    ],
+  },
+  chales: {
+    activeUnitsCount: 5,
+    thursdayIndividual: 240,
+    thursdayCasal: 340,
+    fridayIndividual: 340,
+    fridayCasal: 440,
+    saturdayIndividual: 370,
+    saturdayCasal: 470,
+    sundayIndividual: 220,
+    sundayCasal: 320,
+    kidUnder11PerNight: 50,
+    kid12PlusPerNight: 100,
+    comboDiscountPct: 10,
+  },
+  kiosks: {
+    maior: {
+      id: 'maior',
+      label: 'Quiosque Grande',
+      price: 150,
+      available: 1,
+      capacity: 'Até 25 pessoas',
+      description: 'Espaço amplo com churrasqueira, pia e mesas para grupos maiores.',
+    },
+    menor: {
+      id: 'menor',
+      label: 'Quiosque Médio',
+      price: 100,
+      available: 4,
+      capacity: 'Até 15 pessoas',
+      description: 'Ideal para famílias e amigos, com churrasqueira e pia privativa.',
+    },
+    familiar: {
+      id: 'familiar',
+      label: 'Quiosque Familiar',
+      price: 75,
+      available: 6,
+      capacity: 'Até 5 pessoas',
+      description: 'Espaço aconchegante próximo às piscinas para famílias pequenas.',
+    },
+  },
+  customProducts: [],
+};
+
+const STORAGE_KEY = 'setting_catalog_config';
+
+export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): CatalogConfig {
+  if (!raw || typeof raw !== 'object') return DEFAULT_CATALOG_CONFIG;
+  return {
+    quads: {
+      totalUnits: Math.max(1, Number(raw.quads?.totalUnits ?? DEFAULT_CATALOG_CONFIG.quads.totalUnits)),
+      maxPeoplePerUnit: Math.max(1, Number(raw.quads?.maxPeoplePerUnit ?? DEFAULT_CATALOG_CONFIG.quads.maxPeoplePerUnit)),
+      blackFridayActive: raw.quads?.blackFridayActive ?? DEFAULT_CATALOG_CONFIG.quads.blackFridayActive,
+      modalities:
+        Array.isArray(raw.quads?.modalities) && raw.quads.modalities.length > 0
+          ? raw.quads.modalities
+          : DEFAULT_CATALOG_CONFIG.quads.modalities,
+    },
+    chales: {
+      ...DEFAULT_CATALOG_CONFIG.chales,
+      ...(raw.chales || {}),
+    },
+    kiosks: {
+      maior: { ...DEFAULT_CATALOG_CONFIG.kiosks.maior, ...(raw.kiosks?.maior || {}) },
+      menor: { ...DEFAULT_CATALOG_CONFIG.kiosks.menor, ...(raw.kiosks?.menor || {}) },
+      familiar: { ...DEFAULT_CATALOG_CONFIG.kiosks.familiar, ...(raw.kiosks?.familiar || {}) },
+    },
+    customProducts: Array.isArray(raw.customProducts) ? raw.customProducts : [],
+    updatedAt: raw.updatedAt,
+  };
+}
+
+export function getCachedCatalogConfig(): CatalogConfig {
+  if (typeof window === 'undefined') return DEFAULT_CATALOG_CONFIG;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_CATALOG_CONFIG;
+    return mergeCatalogConfig(JSON.parse(raw));
+  } catch {
+    return DEFAULT_CATALOG_CONFIG;
+  }
+}
+
+export async function fetchCatalogConfig(): Promise<CatalogConfig> {
+  try {
+    const [remote, totalQuadsRemote] = await Promise.all([
+      getGlobalSetting('catalog_config', null),
+      getGlobalSetting('total_quads', null),
+    ]);
+    const merged = mergeCatalogConfig(remote);
+    if (totalQuadsRemote !== null && !isNaN(Number(totalQuadsRemote)) && Number(totalQuadsRemote) > 0 && !remote?.quads?.totalUnits) {
+      merged.quads.totalUnits = Number(totalQuadsRemote);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      } catch {}
+    }
+    return merged;
+  } catch {
+    return getCachedCatalogConfig();
+  }
+}
+
+export async function saveCatalogConfig(next: CatalogConfig): Promise<CatalogConfig> {
+  const normalized = mergeCatalogConfig({
+    ...next,
+    updatedAt: new Date().toISOString(),
+  });
+
+  // 1. Salva configuração mestra do catálogo
+  await updateGlobalSetting('catalog_config', normalized);
+
+  // 2. Sincroniza chaves legadas para refletir instantaneamente em todos os caminhos (site + painel admin)
+  await updateGlobalSetting('total_quads', normalized.quads.totalUnits);
+
+  const disabledChaleIds: number[] = [];
+  for (let id = normalized.chales.activeUnitsCount + 1; id <= 12; id += 1) {
+    disabledChaleIds.push(id);
+  }
+  await updateGlobalSetting('disabled_chale_ids', disabledChaleIds);
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new CustomEvent('catalog_config_updated', { detail: normalized }));
+    } catch {}
+  }
+
+  return normalized;
+}

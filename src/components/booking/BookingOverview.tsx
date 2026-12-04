@@ -16,6 +16,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { getCachedCatalogConfig } from '@/lib/catalog-config';
 import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
@@ -484,11 +485,15 @@ export function BookingOverview({
       });
     });
 
+    const catalogCustom = getCachedCatalogConfig().customProducts || [];
     booking.additionals.filter(a => a.quantity > 0).forEach(a => {
+      const customProd = catalogCustom.find((p) => p.id === a.type);
+      const label = ADDITIONAL_INFO[a.type]?.label || customProd?.name || a.type;
+      const unitPrice = customProd ? Number(customProd.price || 0) : getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type]?.price ?? 0);
       items.push({ 
-        product_id: ADDITIONAL_INFO[a.type].label, 
+        product_id: label, 
         quantity: a.quantity, 
-        unit_price: getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type].price) 
+        unit_price: unitPrice 
       });
     });
 
@@ -1373,11 +1378,13 @@ export function BookingOverview({
             </h4>
             <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
               {booking.additionals.filter(a => a.quantity > 0).map(a => {
-                const basePrice = getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type].price);
+                const customProd = (getCachedCatalogConfig().customProducts || []).find((p) => p.id === a.type);
+                const label = ADDITIONAL_INFO[a.type]?.label || customProd?.name || a.type;
+                const basePrice = customProd ? Number(customProd.price || 0) : getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type]?.price ?? 0);
                 return (
                 <div key={a.type} className="flex justify-between items-center group/item gap-2 bg-white p-2.5 rounded-xl border border-emerald-100 shadow-xs">
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-black text-emerald-950 truncate block">{a.quantity}x {ADDITIONAL_INFO[a.type].label}</span>
+                    <span className="text-xs font-black text-emerald-950 truncate block">{a.quantity}x {label}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="whitespace-nowrap text-xs sm:text-sm font-black text-emerald-900">{formatCurrency(a.quantity * basePrice)}</span>
