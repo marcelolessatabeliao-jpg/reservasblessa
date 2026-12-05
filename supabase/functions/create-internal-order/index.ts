@@ -276,9 +276,17 @@ Deno.serve(async (req) => {
             }
           } else {
             // Criar/Vincular Cliente
+            let rawAsaasPhone = phone ? phone.replace(/\D/g, '') : '';
+            if ((rawAsaasPhone.length === 12 || rawAsaasPhone.length === 13) && rawAsaasPhone.startsWith('55')) {
+              rawAsaasPhone = rawAsaasPhone.slice(2);
+            }
+            const hasValidAsaasPhone = rawAsaasPhone.length === 10 || rawAsaasPhone.length === 11;
             const customerPayload: any = {
               name: name.trim(),
-              mobilePhone: phone ? phone.replace(/\D/g, '') : null
+              notificationDisabled: !hasValidAsaasPhone
+            }
+            if (hasValidAsaasPhone) {
+              customerPayload.mobilePhone = rawAsaasPhone
             }
             if (cpf) {
               customerPayload.cpfCnpj = cpf.replace(/\D/g, '')
