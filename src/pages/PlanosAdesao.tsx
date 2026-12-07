@@ -32,7 +32,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/logo.png';
-import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
+import {
+  applyScheduledClubModalityPricing,
+  calculateAnnualWith10PercentOff,
+  getClubPlanPrices,
+  is2027PricingActiveNow,
+} from '@/lib/pricing-schedule';
 import {
   BillingCycle,
   ClubConsultant,
@@ -567,16 +572,18 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
       }
       return true;
     }).map((card) => {
-      const stateMod = (state?.modalities || []).find(
+      const stateModRaw = (state?.modalities || []).find(
         (m) => m.code.toUpperCase() === card.modalityCode.toUpperCase()
       );
-      if (!stateMod) return card;
+      if (!stateModRaw) return card;
+      const stateMod = applyScheduledClubModalityPricing(stateModRaw);
+      const calcAnnual = calculateAnnualWith10PercentOff(stateMod.monthlyPrice ?? card.monthlyPrice);
       return {
         ...card,
         title: stateMod.name || card.title,
         monthlyPrice: stateMod.monthlyPrice ?? card.monthlyPrice,
-        annualPrice: stateMod.annualPrice ?? card.annualPrice,
-        annualInstallment: stateMod.annualInstallment ?? card.annualInstallment,
+        annualPrice: stateMod.isFreeTier ? 0 : calcAnnual.annualTotal,
+        annualInstallment: stateMod.isFreeTier ? 0 : calcAnnual.annualInstallment,
         isFreePlan: stateMod.isFreeTier ?? card.isFreePlan,
       };
     });
@@ -633,25 +640,25 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
   };
 
   // Cálculo em tempo real do Card em Destaque "Plano Família Personalizado"
+  // Aplica 10% OFF no Plano Anual sobre o valor total integral de 12 meses de todos os integrantes selecionados
   const customBuilderTotals = useMemo(() => {
     let monthlySum = 0;
-    let annualSum = 0;
-    let annualInstallmentSum = 0;
     let totalPeople = 0;
 
     Object.entries(customCounts).forEach(([code, qty]) => {
       if (qty <= 0) return;
       totalPeople += qty;
-      const mod = findModality(code);
+      const mod = applyScheduledClubModalityPricing(findModality(code));
       monthlySum += mod.monthlyPrice * qty;
-      annualSum += mod.annualPrice * qty;
-      annualInstallmentSum += mod.annualInstallment * qty;
     });
 
+    const monthlyRounded = Number(monthlySum.toFixed(2));
+    const annualCalc = calculateAnnualWith10PercentOff(monthlyRounded);
+
     return {
-      monthlySum: Number(monthlySum.toFixed(2)),
-      annualSum: Number(annualSum.toFixed(2)),
-      annualInstallmentSum: Number(annualInstallmentSum.toFixed(2)),
+      monthlySum: monthlyRounded,
+      annualSum: annualCalc.annualTotal,
+      annualInstallmentSum: annualCalc.annualInstallment,
       totalPeople,
     };
   }, [customCounts, activeModalities]);
@@ -660,38 +667,40 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
   // CÁLCULO EXATO DOS VALORES NO PASSO 2 (TITULAR FIXO + DEPENDENTES)
   // =========================================================================
   const holderModality = useMemo(
-    () => findModality(holderModalityCode),
+    () => applyScheduledClubModalityPricing(findModality(holderModalityCode)),
     [holderModalityCode, activeModalities]
   );
 
 
   const pricingSummary = useMemo(() => {
+    const holderAnnualCalc = calculateAnnualWith10PercentOff(holderModality.monthlyPrice);
     const holderMonthly =
       billingCycle === 'ANNUAL'
-        ? holderModality.annualInstallment
+        ? holderAnnualCalc.annualInstallment
         : holderModality.monthlyPrice;
     const holderContractTotal =
       billingCycle === 'ANNUAL'
-        ? holderModality.annualPrice
-        : holderModality.monthlyPrice * 12;
+        ? holderAnnualCalc.annualTotal
+        : Number((holderModality.monthlyPrice * 12).toFixed(2));
 
+    let totalFullMonthlyAll = holderModality.monthlyPrice;
     let dependentsMonthly = 0;
-    let dependentsContractTotal = 0;
 
     dependentsDraft.forEach((dep) => {
-      const depMod = findModality(dep.modalityCode);
+      const depMod = applyScheduledClubModalityPricing(findModality(dep.modalityCode));
+      totalFullMonthlyAll += depMod.monthlyPrice;
+      const depAnnualCalc = calculateAnnualWith10PercentOff(depMod.monthlyPrice);
       dependentsMonthly +=
-        billingCycle === 'ANNUAL' ? depMod.annualInstallment : depMod.monthlyPrice;
-      dependentsContractTotal +=
-        billingCycle === 'ANNUAL' ? depMod.annualPrice : depMod.monthlyPrice * 12;
+        billingCycle === 'ANNUAL' ? depAnnualCalc.annualInstallment : depMod.monthlyPrice;
     });
 
-    const totalMonthlyEquivalent = Number(
-      (holderMonthly + dependentsMonthly).toFixed(2)
-    );
-    const totalContractValue = Number(
-      (holderContractTotal + dependentsContractTotal).toFixed(2)
-    );
+    const fullMonthlyRounded = Number(totalFullMonthlyAll.toFixed(2));
+    const groupAnnualCalc = calculateAnnualWith10PercentOff(fullMonthlyRounded);
+
+    const totalMonthlyEquivalent =
+      billingCycle === 'ANNUAL' ? groupAnnualCalc.annualInstallment : fullMonthlyRounded;
+    const totalContractValue =
+      billingCycle === 'ANNUAL' ? groupAnnualCalc.annualTotal : groupAnnualCalc.annualFull;
 
     return {
       holderMonthly: Number(holderMonthly.toFixed(2)),

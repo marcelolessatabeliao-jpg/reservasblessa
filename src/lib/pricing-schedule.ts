@@ -164,3 +164,74 @@ export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPla
     halfAnnualTotal: 270.0,
   };
 }
+
+/**
+ * Calcula o valor do Plano Anual com 10% OFF sobre o valor total integral de 12 meses
+ * de todos os integrantes selecionados (e a parcela equivalente em 12x sem juros).
+ * Ex. 2027 (1 adulto): 59,90 × 12 = 718,80 → 10% OFF = 646,92 (12x de 53,91).
+ * Ex. 2027 (1 meia): 30,00 × 12 = 360,00 → 10% OFF = 324,00 (12x de 27,00).
+ */
+export function calculateAnnualWith10PercentOff(totalMonthlyFull: number): {
+  annualFull: number;
+  annualTotal: number;
+  annualInstallment: number;
+} {
+  const safeMonthly = Number.isFinite(totalMonthlyFull) && totalMonthlyFull > 0 ? totalMonthlyFull : 0;
+  const annualFull = Number((safeMonthly * 12).toFixed(2));
+  const annualTotal = Number((annualFull * 0.9).toFixed(2));
+  const annualInstallment = Number((annualTotal / 12).toFixed(2));
+  return { annualFull, annualTotal, annualInstallment };
+}
+
+/**
+ * Garante que modalidades carregadas do banco (club_state.modalities) com os valores
+ * de 2026 (R$ 49,90 / R$ 25,00) virem automaticamente para a tabela 2027 (R$ 59,90 / R$ 30,00)
+ * com 10% OFF no Plano Anual a partir de 01/01/2027.
+ */
+export function applyScheduledClubModalityPricing<
+  T extends {
+    code: string;
+    monthlyPrice: number;
+    annualPrice: number;
+    annualInstallment: number;
+    isFreeTier?: boolean;
+  }
+>(mod: T, referenceDate?: Date | string | null): T {
+  if (!mod || mod.isFreeTier) return mod;
+  const codeUpper = (mod.code || '').toUpperCase().trim();
+  const prices = getClubPlanPrices(referenceDate);
+
+  if (prices.is2027) {
+    if (codeUpper === 'ADULTO' && Number(mod.monthlyPrice) === 49.9) {
+      return {
+        ...mod,
+        monthlyPrice: prices.adultMonthly,
+        annualPrice: prices.adultAnnualTotal,
+        annualInstallment: prices.adultAnnualInstallment,
+      };
+    }
+    if (
+      (codeUpper === 'ESTUDANTE' || codeUpper === 'PROFESSOR' || codeUpper === 'SERVIDOR') &&
+      Number(mod.monthlyPrice) === 25.0
+    ) {
+      return {
+        ...mod,
+        monthlyPrice: prices.halfMonthly,
+        annualPrice: prices.halfAnnualTotal,
+        annualInstallment: prices.halfAnnualInstallment,
+      };
+    }
+  }
+
+  // Garante consistência dos 10% OFF no anual para qualquer modalidade paga
+  if (mod.monthlyPrice > 0 && (!mod.annualPrice || !mod.annualInstallment)) {
+    const calc = calculateAnnualWith10PercentOff(mod.monthlyPrice);
+    return {
+      ...mod,
+      annualPrice: calc.annualTotal,
+      annualInstallment: calc.annualInstallment,
+    };
+  }
+
+  return mod;
+}

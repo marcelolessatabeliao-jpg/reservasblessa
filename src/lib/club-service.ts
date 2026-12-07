@@ -18,6 +18,7 @@ import {
 } from './club-permanent-docs';
 import { ensureDailyBackup } from './club-backup-service';
 import { syncStateToRelationalDatabase } from './club-relational-sync';
+import { applyScheduledClubModalityPricing } from './pricing-schedule';
 import {
   DEFAULT_CLUB_MODALITIES,
   DEFAULT_CONTRACT_TEMPLATES,
@@ -1718,8 +1719,8 @@ export const normalizeClubDatabaseState = (
 ): ClubDatabaseState => {
   const mergedModalities = [...DEFAULT_CLUB_MODALITIES].map((def) => {
     const saved = parsed.modalities?.find((m) => m.code === def.code || m.id === def.id);
-    if (!saved) return def;
-    return {
+    if (!saved) return applyScheduledClubModalityPricing(def);
+    return applyScheduledClubModalityPricing({
       ...def,
       ...saved,
       frontCardUrl: isOutdatedCardUrl(saved.frontCardUrl) ? def.frontCardUrl : saved.frontCardUrl,
@@ -1730,7 +1731,7 @@ export const normalizeClubDatabaseState = (
       dependentBackCardUrl: isOutdatedCardUrl(saved.dependentBackCardUrl)
         ? def.dependentBackCardUrl
         : saved.dependentBackCardUrl,
-    };
+    });
   });
 
   const customModalities = (parsed.modalities || []).filter(
