@@ -13,23 +13,30 @@ import {
   MessageCircle,
   ZoomIn,
   Ticket,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useServices } from '@/hooks/useServices';
 import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { getGlobalSetting } from '@/lib/booking-service';
+import { useToast } from '@/hooks/use-toast';
 
 const ICONS: Record<string, typeof Fish> = {
   'pesca': Fish,
   'futebol-sabao': CircleDot,
 };
 
+function getEventWhatsAppMessage(prod: CustomProductItem): string {
+  const defaultMsg = `Olá${prod.whatsappContactName ? ` ${prod.whatsappContactName}` : ''}! Vi no site do Balneário Lessa sobre "${prod.name}" e gostaria de fazer minha reserva.`;
+  return (prod.whatsappMessage || defaultMsg).trim();
+}
+
 function buildWhatsAppUrl(prod: CustomProductItem): string {
   const digits = String(prod.whatsappPhone || '5569992157256').replace(/\D/g, '');
   const fullPhone = digits.startsWith('55') ? digits : `55${digits}`;
-  const defaultMsg = `Olá${prod.whatsappContactName ? ` ${prod.whatsappContactName}` : ''}! Vi no site do Balneário Lessa sobre "${prod.name}" e gostaria de fazer minha reserva.`;
-  const text = encodeURIComponent((prod.whatsappMessage || defaultMsg).trim());
+  const text = encodeURIComponent(getEventWhatsAppMessage(prod));
   return `https://wa.me/${fullPhone}?text=${text}`;
 }
 
@@ -53,12 +60,46 @@ interface Props {
 export function AdditionalSelector({ additionals, onUpdate }: Props) {
   const { getPrice } = useServices();
   const { config: catalogConfig } = useCatalogConfig();
+  const { toast } = useToast();
   const [disabledServices, setDisabledServices] = useState<Record<string, boolean>>({
     'futebol-sabao': false,
     'pesca': false,
   });
   const [expandedInfo, setExpandedInfo] = useState<Record<string, boolean>>({});
   const [previewEvent, setPreviewEvent] = useState<CustomProductItem | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopyText = async (key: string, text: string, label: string) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedKey(key);
+      toast({
+        title: `✓ ${label} copiado!`,
+        description: text.length > 90 ? `${text.slice(0, 90)}...` : text,
+      });
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 2500);
+    } catch {
+      toast({
+        title: 'Não foi possível copiar automaticamente',
+        description: 'Tente copiar manualmente o número ou clique no botão do WhatsApp.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const toggleExpand = (type: string) => {
     setExpandedInfo((prev) => ({ ...prev, [type]: !prev[type] }));
@@ -392,8 +433,55 @@ export function AdditionalSelector({ additionals, onUpdate }: Props) {
                   )}
                 </div>
 
+                {/* Ações rápidas: Copiar Telefone e Copiar Mensagem */}
+                <div className="grid grid-cols-2 gap-2">
+                  {formattedPhone && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(`phone_${ev.id}`, formattedPhone, 'Telefone')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-emerald-100 font-bold text-[11px] transition-all cursor-pointer"
+                    >
+                      {copiedKey === `phone_${ev.id}` ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span className="text-emerald-300">Telefone copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                          <span>Copiar Telefone</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(
+                        `msg_${ev.id}`,
+                        `${getEventWhatsAppMessage(ev)}${formattedPhone ? `\nWhatsApp${ev.whatsappContactName ? ` (${ev.whatsappContactName})` : ''}: ${formattedPhone}` : ''}`,
+                        'Mensagem e telefone'
+                      )
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-emerald-100 font-bold text-[11px] transition-all cursor-pointer"
+                  >
+                    {copiedKey === `msg_${ev.id}` ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="text-emerald-300">Mensagem copiada!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>Copiar Mensagem</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
                 <p className="text-[10.5px] text-emerald-200/80 font-medium">
-                  Reserva exclusiva via atendimento de eventos no WhatsApp (não é cobrado neste carrinho).
+                  Abre o WhatsApp em nova aba sem perder sua reserva em andamento (não é cobrado neste carrinho).
                 </p>
               </div>
             </div>
@@ -405,7 +493,30 @@ export function AdditionalSelector({ additionals, onUpdate }: Props) {
                   <p className="text-xs sm:text-[13px] leading-relaxed whitespace-pre-line font-medium">
                     {ev.fullDetails}
                   </p>
-                  <div className="pt-2 border-t border-slate-200 flex justify-end">
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          `full_${ev.id}`,
+                          `${getEventWhatsAppMessage(ev)}${formattedPhone ? `\nWhatsApp${ev.whatsappContactName ? ` (${ev.whatsappContactName})` : ''}: ${formattedPhone}` : ''}`,
+                          'Mensagem e telefone'
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-black text-[11px] uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      {copiedKey === `full_${ev.id}` ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copiar Mensagem e Tel</span>
+                        </>
+                      )}
+                    </button>
                     <a
                       href={waUrl}
                       target="_blank"
