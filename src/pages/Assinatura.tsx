@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { PricingComparisonSection } from '@/components/PricingComparisonSection';
 import { PlanosAdesaoSection } from '@/pages/PlanosAdesao';
 import logo from '@/assets/logo.png';
-import { WHATSAPP_NUMBER } from '@/lib/booking-types';
+import { formatCurrency, WHATSAPP_NUMBER } from '@/lib/booking-types';
+import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
 
 export default function Assinatura() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -28,22 +29,25 @@ export default function Assinatura() {
 
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Olá! Gostaria de mais informações sobre a Assinatura do Lessa Club (Plano Anual em 12x).')}`;
 
+  const is2027 = is2027PricingActiveNow();
+  const clubPrices = getClubPlanPrices();
+
   const faqItems = [
     {
       q: 'Como funciona o parcelamento em até 12x no cartão?',
       a: 'O valor total do Plano Anual pode ser parcelado em até 12 parcelas mensais diretamente no seu cartão de crédito, com débito automático mês a mês. Isso permite que você e sua família desfrutem de acesso livre durante 365 dias pagando uma mensalidade fixa e muito baixa.'
     },
-    {
+    ...(!is2027 ? [{
       q: 'Por que garantir o preço atual antes de 2027?',
       a: 'O Balneário Lessa está passando por ampliações contínuas de estrutura e novos atrativos. Os novos valores reajustados de mensalidade e Day Use entrarão em vigência a partir de 2027. Assinando agora o Plano Anual, você congela e garante o valor promocional de 2026 durante todo o seu contrato!'
-    },
+    }] : []),
     {
       q: 'Crianças, Idosos e PCD/TEA precisam pagar assinatura?',
       a: 'Não! No Balneário Lessa, crianças de até 11 anos, idosos com 60 anos ou mais e pessoas com deficiência (PCD & TEA) possuem ACESSO LIVRE e GRATUITO. Eles não precisam de assinatura e entram gratuitamente acompanhando o titular sócio.'
     },
     {
       q: 'Quem tem direito ao Lessa Pass com 10% de desconto?',
-      a: 'Professores, Servidores Públicos e Estudantes têm direito ao Lessa Pass com 10% de desconto (a partir de apenas R$ 22,50/mês no plano anual). Basta comprovar o vínculo na hora do cadastro ou envio da documentação.'
+      a: `Professores, Servidores Públicos e Estudantes têm direito ao Lessa Pass com 10% de desconto (a partir de apenas ${formatCurrency(clubPrices.halfAnnualInstallment)}/mês no plano anual). Basta comprovar o vínculo na hora do cadastro ou envio da documentação.`
     },
     {
       q: 'Como acesso o balneário após assinar?',
@@ -63,17 +67,19 @@ export default function Assinatura() {
     <div className="relative min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-emerald-100/80 via-emerald-50 to-teal-100/80 md:bg-fixed text-foreground font-body selection:bg-emerald-200">
       {/* 1 & 2. STICKY HEADER COM ANNOUNCEMENT BAR E NAVBAR UNIFICADAS */}
       <div className="sticky top-0 z-40 shadow-md">
-        {/* TOP ANNOUNCEMENT BAR */}
-        <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 text-emerald-100 text-[11px] sm:text-xs py-2 px-3 text-center font-bold border-b border-emerald-800/60">
-          <div className="container mx-auto flex items-center justify-center gap-2 flex-wrap">
-            <span className="bg-amber-400 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
-              Tabela 2026
-            </span>
-            <span>
-              Garanta agora o <strong>PLANO ANUAL com preço de 2026 por mais 1 ano em até 12x sem juros no Cartão com 10% de desconto</strong>. Novos valores entrarão em vigência a partir de <strong>2027</strong> para os planos mensais.
-            </span>
+        {/* TOP ANNOUNCEMENT BAR (oculto automaticamente em 2027) */}
+        {!is2027 && (
+          <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 text-emerald-100 text-[11px] sm:text-xs py-2 px-3 text-center font-bold border-b border-emerald-800/60">
+            <div className="container mx-auto flex items-center justify-center gap-2 flex-wrap">
+              <span className="bg-amber-400 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
+                Tabela 2026
+              </span>
+              <span>
+                Garanta agora o <strong>PLANO ANUAL com preço de 2026 por mais 1 ano em até 12x sem juros no Cartão com 10% de desconto</strong>. Novos valores entrarão em vigência a partir de <strong>2027</strong> para os planos mensais.
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* NAVBAR */}
         <header className="bg-primary/95 backdrop-blur-md border-b border-primary-foreground/10">
@@ -151,9 +157,11 @@ export default function Assinatura() {
                 desc: 'Acesse direto pelo seu smartphone com QR Code de entrada rápida e prioritária na portaria.'
               },
               {
-                icon: '🔒',
-                title: 'Preço Congelado até 2027',
-                desc: 'Fique protegido de todos os reajustes de tarifa que entrarão em vigor no próximo ano.'
+                icon: is2027 ? '💳' : '🔒',
+                title: is2027 ? '10% OFF no Plano Anual' : 'Preço Congelado até 2027',
+                desc: is2027
+                  ? 'Assine o Plano Anual com 10% de desconto e parcele em até 12x sem juros no cartão de crédito.'
+                  : 'Fique protegido de todos os reajustes de tarifa que entrarão em vigor no próximo ano.'
               },
             ].map((v, i) => (
               <div key={i} className="p-6 rounded-3xl bg-[#f7faf8] border border-emerald-900/10 hover:border-emerald-600/30 transition-all hover:shadow-md">
@@ -209,15 +217,31 @@ export default function Assinatura() {
       {/* 10. FINAL CTA SECTION */}
       <section className="py-12 sm:py-16 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-950 text-white relative overflow-hidden">
         <div className="container mx-auto px-4 text-center max-w-2xl space-y-4 relative z-10">
-          <span className="bg-amber-400 text-emerald-950 text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider inline-block shadow-xs">
-            Não Perca o Prazo
-          </span>
-          <h2 className="font-display font-black text-2xl sm:text-3xl text-white leading-snug">
-            Garanta agora o Preço de 2026 em até 12x no Cartão
-          </h2>
-          <p className="text-emerald-100/90 text-xs sm:text-sm font-medium max-w-lg mx-auto leading-relaxed">
-            Novos valores entrarão em vigência a partir de 2027. Assine hoje mesmo e tenha o melhor balneário de Rondônia à disposição da sua família o ano todo.
-          </p>
+          {!is2027PricingActiveNow() ? (
+            <>
+              <span className="bg-amber-400 text-emerald-950 text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider inline-block shadow-xs">
+                Não Perca o Prazo
+              </span>
+              <h2 className="font-display font-black text-2xl sm:text-3xl text-white leading-snug">
+                Garanta agora o Preço de 2026 em até 12x no Cartão
+              </h2>
+              <p className="text-emerald-100/90 text-xs sm:text-sm font-medium max-w-lg mx-auto leading-relaxed">
+                Novos valores entrarão em vigência a partir de 2027. Assine hoje mesmo e tenha o melhor balneário de Rondônia à disposição da sua família o ano todo.
+              </p>
+            </>
+          ) : (
+            <>
+              <span className="bg-amber-400 text-emerald-950 text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider inline-block shadow-xs">
+                Clube de Vantagens
+              </span>
+              <h2 className="font-display font-black text-2xl sm:text-3xl text-white leading-snug">
+                Assine o Plano Anual com 10% OFF em até 12x sem juros
+              </h2>
+              <p className="text-emerald-100/90 text-xs sm:text-sm font-medium max-w-lg mx-auto leading-relaxed">
+                Assine hoje mesmo e tenha o melhor balneário de Rondônia à disposição da sua família o ano todo com 5% de Cashback.
+              </p>
+            </>
+          )}
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Button

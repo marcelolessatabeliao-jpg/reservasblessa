@@ -1,8 +1,14 @@
 import { motion } from 'framer-motion';
 import { Check, X, Info, Ticket, Calendar, Shield, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/booking-types';
+import { getEntryPricesForDate } from '@/lib/pricing-schedule';
 
 export function DayUsePricing() {
+  const entryPrices = getEntryPricesForDate();
+  const is2027 = entryPrices.is2027;
+  const fullStr = formatCurrency(entryPrices.full);
+  const halfStr = formatCurrency(entryPrices.half);
   return (
     <section id="day-use-pricing" className="py-12 sm:py-16 bg-transparent">
       <div className="container px-4">
@@ -50,7 +56,9 @@ export function DayUsePricing() {
             <div className="bg-primary p-6 text-white">
               <div className="flex items-center gap-3 mb-2">
                 <Calendar className="h-6 w-6" />
-                <h3 className="font-display font-bold text-xl">Sexta e Sábado Solidários</h3>
+                <h3 className="font-display font-bold text-xl">
+                  {is2027 ? 'Sextas Solidárias (exceto feriados)' : 'Sexta e Sábado Solidários'}
+                </h3>
               </div>
               <p className="text-white/80 text-sm">Escolha sua forma de acesso</p>
             </div>
@@ -58,7 +66,7 @@ export function DayUsePricing() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 mb-2">
                   <span className="bg-primary/10 text-primary text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-sm border border-primary/20">Opção 1</span>
-                  <span className="text-primary font-display font-black text-5xl drop-shadow-sm">R$ 50,00</span>
+                  <span className="text-primary font-display font-black text-5xl drop-shadow-sm">{fullStr}</span>
                   <span className="text-muted-foreground font-bold text-sm">por pessoa <span className="opacity-70 font-medium whitespace-nowrap">- sem donativos</span></span>
                 </div>
                 
@@ -68,7 +76,7 @@ export function DayUsePricing() {
                     <span className="bg-[#e63946] text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm">50% OFF</span>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1">
-                    <span className="text-sun-dark font-display font-black text-4xl drop-shadow-sm">R$ 25,00</span>
+                    <span className="text-sun-dark font-display font-black text-4xl drop-shadow-sm">{halfStr}</span>
                     <h4 className="font-bold text-sm text-sun-dark flex items-center gap-1.5 uppercase tracking-tight">
                       <Ticket className="h-4 w-4" /> Meia-Entrada
                     </h4>
@@ -101,13 +109,15 @@ export function DayUsePricing() {
             <div className="bg-sun p-6 text-foreground">
               <div className="flex items-center gap-3 mb-2">
                 <Calendar className="h-6 w-6" />
-                <h3 className="font-display font-bold text-xl">Domingos e Feriados</h3>
+                <h3 className="font-display font-bold text-xl">
+                  {is2027 ? 'Sábados, Domingos e Feriados' : 'Domingos e Feriados'}
+                </h3>
               </div>
               <p className="text-foreground/70 text-sm">O dia mais animado do balneário</p>
             </div>
             <div className="p-6 space-y-6 flex-1 bg-sun/5">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                <span className="text-sun-dark font-display font-black text-5xl drop-shadow-sm">R$ 50,00</span>
+                <span className="text-sun-dark font-display font-black text-5xl drop-shadow-sm">{fullStr}</span>
                 <span className="text-muted-foreground font-bold text-sm">por pessoa</span>
                 <div className="bg-sun text-foreground font-black text-[10px] px-3 py-1 rounded-full uppercase tracking-tighter animate-pulse shadow-sm border border-sun-dark/20">
                   🔥 ALTA PROCURA
@@ -116,7 +126,7 @@ export function DayUsePricing() {
 
               <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 space-y-3">
                 <h4 className="font-bold text-sm text-primary flex items-center gap-2">
-                  <Shield className="h-4 w-4" /> MEIA-ENTRADA (R$ 25,00)
+                  <Shield className="h-4 w-4" /> MEIA-ENTRADA ({halfStr})
                 </h4>
                 <div className="bg-primary/10 p-3 rounded-lg border border-primary/20 space-y-3">
                   <p className="text-xs font-bold text-primary-dark/90 leading-relaxed">
@@ -131,7 +141,9 @@ export function DayUsePricing() {
                 </div>
                 <div className="pt-2 border-t border-primary/10">
                   <p className="text-[10px] text-destructive font-bold flex items-center gap-1">
-                    ⚠️ Atenção: Aos domingos e feriados não são aceitos donativos como meia-entrada.
+                    {is2027
+                      ? '⚠️ Atenção: Aos sábados, domingos e feriados não são aceitos donativos como meia-entrada (apenas sextas-feiras não feriados).'
+                      : '⚠️ Atenção: Aos domingos e feriados não são aceitos donativos como meia-entrada.'}
                   </p>
                 </div>
               </div>

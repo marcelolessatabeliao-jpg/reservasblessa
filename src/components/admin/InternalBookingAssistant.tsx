@@ -16,6 +16,7 @@ import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getBookedKioskIds, getQuadAvailability, getGlobalSetting } from '@/lib/booking-service';
 import { getQuadDiscount, QUAD_PRICES } from '@/lib/booking-types';
+import { getEntryPricesForDate, isSolidariaAllowedOnDate } from '@/lib/pricing-schedule';
 import { parseToRODate } from '@/utils/date-utils';
 
 import { KIOSKS } from '@/lib/admin-constants';
@@ -244,8 +245,12 @@ export function InternalBookingAssistant({
       selected_kiosks, quads, manual_discount, visit_date 
     } = newBookingData;
     
-    let total = (adults_normal * 50) + 
-      ((is_teacher + is_student + is_server + is_solidarity) * 25);
+    const entryPrices = getEntryPricesForDate(visit_date);
+    const effectiveSolidarity = isSolidariaAllowedOnDate(visit_date) ? is_solidarity : 0;
+    const convertedSolidarityToFull = isSolidariaAllowedOnDate(visit_date) ? 0 : is_solidarity;
+
+    let total = ((adults_normal + convertedSolidarityToFull) * entryPrices.full) + 
+      ((is_teacher + is_student + is_server + effectiveSolidarity) * entryPrices.half);
       
     selected_kiosks.forEach(id => {
       const kiosk = KIOSKS.find(k => k.id === id);
@@ -417,29 +422,33 @@ export function InternalBookingAssistant({
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 max-w-4xl mx-auto w-full">
-                   {[
-                      { k: 'adults_normal', l: 'Adulto', p: '50', icon: User, color: 'bg-blue-500' },
-                      { k: 'is_solidarity', l: 'Solid.', p: '25', icon: Gift, color: 'bg-orange-500' },
-                      { k: 'is_teacher', l: 'Prof', p: '25', icon: GraduationCap, color: 'bg-emerald-500' },
-                      { k: 'is_student', l: 'Estud.', p: '25', icon: GraduationCap, color: 'bg-indigo-500' },
-                      { k: 'is_server', l: 'Serv.', p: '25', icon: Accessibility, color: 'bg-rose-500' }
-                   ].map(cat => {
+                   {(() => {
+                      const ep = getEntryPricesForDate(newBookingData.visit_date);
+                      const solidAllowed = isSolidariaAllowedOnDate(newBookingData.visit_date);
+                      return [
+                        { k: 'adults_normal', l: 'Adulto', p: String(ep.full), icon: User, color: 'bg-blue-500', blocked: false },
+                        { k: 'is_solidarity', l: solidAllowed ? 'Solid.' : 'Solid. (Sex)', p: String(ep.half), icon: Gift, color: 'bg-orange-500', blocked: !solidAllowed },
+                        { k: 'is_teacher', l: 'Prof', p: String(ep.half), icon: GraduationCap, color: 'bg-emerald-500', blocked: false },
+                        { k: 'is_student', l: 'Estud.', p: String(ep.half), icon: GraduationCap, color: 'bg-indigo-500', blocked: false },
+                        { k: 'is_server', l: 'Serv.', p: String(ep.half), icon: Accessibility, color: 'bg-rose-500', blocked: false }
+                      ];
+                   })().map(cat => {
                       const Icon = cat.icon;
                       const val = (newBookingData as any)[cat.k];
                       return (
                         <div key={cat.k} className={cn(
                           "group relative bg-white border-2 rounded-[1.75rem] p-5 flex flex-col items-center justify-between transition-all duration-300 w-full h-full min-h-[160px]",
-                          val > 0 ? "border-emerald-500 shadow-md scale-[1.02]" : "border-slate-100 hover:border-emerald-200"
+                          cat.blocked ? "border-slate-200 bg-slate-50/70 opacity-60" : val > 0 ? "border-emerald-500 shadow-md scale-[1.02]" : "border-slate-100 hover:border-emerald-200"
                         )}>
                            <div className={cn(
                              "w-10 h-10 rounded-xl flex items-center justify-center text-white mb-2 shadow-sm transition-transform group-hover:scale-110",
-                             cat.color
+                             cat.blocked ? "bg-slate-400" : cat.color
                            )}>
                               <Icon className="w-5 h-5" />
                            </div>
                            <div className="text-center flex-1 flex flex-col justify-center">
                               <span className="text-[11px] font-black text-emerald-950 uppercase tracking-tight leading-tight">{cat.l}</span>
-                              <span className="text-[10px] font-bold text-emerald-600 mt-1">R$ {cat.p}</span>
+                              <span className="text-[10px] font-bold text-emerald-600 mt-1">{cat.blocked ? 'Indisponível' : `R$ ${cat.p}`}</span>
                            </div>
                            
                            <div className="flex items-center w-full justify-between bg-emerald-50/50 rounded-2xl p-1.5 gap-1 mt-3 border border-emerald-100/50 group-hover:bg-white transition-colors">
@@ -448,8 +457,12 @@ export function InternalBookingAssistant({
                                 className="w-8 h-8 rounded-xl bg-white border border-emerald-100 text-emerald-600 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center text-sm font-black shadow-sm">-</button>
                               <span className="text-sm font-black text-emerald-950 tabular-nums px-2">{val}</span>
                               <button 
-                                onClick={() => setNewBookingData({...newBookingData, [cat.k]: val + 1})} 
-                                className="w-8 h-8 rounded-xl bg-white border border-emerald-100 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-all flex items-center justify-center text-sm font-black shadow-sm">+</button>
+                                disabled={cat.blocked}
+                                onClick={() => { if (!cat.blocked) setNewBookingData({...newBookingData, [cat.k]: val + 1}); }} 
+                                className={cn(
+                                  "w-8 h-8 rounded-xl bg-white border border-emerald-100 transition-all flex items-center justify-center text-sm font-black shadow-sm",
+                                  cat.blocked ? "text-slate-300 cursor-not-allowed" : "text-emerald-600 hover:bg-emerald-500 hover:text-white"
+                                )}>+</button>
                            </div>
                         </div>
                       );

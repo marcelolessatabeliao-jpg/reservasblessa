@@ -31,7 +31,8 @@ import {
   RotateCcw,
   ExternalLink
 } from 'lucide-react';
-import { BookingState, formatCurrency, isOperatingDay, isSundayOrHoliday, isHolidayDate, ChildInfo, AdultInfo } from '@/lib/booking-types';
+import { BookingState, formatCurrency, isOperatingDay, isSundayOrHoliday, isHolidayDate, isSolidariaBlockedForDate, ChildInfo, AdultInfo } from '@/lib/booking-types';
+import { getEntryPricesForDate, getSolidariaRuleText, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { useServices } from '@/hooks/useServices';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -144,7 +145,9 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
   const handleFinishWizard = (categoryOverride?: string, takeDonationOverride?: boolean) => {
     const { age, isPCD } = wizardData;
     const category = categoryOverride ?? wizardData.category;
-    const isNoSolidarioDay = entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate);
+    const isNoSolidarioDay = isDateIn2027OrLater(entry.visitDate)
+      ? isSolidariaBlockedForDate(entry.visitDate)
+      : (entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate));
     // Se for domingo ou feriado, entrada solidária NÃO é permitida
     const takeDonation = isNoSolidarioDay ? false : (takeDonationOverride ?? wizardData.takeDonation);
     const flags: any = {
@@ -304,14 +307,17 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
         );
 
       case 3: // Adult Categories (Professor/Student/Server)
-        const entryFullStr = formatCurrency(getPrice('entry_full', 50)).replace(',00', '');
-        const entryHalfStr = formatCurrency(getPrice('entry_half', 25)).replace(',00', '');
+        const scheduledEntryPrices = getEntryPricesForDate(entry.visitDate);
+        const entryFullVal = scheduledEntryPrices.is2027 ? scheduledEntryPrices.full : getPrice('entry_full', scheduledEntryPrices.full);
+        const entryHalfVal = scheduledEntryPrices.is2027 ? scheduledEntryPrices.half : getPrice('entry_half', scheduledEntryPrices.half);
+        const entryFullStr = formatCurrency(entryFullVal).replace(',00', '');
+        const entryHalfStr = formatCurrency(entryHalfVal).replace(',00', '');
 
-        const isBlockedForSolidario = entry.visitDate ? isSundayOrHoliday(entry.visitDate) : false;
+        const isBlockedForSolidario = entry.visitDate ? isSolidariaBlockedForDate(entry.visitDate) : false;
 
         const categories = [
           { id: 'inteira', label: 'Inteira', sublabel: 'Acesso Normal', price: entryFullStr, emoji: '🎟️', bg: 'bg-emerald-50', border: 'border-emerald-100', selectedBg: 'bg-emerald-100', selectedBorder: 'border-emerald-500', priceColor: 'text-emerald-700', labelColor: 'text-emerald-900' },
-          { id: 'solidaria', label: 'Solidária', sublabel: isBlockedForSolidario ? 'Indisponível em domingos e feriados' : 'Leve 1kg de donativo', price: entryHalfStr, emoji: '❤️', bg: 'bg-sun/10', border: 'border-sun/20', selectedBg: 'bg-sun/20', selectedBorder: 'border-sun-dark', priceColor: 'text-sun-dark', labelColor: 'text-sun-dark' },
+          { id: 'solidaria', label: 'Solidária', sublabel: isBlockedForSolidario ? getSolidariaRuleText(entry.visitDate) : 'Leve 1kg de donativo', price: entryHalfStr, emoji: '❤️', bg: 'bg-sun/10', border: 'border-sun/20', selectedBg: 'bg-sun/20', selectedBorder: 'border-sun-dark', priceColor: 'text-sun-dark', labelColor: 'text-sun-dark' },
           { id: 'professor', label: 'Professor', sublabel: '', price: entryHalfStr, emoji: '📚', bg: 'bg-blue-50', border: 'border-blue-100', selectedBg: 'bg-blue-100', selectedBorder: 'border-blue-500', priceColor: 'text-blue-700', labelColor: 'text-blue-900' },
           { id: 'estudante', label: 'Estudante', sublabel: '', price: entryHalfStr, emoji: '🎓', bg: 'bg-violet-50', border: 'border-violet-100', selectedBg: 'bg-violet-100', selectedBorder: 'border-violet-500', priceColor: 'text-violet-700', labelColor: 'text-violet-900' },
           { id: 'servidor', label: 'Servidor Público', sublabel: '', price: entryHalfStr, emoji: '🏛️', bg: 'bg-indigo-50', border: 'border-indigo-100', selectedBg: 'bg-indigo-100', selectedBorder: 'border-indigo-500', priceColor: 'text-indigo-700', labelColor: 'text-indigo-900' },
@@ -615,12 +621,16 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           );
         }
 
+        const step4Prices = getEntryPricesForDate(entry.visitDate);
+        const step4Half = step4Prices.is2027 ? step4Prices.half : getPrice('entry_half', step4Prices.half);
+        const step4Full = step4Prices.is2027 ? step4Prices.full : getPrice('entry_full', step4Prices.full);
+
         return (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-6 py-4">
             <div className="text-center">
               <Heart className="h-12 w-12 text-sun mx-auto mb-3 animate-pulse" />
               <h4 className="text-xl font-black text-primary">Deseja ativar a Ação Solidária?</h4>
-              <p className="text-sm text-primary/60 font-bold px-4 leading-relaxed">Leve 1kg de alimento, livros, roupas ou brinquedos e pague apenas <span className="text-sun-dark font-black underline">{formatCurrency(getPrice('entry_half', 25))} (Meia-Entrada)</span>.</p>
+              <p className="text-sm text-primary/60 font-bold px-4 leading-relaxed">Leve 1kg de alimento, livros, roupas ou brinquedos e pague apenas <span className="text-sun-dark font-black underline">{formatCurrency(step4Half)} (Meia-Entrada)</span>.</p>
             </div>
 
             <div className="space-y-3 mt-6">
@@ -637,7 +647,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                 onClick={() => handleFinishWizard(undefined, false)}
               >
                 Não, prefiro Inteira
-                <span className="text-[10px] opacity-60 uppercase font-black">Pagar {formatCurrency(getPrice('entry_full', 50))}</span>
+                <span className="text-[10px] opacity-60 uppercase font-black">Pagar {formatCurrency(step4Full)}</span>
               </Button>
             </div>
 
@@ -869,9 +879,10 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                           if (d) {
                             const dayMap: Record<number, any> = { 0: 'domingo', 1: 'segunda', 5: 'sexta', 6: 'sabado' };
                             const dayOfWeek = dayMap[d.getDay()] || 'sexta';
-                            const isBlockedForSolidario = dayOfWeek === 'domingo' || isSundayOrHoliday(d);
+                            const isBlockedForSolidario = isSolidariaBlockedForDate(d);
+                            const datePrices = getEntryPricesForDate(d);
                             
-                            // Se o novo dia for domingo OU feriado, qualquer entrada solidária é convertida para inteira
+                            // Se o novo dia não aceitar donativo (dom/feriado em 2026; qualquer dia exceto sexta não-feriado em 2027), converte solidária para inteira
                             let updatedAdults = entry.adults;
                             let updatedChildren = entry.children;
                             if (isBlockedForSolidario) {
@@ -881,10 +892,16 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                               if (hadSolidario) {
                                 const isHoliday = isHolidayDate(d);
                                 toast({
-                                  title: isHoliday ? "Feriado Selecionado" : "Regra de Domingo Aplicada",
-                                  description: isHoliday 
-                                    ? "Em feriados não há modalidade Solidária (apenas Inteira R$ 50 ou meia legal). Seus ingressos foram ajustados automaticamente."
-                                    : "Aos domingos não há modalidade Solidária (apenas Inteira R$ 50 ou meia legal). Seus ingressos foram ajustados automaticamente.",
+                                  title: datePrices.is2027
+                                    ? "Regra de Donativo (2027)"
+                                    : isHoliday
+                                      ? "Feriado Selecionado"
+                                      : "Regra de Domingo Aplicada",
+                                  description: datePrices.is2027
+                                    ? `A partir de 2027, donativos são aceitos somente às sextas-feiras (exceto feriados). Nesta data vale Inteira ${formatCurrency(datePrices.full)} ou meia legal. Seus ingressos foram ajustados automaticamente.`
+                                    : isHoliday 
+                                      ? `Em feriados não há modalidade Solidária (apenas Inteira ${formatCurrency(datePrices.full)} ou meia legal). Seus ingressos foram ajustados automaticamente.`
+                                      : `Aos domingos não há modalidade Solidária (apenas Inteira ${formatCurrency(datePrices.full)} ou meia legal). Seus ingressos foram ajustados automaticamente.`,
                                   className: "bg-amber-600 border-amber-700 text-white font-bold"
                                 });
                               }
@@ -911,14 +928,29 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
 
                     {/* Legenda Informativa no Rodapé do Calendário */}
                     <div className="bg-emerald-950 text-white p-2.5 sm:p-3 border-t border-emerald-800/80 space-y-1 text-[10px] font-bold">
-                      <div className="flex items-start gap-1.5 text-emerald-300">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
-                        <span className="leading-tight">Sex e Sáb: Meia Solidária (R$ 25) c/ donativo</span>
-                      </div>
-                      <div className="flex items-start gap-1.5 text-amber-300">
-                        <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
-                        <span className="leading-tight">Dom e Feriados: Inteira R$ 50 / Meia Legal</span>
-                      </div>
+                      {isDateIn2027OrLater(entry.visitDate) ? (
+                        <>
+                          <div className="flex items-start gap-1.5 text-emerald-300">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
+                            <span className="leading-tight">Sextas (exceto feriados): Meia Solidária (R$ 30) c/ donativo</span>
+                          </div>
+                          <div className="flex items-start gap-1.5 text-amber-300">
+                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
+                            <span className="leading-tight">Sáb, Dom e Feriados: Inteira R$ 60 / Meia Legal R$ 30</span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-start gap-1.5 text-emerald-300">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
+                            <span className="leading-tight">Sex e Sáb: Meia Solidária (R$ 25) c/ donativo</span>
+                          </div>
+                          <div className="flex items-start gap-1.5 text-amber-300">
+                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
+                            <span className="leading-tight">Dom e Feriados: Inteira R$ 50 / Meia Legal R$ 25</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </PopoverContent>
                 </Popover>

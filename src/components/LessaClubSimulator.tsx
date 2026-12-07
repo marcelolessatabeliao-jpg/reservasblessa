@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Calculator, ArrowRight, Ticket, Star, Users, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/booking-types';
+import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { 
   Dialog, 
@@ -68,6 +69,9 @@ export function LessaClubSimulator() {
     return `https://wa.me/5569992626140?text=${encodeURIComponent(message)}`;
   };
 
+  const clubPrices = getClubPlanPrices();
+  const is2027 = is2027PricingActiveNow();
+
   const handleJoinClick = () => {
     if (totalPeople === 0) return;
     if (payingPeople === 1) {
@@ -76,9 +80,9 @@ export function LessaClubSimulator() {
           type: 'Estudante',
           monthlyLink: '/assinatura',
           annualLink: '/assinatura',
-          monthlyPrice: 25,
-          annualInstallment: 22.50,
-          annualTotal: 270
+          monthlyPrice: clubPrices.halfMonthly,
+          annualInstallment: clubPrices.halfAnnualInstallment,
+          annualTotal: clubPrices.halfAnnualTotal
         });
         setIsOptionsOpen(true);
         return;
@@ -88,9 +92,9 @@ export function LessaClubSimulator() {
           type: 'Professor',
           monthlyLink: '/assinatura',
           annualLink: '/assinatura',
-          monthlyPrice: 25,
-          annualInstallment: 22.50,
-          annualTotal: 270
+          monthlyPrice: clubPrices.halfMonthly,
+          annualInstallment: clubPrices.halfAnnualInstallment,
+          annualTotal: clubPrices.halfAnnualTotal
         });
         setIsOptionsOpen(true);
         return;
@@ -100,9 +104,9 @@ export function LessaClubSimulator() {
           type: 'Servidor',
           monthlyLink: '/assinatura',
           annualLink: '/assinatura',
-          monthlyPrice: 25,
-          annualInstallment: 22.50,
-          annualTotal: 270
+          monthlyPrice: clubPrices.halfMonthly,
+          annualInstallment: clubPrices.halfAnnualInstallment,
+          annualTotal: clubPrices.halfAnnualTotal
         });
         setIsOptionsOpen(true);
         return;
@@ -112,9 +116,9 @@ export function LessaClubSimulator() {
           type: 'Individual',
           monthlyLink: '/assinatura',
           annualLink: '/assinatura',
-          monthlyPrice: 49.90,
-          annualInstallment: 44.91,
-          annualTotal: 538.92
+          monthlyPrice: clubPrices.adultMonthly,
+          annualInstallment: clubPrices.adultAnnualInstallment,
+          annualTotal: clubPrices.adultAnnualTotal
         });
         setIsOptionsOpen(true);
         return;
@@ -131,20 +135,13 @@ export function LessaClubSimulator() {
 
     // Modal logic for Lessa Club 2-5 adults (only adults)
     if (quantities.adult === payingPeople && payingPeople >= 2 && payingPeople <= 5) {
-      const plans = {
-        2: { monthly: 99.80, installment: 89.82, total: 1077.84, mLink: '/assinatura', aLink: '/assinatura' },
-        3: { monthly: 149.70, installment: 134.73, total: 1616.76, mLink: '/assinatura', aLink: '/assinatura' },
-        4: { monthly: 199.60, installment: 179.64, total: 2155.68, mLink: '/assinatura', aLink: '/assinatura' },
-        5: { monthly: 249.50, installment: 224.55, total: 2694.60, mLink: '/assinatura', aLink: '/assinatura' }
-      };
-      const plan = plans[payingPeople as keyof typeof plans];
       setSelectedPlanInfo({
         type: `${payingPeople} Pessoas`,
-        monthlyLink: plan.mLink,
-        annualLink: plan.aLink,
-        monthlyPrice: plan.monthly,
-        annualInstallment: plan.installment,
-        annualTotal: plan.total
+        monthlyLink: '/assinatura',
+        annualLink: '/assinatura',
+        monthlyPrice: Number((clubPrices.adultMonthly * payingPeople).toFixed(2)),
+        annualInstallment: Number((clubPrices.adultAnnualInstallment * payingPeople).toFixed(2)),
+        annualTotal: Number((clubPrices.adultAnnualTotal * payingPeople).toFixed(2))
       });
       setIsOptionsOpen(true);
       return;
@@ -155,10 +152,10 @@ export function LessaClubSimulator() {
   };
 
   const totalMonthly = 
-    quantities.adult * 44.91 + 
-    quantities.student * 22.50 + 
-    quantities.teacher * 22.50 + 
-    quantities.server * 22.50;
+    quantities.adult * clubPrices.adultAnnualInstallment + 
+    quantities.student * clubPrices.halfAnnualInstallment + 
+    quantities.teacher * clubPrices.halfAnnualInstallment + 
+    quantities.server * clubPrices.halfAnnualInstallment;
 
   return (
     <section id="especiais" className="py-12 bg-muted/20">
@@ -176,12 +173,14 @@ export function LessaClubSimulator() {
           <p className="text-muted-foreground text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-medium">
             Adicione as pessoas abaixo e descubra quanto custa ter acesso ilimitado ao Balneário Lessa durante todo o mês.
           </p>
-          <div className="mt-4 inline-flex items-center gap-2.5 bg-amber-500/10 border-2 border-amber-300 text-amber-950 rounded-2xl px-5 py-3 max-w-2xl mx-auto text-xs sm:text-sm font-bold shadow-sm">
-            <span className="text-base shrink-0">⚠️</span>
-            <span className="leading-snug text-left sm:text-center">
-              Garanta o preço atual assinando o valor referente ao Plano Anual parcelado em até 12x no cartão por mais um ano. Novos valores entrarão em vigência a partir de 2027.
-            </span>
-          </div>
+          {!is2027 && (
+            <div className="mt-4 inline-flex items-center gap-2.5 bg-amber-500/10 border-2 border-amber-300 text-amber-950 rounded-2xl px-5 py-3 max-w-2xl mx-auto text-xs sm:text-sm font-bold shadow-sm">
+              <span className="text-base shrink-0">⚠️</span>
+              <span className="leading-snug text-left sm:text-center">
+                Garanta o preço atual assinando o valor referente ao Plano Anual parcelado em até 12x no cartão por mais um ano. Novos valores entrarão em vigência a partir de 2027.
+              </span>
+            </div>
+          )}
         </motion.div>
 
         {/* 2-Column Grid */}
@@ -195,10 +194,10 @@ export function LessaClubSimulator() {
           >
             <div className="grid grid-cols-1 gap-3">
               {[
-                { key: 'adult', label: 'Lessa Club', price: 44.91, prefix: 'a partir de', emoji: '🎟️', badge: null, color: 'bg-gradient-to-br from-sun/10 to-sun/30 border-sun/40 shadow-sun/5' },
-                { key: 'student', label: 'Estudante', price: 22.50, prefix: 'a partir de', emoji: '🎓', badge: '10% OFF', color: 'bg-sun/5 border-sun/10' },
-                { key: 'teacher', label: 'Professor', price: 22.50, prefix: 'a partir de', emoji: '📚', badge: '10% OFF', color: 'bg-green-600/5 border-green-600/10' },
-                { key: 'server', label: 'Servidor', price: 22.50, prefix: 'a partir de', emoji: '🏛️', badge: '10% OFF', color: 'bg-primary/5 border-primary/10' },
+                { key: 'adult', label: 'Lessa Club', price: clubPrices.adultAnnualInstallment, prefix: 'a partir de', emoji: '🎟️', badge: null, color: 'bg-gradient-to-br from-sun/10 to-sun/30 border-sun/40 shadow-sun/5' },
+                { key: 'student', label: 'Estudante', price: clubPrices.halfAnnualInstallment, prefix: 'a partir de', emoji: '🎓', badge: '10% OFF', color: 'bg-sun/5 border-sun/10' },
+                { key: 'teacher', label: 'Professor', price: clubPrices.halfAnnualInstallment, prefix: 'a partir de', emoji: '📚', badge: '10% OFF', color: 'bg-green-600/5 border-green-600/10' },
+                { key: 'server', label: 'Servidor', price: clubPrices.halfAnnualInstallment, prefix: 'a partir de', emoji: '🏛️', badge: '10% OFF', color: 'bg-primary/5 border-primary/10' },
               ].map((item) => (
                 <div key={item.key} className={`flex items-center p-3 sm:p-4 rounded-2xl border shadow-sm transition-colors gap-3 ${item.color}`}>
                   {/* Icon */}
@@ -385,9 +384,11 @@ export function LessaClubSimulator() {
                    (ou R$ {selectedPlanInfo?.annualTotal?.toFixed(2).replace('.', ',')} no cartão)
                  </p>
                </div>
-               <div className="bg-amber-100/90 border border-amber-300/80 rounded-xl p-2.5 mb-4 text-[10px] font-bold text-amber-950 leading-relaxed">
-                 🔒 <strong>Garanta o preço atual:</strong> Assinando o Plano Anual parcelado em até 12x no cartão, você assegura a tarifa de 2026. Novos valores entrarão em vigência a partir de 2027!
-               </div>
+               {!is2027 && (
+                 <div className="bg-amber-100/90 border border-amber-300/80 rounded-xl p-2.5 mb-4 text-[10px] font-bold text-amber-950 leading-relaxed">
+                   🔒 <strong>Garanta o preço atual:</strong> Assinando o Plano Anual parcelado em até 12x no cartão, você assegura a tarifa de 2026. Novos valores entrarão em vigência a partir de 2027!
+                 </div>
+               )}
                <Button asChild className="w-full bg-gradient-to-r from-[#bf953f] to-[#aa771c] hover:from-[#aa771c] hover:to-[#bf953f] text-[#332200] font-black rounded-2xl h-12 shadow-lg shadow-gold/20 uppercase text-xs tracking-wider border border-white/20">
                  <a href={selectedPlanInfo?.annualLink} target="_blank" rel="noopener noreferrer">ADERIR ANUAL</a>
                </Button>

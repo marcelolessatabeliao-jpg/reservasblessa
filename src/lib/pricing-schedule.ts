@@ -1,0 +1,166 @@
+import { format } from 'date-fns';
+import { getROTodayStr } from '@/utils/date-utils';
+
+/** Data oficial de virada automática da tabela de preços 2027 (fuso America/Porto_Velho) */
+export const PRICING_2027_START_DATE = '2027-01-01';
+
+/** Feriados Nacionais + Rondônia / Ariquemes 2026 e 2027 */
+export const BR_RO_HOLIDAYS: string[] = [
+  // 2026
+  '2026-01-01', // Confraternização Universal
+  '2026-01-04', // Instalação de Rondônia
+  '2026-02-17', // Carnaval
+  '2026-04-03', // Sexta-feira Santa
+  '2026-04-21', // Tiradentes
+  '2026-05-01', // Dia do Trabalho
+  '2026-06-04', // Corpus Christi
+  '2026-09-07', // Independência do Brasil
+  '2026-10-12', // Nossa Senhora Aparecida
+  '2026-11-02', // Finados
+  '2026-11-15', // Proclamação da República
+  '2026-11-20', // Consciência Negra
+  '2026-11-21', // Aniversário de Ariquemes
+  '2026-12-25', // Natal
+  // 2027
+  '2027-01-01', // Confraternização Universal (Sexta-feira -> feriado!)
+  '2027-01-04', // Instalação de Rondônia
+  '2027-02-09', // Carnaval
+  '2027-03-26', // Sexta-feira Santa (Sexta-feira -> feriado!)
+  '2027-04-21', // Tiradentes
+  '2027-05-01', // Dia do Trabalho
+  '2027-05-27', // Corpus Christi
+  '2027-09-07', // Independência do Brasil
+  '2027-10-12', // Nossa Senhora Aparecida
+  '2027-11-02', // Finados
+  '2027-11-15', // Proclamação da República
+  '2027-11-20', // Consciência Negra
+  '2027-11-21', // Aniversário de Ariquemes
+  '2027-12-25', // Natal
+];
+
+export function toDateStr(date?: Date | string | null): string | null {
+  if (!date) return null;
+  if (typeof date === 'string') {
+    const clean = date.trim().split('T')[0];
+    return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
+  }
+  if (date instanceof Date && !isNaN(date.getTime())) {
+    return format(date, 'yyyy-MM-dd');
+  }
+  return null;
+}
+
+/** Retorna true quando a data atual em Rondônia já é >= 01/01/2027 */
+export function is2027PricingActiveNow(): boolean {
+  return getROTodayStr() >= PRICING_2027_START_DATE;
+}
+
+/** Retorna true quando a data alvo (ex: visitDate) é >= 01/01/2027; se omitida, usa a data atual em RO */
+export function isDateIn2027OrLater(date?: Date | string | null): boolean {
+  const ds = toDateStr(date);
+  if (ds) return ds >= PRICING_2027_START_DATE;
+  return is2027PricingActiveNow();
+}
+
+export function isHolidayDate(date?: Date | string | null): boolean {
+  const ds = toDateStr(date);
+  if (!ds) return false;
+  return BR_RO_HOLIDAYS.includes(ds);
+}
+
+function getDayOfWeekFromDateStr(ds: string): number {
+  const [y, m, d] = ds.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0).getDay();
+}
+
+/**
+ * Regra da Entrada Solidária (1kg de donativo):
+ * - Até 31/12/2026: aceita às sextas e sábados (bloqueada em domingos e feriados).
+ * - A partir de 01/01/2027: aceita SOMENTE às sextas-feiras (exceto se a sexta-feira for feriado).
+ */
+export function isSolidariaAllowedOnDate(visitDate?: Date | string | null): boolean {
+  const ds = toDateStr(visitDate);
+  if (!ds) return true;
+  const dow = getDayOfWeekFromDateStr(ds);
+  const holiday = BR_RO_HOLIDAYS.includes(ds);
+
+  if (ds >= PRICING_2027_START_DATE) {
+    return dow === 5 && !holiday;
+  }
+  // Regra 2026: bloqueado em domingos e feriados
+  return dow !== 0 && !holiday;
+}
+
+export function getSolidariaRuleText(visitDate?: Date | string | null): string {
+  if (isDateIn2027OrLater(visitDate)) {
+    return 'Aceito somente às sextas-feiras (exceto feriados)';
+  }
+  return 'Indisponível em domingos e feriados';
+}
+
+export interface EntryPriceTable {
+  is2027: boolean;
+  full: number;
+  half: number;
+  solidaria: number;
+  onlineFull: number;
+  onlineHalf: number;
+}
+
+/**
+ * Tabela de entradas Day Use conforme a data da visita (ou data atual se não informada):
+ * - 2026: Inteira R$ 50,00 | Meia-Entrada / Solidária R$ 25,00
+ * - 2027 (a partir de 01/01/2027): Inteira R$ 60,00 | Meia-Entrada / Solidária R$ 30,00
+ */
+export function getEntryPricesForDate(visitDate?: Date | string | null): EntryPriceTable {
+  const is2027 = isDateIn2027OrLater(visitDate);
+  const full = is2027 ? 60 : 50;
+  const half = is2027 ? 30 : 25;
+  return {
+    is2027,
+    full,
+    half,
+    solidaria: half,
+    onlineFull: Math.round(full * 0.9 * 100) / 100,
+    onlineHalf: Math.round(half * 0.9 * 100) / 100,
+  };
+}
+
+export interface ClubPlanPriceTable {
+  is2027: boolean;
+  adultMonthly: number;
+  adultAnnualInstallment: number;
+  adultAnnualTotal: number;
+  halfMonthly: number;
+  halfAnnualInstallment: number;
+  halfAnnualTotal: number;
+}
+
+/**
+ * Tabela oficial dos Planos Lessa Club:
+ * - Até 31/12/2026: Integral R$ 49,90/mês (Anual 12x R$ 44,91 = R$ 538,92) | Meia R$ 25,00/mês (Anual 12x R$ 22,50 = R$ 270,00)
+ * - A partir de 01/01/2027: Integral R$ 59,90/mês (Anual 12x R$ 53,91 = R$ 646,92) | Meia R$ 30,00/mês (Anual 12x R$ 27,00 = R$ 324,00)
+ */
+export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPlanPriceTable {
+  const is2027 = isDateIn2027OrLater(referenceDate);
+  if (is2027) {
+    return {
+      is2027: true,
+      adultMonthly: 59.9,
+      adultAnnualInstallment: 53.91,
+      adultAnnualTotal: 646.92,
+      halfMonthly: 30.0,
+      halfAnnualInstallment: 27.0,
+      halfAnnualTotal: 324.0,
+    };
+  }
+  return {
+    is2027: false,
+    adultMonthly: 49.9,
+    adultAnnualInstallment: 44.91,
+    adultAnnualTotal: 538.92,
+    halfMonthly: 25.0,
+    halfAnnualInstallment: 22.5,
+    halfAnnualTotal: 270.0,
+  };
+}

@@ -8,11 +8,15 @@ import {
   DialogHeader, 
   DialogTitle 
 } from '@/components/ui/dialog';
+import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
+
+const clubPrices = getClubPlanPrices();
+const fmtPt = (n: number) => n.toFixed(2).replace('.', ',');
 
 const plans = [
   {
     name: 'Lessa Club (individual)',
-    price: '49,90',
+    price: fmtPt(clubPrices.adultMonthly),
     description: 'Acesso individual completo ao balneário com todos os benefícios de sócio.',
     features: ['Sem taxa de adesão', 'Acesso ilimitado Sex a Seg', 'Carteira Digital e Física', '5% Cashback em consumação'],
     color: 'border-primary/40 bg-primary/5',
@@ -22,7 +26,7 @@ const plans = [
   },
   {
     name: 'Lessa Club (2 pessoas)',
-    price: '99,80',
+    price: fmtPt(clubPrices.adultMonthly * 2),
     description: 'O plano perfeito para casais ou duplas de amigos.',
     features: ['Sem taxa de adesão', 'Tudo do plano individual', 'Benefícios para 2 pessoas', 'Descontos exclusivos'],
     color: 'border-sun bg-sun/5 shadow-xl scale-105 z-10',
@@ -32,7 +36,7 @@ const plans = [
   },
   {
     name: 'Lessa Club (3 pessoas)',
-    price: '149,70',
+    price: fmtPt(clubPrices.adultMonthly * 3),
     description: 'Ideal para pequenas famílias ou grupos.',
     features: ['Sem taxa de adesão', 'Tudo do plano individual', 'Benefícios para 3 pessoas', 'Acesso VIP em eventos'],
     color: 'border-primary bg-primary/5 shadow-lg',
@@ -43,9 +47,9 @@ const plans = [
 ];
 
 const extraPlans = [
-  { name: 'Lessa Duo Club', price: '74,90', desc: '1 Meia + 1 Inteira', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
-  { name: 'Lessa Club (4 pessoas)', price: '199,60', desc: 'Ideal para famílias', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
-  { name: 'Lessa Club (5 pessoas)', price: '249,50', desc: 'Grupo completo', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Duo Club', price: fmtPt(clubPrices.adultMonthly + clubPrices.halfMonthly), desc: '1 Meia + 1 Inteira', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Club (4 pessoas)', price: fmtPt(clubPrices.adultMonthly * 4), desc: 'Ideal para famílias', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Club (5 pessoas)', price: fmtPt(clubPrices.adultMonthly * 5), desc: 'Grupo completo', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
 ];
 
 export function LessaClubPlanCards() {
@@ -58,41 +62,41 @@ export function LessaClubPlanCards() {
         type: 'Individual',
         mLink: '/assinatura',
         aLink: '/assinatura',
-        mPrice: 49.90,
-        aInstal: 44.91,
-        aTotal: 538.92
+        mPrice: clubPrices.adultMonthly,
+        aInstal: clubPrices.adultAnnualInstallment,
+        aTotal: clubPrices.adultAnnualTotal
       },
       'Lessa Club (2 pessoas)': {
         type: '2 Pessoas',
         mLink: '/assinatura',
         aLink: '/assinatura',
-        mPrice: 99.80,
-        aInstal: 89.82,
-        aTotal: 1077.84
+        mPrice: Number((clubPrices.adultMonthly * 2).toFixed(2)),
+        aInstal: Number((clubPrices.adultAnnualInstallment * 2).toFixed(2)),
+        aTotal: Number((clubPrices.adultAnnualTotal * 2).toFixed(2))
       },
       'Lessa Club (3 pessoas)': {
         type: '3 Pessoas',
         mLink: '/assinatura',
         aLink: '/assinatura',
-        mPrice: 149.70,
-        aInstal: 134.73,
-        aTotal: 1616.76
+        mPrice: Number((clubPrices.adultMonthly * 3).toFixed(2)),
+        aInstal: Number((clubPrices.adultAnnualInstallment * 3).toFixed(2)),
+        aTotal: Number((clubPrices.adultAnnualTotal * 3).toFixed(2))
       },
       'Lessa Club (4 pessoas)': {
         type: '4 Pessoas',
         mLink: '/assinatura',
         aLink: '/assinatura',
-        mPrice: 199.60,
-        aInstal: 179.64,
-        aTotal: 2155.68
+        mPrice: Number((clubPrices.adultMonthly * 4).toFixed(2)),
+        aInstal: Number((clubPrices.adultAnnualInstallment * 4).toFixed(2)),
+        aTotal: Number((clubPrices.adultAnnualTotal * 4).toFixed(2))
       },
       'Lessa Club (5 pessoas)': {
         type: '5 Pessoas',
         mLink: '/assinatura',
         aLink: '/assinatura',
-        mPrice: 249.50,
-        aInstal: 224.55,
-        aTotal: 2694.60
+        mPrice: Number((clubPrices.adultMonthly * 5).toFixed(2)),
+        aInstal: Number((clubPrices.adultAnnualInstallment * 5).toFixed(2)),
+        aTotal: Number((clubPrices.adultAnnualTotal * 5).toFixed(2))
       }
     };
 
@@ -262,9 +266,11 @@ export function LessaClubPlanCards() {
                    (ou R$ {selectedPlanInfo?.aTotal?.toFixed(2).replace('.', ',')} no cartão)
                  </p>
                </div>
-               <div className="bg-amber-100/90 border border-amber-300/80 rounded-xl p-2.5 mb-4 text-[10px] font-bold text-amber-950 leading-relaxed">
-                 🔒 <strong>Garanta o preço atual:</strong> Assinando o Plano Anual parcelado em até 12x no cartão, você assegura a tarifa de 2026. Novos valores entrarão em vigência a partir de 2027!
-               </div>
+               {!is2027PricingActiveNow() && (
+                 <div className="bg-amber-100/90 border border-amber-300/80 rounded-xl p-2.5 mb-4 text-[10px] font-bold text-amber-950 leading-relaxed">
+                   🔒 <strong>Garanta o preço atual:</strong> Assinando o Plano Anual parcelado em até 12x no cartão, você assegura a tarifa de 2026. Novos valores entrarão em vigência a partir de 2027!
+                 </div>
+               )}
                <Button asChild className="w-full bg-gradient-to-r from-[#bf953f] to-[#aa771c] hover:from-[#aa771c] hover:to-[#bf953f] text-[#332200] font-black rounded-2xl h-12 shadow-lg shadow-gold/20 uppercase text-xs tracking-wider border border-white/20">
                  <a href={selectedPlanInfo?.aLink} target="_blank" rel="noopener noreferrer">ADERIR ANUAL</a>
                </Button>

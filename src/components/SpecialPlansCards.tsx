@@ -1,6 +1,12 @@
 import { motion } from 'framer-motion';
 import { Briefcase, GraduationCap, Users, Info, Handshake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getClubPlanPrices } from '@/lib/pricing-schedule';
+
+const clubPrices = getClubPlanPrices();
+const halfMonthlyStr = clubPrices.halfMonthly.toFixed(2).replace('.', ',');
+const halfAnnualInstStr = clubPrices.halfAnnualInstallment.toFixed(2).replace('.', ',');
+const halfAnnualTotalStr = clubPrices.halfAnnualTotal.toFixed(2).replace('.', ',');
 
 const specialPlans = [
   {
@@ -9,7 +15,7 @@ const specialPlans = [
     description: 'Parcerias que fortalecem! Benefícios exclusivos para empresas parceiras e seus colaboradores.',
     benefits: ['Acesso com desconto especial', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteirinha digital/física'],
     buttons: [{ label: 'CONSULTAR', link: 'https://wa.me/5569999144358?text=Olá!%20Gostaria%20de%20saber%20mais%20sobre%20o%20Plano%20Lessa%20Parceiro.' }],
-    price: "25,00",
+    price: halfMonthlyStr,
     priceNote: '/POR COLABORADOR',
     color: 'bg-[#1d63ed] text-white border-blue-400/30 shadow-blue-500/20',
   },
@@ -19,10 +25,10 @@ const specialPlans = [
     description: 'Valorizando quem educa! Acesso ilimitado e lazer garantido.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
+      { label: `MENSAL - R$ ${halfMonthlyStr}`, link: '/assinatura' }, 
+      { label: `ANUAL - 12x ${halfAnnualInstStr}/mês`, link: '/assinatura' }
     ],
-    price: "25,00",
+    price: halfMonthlyStr,
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',
     color: 'bg-green-600 text-white border-green-400 shadow-green-200/50',
     hideTopPrice: true
@@ -33,10 +39,10 @@ const specialPlans = [
     description: 'Estudantes têm lugar garantido com o melhor custo-benefício.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
+      { label: `MENSAL - R$ ${halfMonthlyStr}`, link: '/assinatura' }, 
+      { label: `ANUAL - 12x ${halfAnnualInstStr}/mês`, link: '/assinatura' }
     ],
-    price: "25,00",
+    price: halfMonthlyStr,
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',
     color: 'bg-sun text-foreground border-sun-dark/20 shadow-sun/30',
     hideTopPrice: true
@@ -47,10 +53,10 @@ const specialPlans = [
     description: 'Reconhecimento àqueles que servem à sociedade.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
+      { label: `MENSAL - R$ ${halfMonthlyStr}`, link: '/assinatura' }, 
+      { label: `ANUAL - 12x ${halfAnnualInstStr}/mês`, link: '/assinatura' }
     ],
-    price: "25,00",
+    price: halfMonthlyStr,
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',
     color: 'bg-primary text-white border-primary-light shadow-primary/20',
     hideTopPrice: true
@@ -141,7 +147,7 @@ export function SpecialPlansCards() {
                       {btn.label}
                       {btn.label.includes('ANUAL') && (
                         <>
-                          <span className="block text-[8px] opacity-60 mt-0.5">ou R$ 270,00 à vista</span>
+                          <span className="block text-[8px] opacity-60 mt-0.5">ou R$ {halfAnnualTotalStr} à vista</span>
                           <span className="absolute -top-2 -right-2 bg-emerald-600 text-white text-[9px] px-2 py-0.5 rounded-full shadow-md border border-white">
                             -10% OFF
                           </span>

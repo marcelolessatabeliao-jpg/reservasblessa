@@ -1,4 +1,5 @@
-import { BookingState, KIOSK_INFO, QUAD_LABELS, QUAD_PRICES, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, getQuadDiscount, formatCurrency, getPersonPrice, isSundayOrHoliday, calculateChaleTotal } from '@/lib/booking-types';
+import { BookingState, KIOSK_INFO, QUAD_LABELS, QUAD_PRICES, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, getQuadDiscount, formatCurrency, getPersonPrice, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal } from '@/lib/booking-types';
+import { getEntryPricesForDate, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { parseToRODate } from '@/utils/date-utils';
@@ -15,7 +16,10 @@ export function buildWhatsAppMessage(
 ): string {
   const { entry } = booking;
   const safeGetPrice = getPrice || ((t: string, fb: number) => fb);
-  const isSunday = entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate);
+  const isSunday = isDateIn2027OrLater(entry.visitDate)
+    ? isSolidariaBlockedForDate(entry.visitDate)
+    : (entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate));
+  const scheduledEntry = getEntryPricesForDate(entry.visitDate);
   
   // Mensagem inicial com estilo premium usando emojis literais para garantir compatibilidade
   let msg = `🌿 *BALNEÁRIO FAMÍLIA LESSA*\n`;
@@ -41,7 +45,7 @@ export function buildWhatsAppMessage(
 
   if (entry.adults.length > 0) {
     entry.adults.forEach((a, i) => {
-      const price = getPersonPrice(a, a.age >= 60, isSunday, safeGetPrice);
+      const price = getPersonPrice(a, a.age >= 60, isSunday, safeGetPrice, entry.visitDate);
       const qty = a.quantity || 1;
       const totalItemPrice = price * qty;
       const amountPrefix = qty > 1 ? `${qty}x ` : '';
@@ -59,7 +63,7 @@ export function buildWhatsAppMessage(
       else if (a.age >= 60) details = ' (Idoso)';
 
       if ((a as any).isCounterPayment) {
-        counterItemsStr += `  ${amountPrefix}Entradas no Balcão - R$ 50,00 cada (a pagar na bilheteria)\n`;
+        counterItemsStr += `  ${amountPrefix}Entradas no Balcão - ${formatCurrency(scheduledEntry.full)} cada (a pagar na bilheteria)\n`;
       } else if (price === 0) {
         freeItemsStr += `  ${amountPrefix}${label}${details} - Grátis\n`;
       } else {
@@ -71,7 +75,7 @@ export function buildWhatsAppMessage(
   if (entry.children.length > 0) {
     entry.children.forEach((c, i) => {
       const qty = c.quantity || 1;
-      const price = getPersonPrice(c, c.age <= 11, isSunday, safeGetPrice);
+      const price = getPersonPrice(c, c.age <= 11, isSunday, safeGetPrice, entry.visitDate);
       const amountPrefix = qty > 1 ? `${qty}x ` : '';
       
       let details = '';

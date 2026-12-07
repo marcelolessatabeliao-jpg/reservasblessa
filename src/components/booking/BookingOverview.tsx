@@ -17,7 +17,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getCachedCatalogConfig } from '@/lib/catalog-config';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getClubPlanPrices, getEntryPricesForDate, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
 import {
@@ -338,9 +339,8 @@ export function BookingOverview({
   }, [persistedOrderId, paymentConfirmed, toast, setPersistedConfirmationCode]);
 
   function calculateMembershipCost(people: { adultsCount: number; halfPriceCount: number }): number {
-    const memberHalf = getPrice('entry_half', 25.0);
-    const memberFull = getPrice('entry_full', 49.9);
-    return (people.adultsCount * memberFull) + (people.halfPriceCount * memberHalf);
+    const clubPrices = getClubPlanPrices();
+    return (people.adultsCount * clubPrices.adultMonthly) + (people.halfPriceCount * clubPrices.halfMonthly);
   }
 
   const hasAnything = totals.total > 0 || booking.entry.adults.length > 0 || booking.entry.children.length > 0;
@@ -459,10 +459,12 @@ export function BookingOverview({
     }
 
     const items: any[] = [];
-    const isSunday = booking.entry.dayOfWeek === 'domingo' || isSundayOrHoliday(booking.entry.visitDate);
+    const isSunday = isDateIn2027OrLater(booking.entry.visitDate)
+      ? isSolidariaBlockedForDate(booking.entry.visitDate)
+      : (booking.entry.dayOfWeek === 'domingo' || isSundayOrHoliday(booking.entry.visitDate));
     
     booking.entry.adults.forEach(a => {
-      const price = getPersonPrice(a, a.age >= 60, isSunday, getPrice);
+      const price = getPersonPrice(a, a.age >= 60, isSunday, getPrice, booking.entry.visitDate);
       const label = a.isPCD ? 'Lessa Inclusão' : 
                    a.isMember ? 'Associado Lessa Club' :
                    a.isCounterPayment ? 'Entrada no Balcão' :
@@ -477,7 +479,7 @@ export function BookingOverview({
     });
 
     booking.entry.children.forEach(c => {
-      const price = getPersonPrice(c, c.age <= 11, isSunday, getPrice);
+      const price = getPersonPrice(c, c.age <= 11, isSunday, getPrice, booking.entry.visitDate);
       const label = c.isPCD ? 'Lessa Kids PCD' : 'Lessa Kids';
       items.push({ product_id: label, quantity: c.quantity || 1, unit_price: price });
     });
@@ -875,7 +877,9 @@ export function BookingOverview({
     }
   };
 
-  const isSundayOrHolidayVisit = booking.entry.dayOfWeek === 'domingo' || isSundayOrHoliday(booking.entry.visitDate);
+  const isSundayOrHolidayVisit = isDateIn2027OrLater(booking.entry.visitDate)
+    ? isSolidariaBlockedForDate(booking.entry.visitDate)
+    : (booking.entry.dayOfWeek === 'domingo' || isSundayOrHoliday(booking.entry.visitDate));
 
   if (!hasAnything) {
     return (
@@ -916,7 +920,7 @@ export function BookingOverview({
             <h4 className="font-bold text-primary mb-3 uppercase tracking-widest text-[10px] sm:text-xs">Day Use (Entradas)</h4>
             <div className="space-y-3 text-sm sm:text-base text-muted-foreground">
               {/* Gratuidades e Balcão Primeiro */}
-              {[...booking.entry.adults, ...booking.entry.children].filter(p => getPersonPrice(p, (p as any).age >= 60 || (p as any).age <= 11, isSundayOrHolidayVisit, getPrice) === 0).map((p, i) => {
+              {[...booking.entry.adults, ...booking.entry.children].filter(p => getPersonPrice(p, (p as any).age >= 60 || (p as any).age <= 11, isSundayOrHolidayVisit, getPrice, booking.entry.visitDate) === 0).map((p, i) => {
                 const qty = p.quantity || 1;
                 const isBalcao = !!(p as any).isCounterPayment;
 
@@ -975,16 +979,16 @@ export function BookingOverview({
                   <div className="space-y-0.5">
                     <p className="font-black text-amber-900 uppercase tracking-tight text-[11px]">Aviso sobre entradas no balcão:</p>
                     <p className="leading-relaxed">
-                      Não há desconto na entrada se preferir pagar no balcão (será cobrado o <strong>valor normal de R$ 50,00 cada</strong>). O desconto de 10% da reserva online aplica-se apenas aos itens pagos agora pelo site.
+                      Não há desconto na entrada se preferir pagar no balcão (será cobrado o <strong>valor normal de {formatCurrency(getEntryPricesForDate(booking.entry.visitDate).full)} cada</strong>). O desconto de 10% da reserva online aplica-se apenas aos itens pagos agora pelo site.
                     </p>
                   </div>
                 </div>
               )}
 
               {/* Pagantes */}
-              {booking.entry.adults.filter(a => getPersonPrice(a, a.age >= 60, isSundayOrHolidayVisit, getPrice) > 0).map((a, i) => {
+              {booking.entry.adults.filter(a => getPersonPrice(a, a.age >= 60, isSundayOrHolidayVisit, getPrice, booking.entry.visitDate) > 0).map((a, i) => {
                 const qty = a.quantity || 1;
-                const price = getPersonPrice(a, a.age >= 60, isSundayOrHolidayVisit, getPrice);
+                const price = getPersonPrice(a, a.age >= 60, isSundayOrHolidayVisit, getPrice, booking.entry.visitDate);
                 
                 let label = 'Adulto Inteira';
                 if (a.isTeacher) label = 'Lessa Professor Pass';
@@ -1011,9 +1015,9 @@ export function BookingOverview({
                 );
               })}
 
-              {booking.entry.children.filter(c => getPersonPrice(c, c.age <= 11, isSundayOrHolidayVisit, getPrice) > 0).map((c, i) => {
+              {booking.entry.children.filter(c => getPersonPrice(c, c.age <= 11, isSundayOrHolidayVisit, getPrice, booking.entry.visitDate) > 0).map((c, i) => {
                 const qty = c.quantity || 1;
-                const price = getPersonPrice(c, c.age <= 11, isSundayOrHolidayVisit, getPrice);
+                const price = getPersonPrice(c, c.age <= 11, isSundayOrHolidayVisit, getPrice, booking.entry.visitDate);
                 return (
                   <div key={`child-pay-${i}`} className="flex justify-between items-center py-1 group/item min-h-[32px]">
                     <span className="text-xs font-black text-foreground uppercase tracking-tight truncate flex-1 min-w-0">{qty}x Lessa Kids (6 a 11 anos)</span>
@@ -1697,7 +1701,7 @@ export function BookingOverview({
                             <span>⚠️</span> Reserva Registrada com Sucesso!
                           </p>
                           <p className="text-xs leading-relaxed text-amber-900/90 font-bold">
-                            Suas entradas foram selecionadas para <strong>pagamento presencial no balcão da bilheteria</strong> pelo valor normal de <strong>R$ 50,00 cada (sem desconto)</strong>. Apresente seu voucher digital ao chegar.
+                            Suas entradas foram selecionadas para <strong>pagamento presencial no balcão da bilheteria</strong> pelo valor normal de <strong>{formatCurrency(getEntryPricesForDate(booking.entry.visitDate).full)} cada (sem desconto)</strong>. Apresente seu voucher digital ao chegar.
                           </p>
                         </div>
                       ) : (

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Crown, Check, SlidersHorizontal, ArrowRight, ShieldCheck, Sparkles, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/booking-types';
+import { getClubPlanPrices } from '@/lib/pricing-schedule';
 import { CustomFamilyCheckoutModal } from '@/components/club/CustomFamilyCheckoutModal';
 import type { BillingCycle } from '@/lib/club-types';
 
@@ -32,19 +33,21 @@ export function SpecialPlansSection() {
   const freeCount = (counts.KIDS || 0) + (counts.IDOSO_60 || 0) + (counts.PCD_TEA || 0);
   const totalPeople = payingCount + freeCount;
 
-  // Preços mensais por modalidade
+  const clubPrices = getClubPlanPrices();
+
+  // Preços mensais por modalidade (virada automática em 01/01/2027)
   const priceTable = useMemo(() => {
     const isAnnual = billingCycle === 'ANNUAL';
     return {
-      ADULTO: isAnnual ? 44.91 : 49.90,
-      ESTUDANTE: isAnnual ? 22.50 : 25.00,
-      PROFESSOR: isAnnual ? 22.50 : 25.00,
-      SERVIDOR: isAnnual ? 22.50 : 25.00,
+      ADULTO: isAnnual ? clubPrices.adultAnnualInstallment : clubPrices.adultMonthly,
+      ESTUDANTE: isAnnual ? clubPrices.halfAnnualInstallment : clubPrices.halfMonthly,
+      PROFESSOR: isAnnual ? clubPrices.halfAnnualInstallment : clubPrices.halfMonthly,
+      SERVIDOR: isAnnual ? clubPrices.halfAnnualInstallment : clubPrices.halfMonthly,
       KIDS: 0,
       IDOSO_60: 0,
       PCD_TEA: 0,
     };
-  }, [billingCycle]);
+  }, [billingCycle, clubPrices]);
 
   // Totais
   const monthlySum = useMemo(() => {
@@ -223,22 +226,22 @@ export function SpecialPlansSection() {
                   {
                     code: 'ADULTO',
                     label: 'Adulto Integral (Lessa Club)',
-                    price: billingCycle === 'ANNUAL' ? 'R$ 44,91/mês' : 'R$ 49,90/mês',
+                    price: `${formatCurrency(priceTable.ADULTO)}/mês`,
                   },
                   {
                     code: 'ESTUDANTE',
-                    label: 'Estudante (10% OFF)',
-                    price: billingCycle === 'ANNUAL' ? 'R$ 22,50/mês' : 'R$ 25,00/mês',
+                    label: billingCycle === 'ANNUAL' ? 'Estudante (10% OFF)' : 'Estudante',
+                    price: `${formatCurrency(priceTable.ESTUDANTE)}/mês`,
                   },
                   {
                     code: 'PROFESSOR',
-                    label: 'Professor (10% OFF)',
-                    price: billingCycle === 'ANNUAL' ? 'R$ 22,50/mês' : 'R$ 25,00/mês',
+                    label: billingCycle === 'ANNUAL' ? 'Professor (10% OFF)' : 'Professor',
+                    price: `${formatCurrency(priceTable.PROFESSOR)}/mês`,
                   },
                   {
                     code: 'SERVIDOR',
-                    label: 'Servidor Público (10% OFF)',
-                    price: billingCycle === 'ANNUAL' ? 'R$ 22,50/mês' : 'R$ 25,00/mês',
+                    label: billingCycle === 'ANNUAL' ? 'Servidor Público (10% OFF)' : 'Servidor Público',
+                    price: `${formatCurrency(priceTable.SERVIDOR)}/mês`,
                   },
                   {
                     code: 'KIDS',

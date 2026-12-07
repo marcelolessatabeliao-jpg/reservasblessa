@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { Check, ArrowRight, Calculator, TrendingDown, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, ENTRY_PRICE, ENTRY_HALF_PRICE } from '@/lib/booking-types';
+import { getClubPlanPrices, getEntryPricesForDate } from '@/lib/pricing-schedule';
 
 export function PricingComparisonSection() {
   const [visitsPerMonth, setVisitsPerMonth] = useState(2);
   const [familySize, setFamilySize] = useState(3);
 
-  const visitorCost = familySize * 50 * visitsPerMonth;
-  const associateCost = familySize * 49.90; // Fixed monthly fee per person
+  const entryPrices = getEntryPricesForDate();
+  const clubPrices = getClubPlanPrices();
+  const visitorCost = familySize * entryPrices.full * visitsPerMonth;
+  const associateCost = familySize * clubPrices.adultMonthly; // Fixed monthly fee per person
   const savings = visitorCost - associateCost;
 
   return (
@@ -70,8 +73,8 @@ export function PricingComparisonSection() {
             <div className="bg-whatsapp/5 border border-whatsapp/20 p-5 rounded-2xl">
               <p className="text-green-700 font-black text-sm uppercase tracking-tighter mb-1 select-none">💡 Economia Inteligente</p>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                Nos planos Lessa Club, você tem opções de planos à partir de <span className="text-green-700 font-bold">R$ 44,90</span> por pessoa/mês ou <span className="text-green-700 font-bold">R$ 22,50</span> no Lessa Pass e tem entrada <span className="text-green-700 font-bold uppercase tracking-tight">Ilimitada</span> e outros benefícios. <br/>
-                Como visitante, 1 única visita custa <span className="font-bold text-foreground">R$ 50,00</span> por pessoa.
+                Nos planos Lessa Club, você tem opções de planos à partir de <span className="text-green-700 font-bold">{formatCurrency(clubPrices.adultAnnualInstallment)}</span> por pessoa/mês ou <span className="text-green-700 font-bold">{formatCurrency(clubPrices.halfAnnualInstallment)}</span> no Lessa Pass e tem entrada <span className="text-green-700 font-bold uppercase tracking-tight">Ilimitada</span> e outros benefícios. <br/>
+                Como visitante, 1 única visita custa <span className="font-bold text-foreground">{formatCurrency(entryPrices.full)}</span> por pessoa.
               </p>
             </div>
 

@@ -1,4 +1,11 @@
 import { parseToRODate } from '@/utils/date-utils';
+import {
+  BR_RO_HOLIDAYS,
+  getEntryPricesForDate,
+  isDateIn2027OrLater,
+  isSolidariaAllowedOnDate,
+  toDateStr,
+} from '@/lib/pricing-schedule';
 import { format } from 'date-fns';
 
 export interface AdultInfo {
@@ -850,20 +857,29 @@ export function isHolidayDate(date: Date | string | null | undefined): boolean {
     return holidays.some(h => h.m === month && h.d === dateNum);
   }
   if (year === 2027) {
-    return month === 0 && dateNum === 1;
+    const ds = toDateStr(d);
+    return ds ? BR_RO_HOLIDAYS.includes(ds) : false;
   }
   return false;
 }
 
 export function isSundayOrHoliday(date: Date | string | null | undefined): boolean {
   if (!date) return false;
-  if (typeof date === 'string') {
-    const str = date.split('T')[0];
-    if (HOLIDAY_STRINGS_2026.includes(str)) return true;
-  }
+  const ds = toDateStr(date);
+  if (ds && BR_RO_HOLIDAYS.includes(ds)) return true;
   if (date instanceof Date && date.getDay() === 0) return true;
   const d = parseToRODate(date);
   return d.getDay() === 0 || isHolidayDate(d);
+}
+
+/**
+ * Retorna true se a Entrada Solidária (1kg de donativo) está BLOQUEADA na data informada:
+ * - Até 31/12/2026: bloqueada em domingos e feriados.
+ * - A partir de 01/01/2027: aceita SOMENTE às sextas-feiras que NÃO sejam feriado.
+ */
+export function isSolidariaBlockedForDate(date: Date | string | null | undefined): boolean {
+  if (!date) return false;
+  return !isSolidariaAllowedOnDate(date);
 }
 
 export function isOperatingDay(date: Date | string): boolean {
@@ -874,42 +890,48 @@ export function isOperatingDay(date: Date | string): boolean {
   const isNormalDay = day === 0 || day === 5 || day === 6;
   if (isNormalDay) return true;
 
-  // Feriados 2026
+  // Feriados 2026 / 2027
   return isHolidayDate(d);
 }
 
 export function getPersonPrice(
   person: AdultInfo | ChildInfo, 
   defaultGratuity: boolean, 
-  isSunday: boolean,
-  getPrice: (type: string, fallback: number) => number
+  isSolidariaBlocked: boolean,
+  getPrice: (type: string, fallback: number) => number,
+  visitDate?: Date | string | null
 ): number {
   // Gratuidades: PCD/TEA, Aniversariante, Idoso (60+), Criança (0 a 11), Assinante Lessa Club, Pagamento no Balcão
   if (defaultGratuity || person.isPCD || person.isTEA || person.isBirthday || person.isMember || person.isCounterPayment) {
     return 0;
   }
+
+  const scheduled = getEntryPricesForDate(visitDate);
+  const is2027 = isDateIn2027OrLater(visitDate);
   
-  // Meia-entrada (R$ 25): Professor, Servidor, Estudante, Doador de Sangue, Adulto Solidário (traz doação se NÃO for domingo/feriado)
-  const isSolidarioValid = !isSunday && (person as any).takeDonation;
+  // Meia-entrada (R$ 25 em 2026 | R$ 30 a partir de 01/01/2027): Professor, Servidor, Estudante, Doador de Sangue, Adulto Solidário
+  const isSolidarioValid = !isSolidariaBlocked && (person as any).takeDonation;
   const hasProfessionalDiscount = person.isTeacher || person.isServer || person.isStudent || (person as any).isBloodDonor || isSolidarioValid;
   if (hasProfessionalDiscount) {
-    return getPrice('entry_half', 25);
+    return is2027 ? scheduled.half : getPrice('entry_half', scheduled.half);
   }
 
-  // Adulto Normal: R$ 50,00 ou R$ 35,00 (ajustável via Admin)
-  return getPrice('entry_full', 50);
+  // Adulto Normal: R$ 50,00 em 2026 | R$ 60,00 a partir de 01/01/2027
+  return is2027 ? scheduled.full : getPrice('entry_full', scheduled.full);
 }
 
 export function calculateEntryTotal(entry: EntryBooking, getPrice: (type: string, fb: number) => number): number {
   let total = 0;
-  const isSunday = entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate);
+  const solidariaBlocked = isDateIn2027OrLater(entry.visitDate)
+    ? isSolidariaBlockedForDate(entry.visitDate)
+    : (entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate));
 
   for (const adult of entry.adults) {
-    total += getPersonPrice(adult, adult.age >= 60, isSunday, getPrice) * (adult.quantity || 1);
+    total += getPersonPrice(adult, adult.age >= 60, solidariaBlocked, getPrice, entry.visitDate) * (adult.quantity || 1);
   }
 
   for (const child of entry.children) {
-    total += getPersonPrice(child, child.age <= 11, isSunday, getPrice) * (child.quantity || 1);
+    total += getPersonPrice(child, child.age <= 11, solidariaBlocked, getPrice, entry.visitDate) * (child.quantity || 1);
   }
 
   return total;

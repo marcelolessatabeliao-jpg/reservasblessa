@@ -42,6 +42,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { is2027PricingActiveNow } from '@/lib/pricing-schedule';
 import {
   Dialog,
   DialogContent,
@@ -1927,7 +1928,8 @@ const SocioPortal: React.FC = () => {
               </div>
             </div>
 
-            {/* BANNER OFICIAL: AVISO DE VIGÊNCIA 2027 & OPORTUNIDADE DO PLANO ANUAL */}
+            {/* BANNER OFICIAL: AVISO DE VIGÊNCIA 2027 & OPORTUNIDADE DO PLANO ANUAL (oculto automaticamente em 2027) */}
+            {!is2027PricingActiveNow() && (
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950 via-emerald-900 to-amber-950 text-white p-5 sm:p-6 border-2 border-amber-400/50 shadow-lg">
               <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
               <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -1983,6 +1985,7 @@ const SocioPortal: React.FC = () => {
                 </div>
               </div>
             </div>
+            )}
 
               {/* Main Tabs */}
               <Tabs

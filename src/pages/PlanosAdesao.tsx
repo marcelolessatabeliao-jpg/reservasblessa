@@ -32,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/logo.png';
+import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
 import {
   BillingCycle,
   ClubConsultant,
@@ -91,6 +92,8 @@ interface CatalogPlanCard {
   benefits: string[];
 }
 
+const CLUB_PRICES = getClubPlanPrices();
+
 const CATALOG_PLANS: CatalogPlanCard[] = [
   {
     id: 'lessa-club',
@@ -99,9 +102,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     modalityCode: 'ADULTO',
     cardImage: '/cards/17.png',
     backCardUrl: '/cards/24.png',
-    monthlyPrice: 49.9,
-    annualPrice: 538.92,
-    annualInstallment: 44.91,
+    monthlyPrice: CLUB_PRICES.adultMonthly,
+    annualPrice: CLUB_PRICES.adultAnnualTotal,
+    annualInstallment: CLUB_PRICES.adultAnnualInstallment,
     badge: 'TRADICIONAL • 1 A 15 PESSOAS',
     hasPeopleCounter: true,
     benefits: [
@@ -123,9 +126,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     modalityCode: 'ESTUDANTE',
     cardImage: '/cards/7.png',
     backCardUrl: '/cards/24.png',
-    monthlyPrice: 25.0,
-    annualPrice: 270.0,
-    annualInstallment: 22.5,
+    monthlyPrice: CLUB_PRICES.halfMonthly,
+    annualPrice: CLUB_PRICES.halfAnnualTotal,
+    annualInstallment: CLUB_PRICES.halfAnnualInstallment,
     badge: 'MEIA-ASSINATURA',
     benefits: [
       'Sem taxa de adesão',
@@ -146,9 +149,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     modalityCode: 'PROFESSOR',
     cardImage: '/cards/2.png',
     backCardUrl: '/cards/24.png',
-    monthlyPrice: 25.0,
-    annualPrice: 270.0,
-    annualInstallment: 22.5,
+    monthlyPrice: CLUB_PRICES.halfMonthly,
+    annualPrice: CLUB_PRICES.halfAnnualTotal,
+    annualInstallment: CLUB_PRICES.halfAnnualInstallment,
     badge: 'MEIA-ASSINATURA',
     benefits: [
       'Sem taxa de adesão',
@@ -169,9 +172,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     modalityCode: 'SERVIDOR',
     cardImage: '/cards/9.png',
     backCardUrl: '/cards/24.png',
-    monthlyPrice: 25.0,
-    annualPrice: 270.0,
-    annualInstallment: 22.5,
+    monthlyPrice: CLUB_PRICES.halfMonthly,
+    annualPrice: CLUB_PRICES.halfAnnualTotal,
+    annualInstallment: CLUB_PRICES.halfAnnualInstallment,
     badge: 'MEIA-ASSINATURA',
     benefits: [
       'Sem taxa de adesão',
@@ -1595,15 +1598,17 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
         ===================================================================== */}
         {step === 1 && (
           <div className="space-y-8 sm:space-y-10">
-            {/* AVISO OFICIAL DE REAJUSTE E OFERTA PLANO ANUAL (COMPACTO E ELEGANTE) */}
-            <div className="bg-gradient-to-r from-emerald-950 via-[#072e1d] to-emerald-950 text-white rounded-2xl py-3 px-4 sm:px-6 shadow-md border border-amber-400/60 text-center space-y-1 max-w-2xl sm:max-w-3xl mx-auto">
-              <h2 className="text-xs sm:text-sm md:text-base font-bold text-amber-300 tracking-normal leading-snug">
-                Garanta agora o PLANO ANUAL com preço de 2026 por mais 1 ano em até 12x sem juros no Cartão com 10% de desconto
-              </h2>
-              <p className="text-[11px] sm:text-xs text-emerald-100/85 font-normal max-w-xl mx-auto">
-                Novos valores entrarão em vigência a partir de 2027 para os planos mensais
-              </p>
-            </div>
+            {/* AVISO OFICIAL DE REAJUSTE E OFERTA PLANO ANUAL (oculto automaticamente em 2027) */}
+            {!is2027PricingActiveNow() && (
+              <div className="bg-gradient-to-r from-emerald-950 via-[#072e1d] to-emerald-950 text-white rounded-2xl py-3 px-4 sm:px-6 shadow-md border border-amber-400/60 text-center space-y-1 max-w-2xl sm:max-w-3xl mx-auto">
+                <h2 className="text-xs sm:text-sm md:text-base font-bold text-amber-300 tracking-normal leading-snug">
+                  Garanta agora o PLANO ANUAL com preço de 2026 por mais 1 ano em até 12x sem juros no Cartão com 10% de desconto
+                </h2>
+                <p className="text-[11px] sm:text-xs text-emerald-100/85 font-normal max-w-xl mx-auto">
+                  Novos valores entrarão em vigência a partir de 2027 para os planos mensais
+                </p>
+              </div>
+            )}
 
             <div className="text-center space-y-3 max-w-2xl mx-auto">
               <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
@@ -2282,8 +2287,8 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                                   ))}
                               </ul>
 
-                              {/* AVISO DE REAJUSTE 2027 EM VERMELHO (MENSAL E ANUAL PARA PLANOS PAGOS) */}
-                              {!isFree && (
+                              {/* AVISO DE REAJUSTE 2027 EM VERMELHO (oculto automaticamente em 2027) */}
+                              {!isFree && !is2027PricingActiveNow() && (
                                 <div className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-800 shadow-xs text-left">
                                   <div className="flex items-start gap-2 font-black text-xs leading-snug">
                                     <span className="text-sm shrink-0">⚠️</span>

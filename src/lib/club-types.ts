@@ -1,3 +1,5 @@
+import { getClubPlanPrices } from '@/lib/pricing-schedule';
+
 export type BillingCycle = 'MONTHLY' | 'ANNUAL';
 export type SubscriptionStatus =
   | 'ACTIVE'
@@ -359,6 +361,8 @@ export interface ClubCashEntry {
 // ============================================================================
 // CATÁLOGO OFICIAL DE MODALIDADES (UNIFICADO MENSAL + ANUAL + ARTES OFICIAIS)
 // ============================================================================
+const SCHEDULED_CLUB_PRICES = getClubPlanPrices();
+
 export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
   {
     id: 'mod-lessa-club',
@@ -366,9 +370,9 @@ export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
     name: 'Lessa Club',
     subtitle: 'ASSOCIADO',
     verse: '“O Senhor prosperará o trabalho das tuas mãos.” – Deuteronômio 28:12',
-    monthlyPrice: 49.90,
-    annualInstallment: 44.91,
-    annualPrice: 538.91,
+    monthlyPrice: SCHEDULED_CLUB_PRICES.adultMonthly,
+    annualInstallment: SCHEDULED_CLUB_PRICES.adultAnnualInstallment,
+    annualPrice: SCHEDULED_CLUB_PRICES.adultAnnualTotal,
     maxInstallments: 12,
     adhesionFee: 0,
     maxDependents: 99,
@@ -395,9 +399,9 @@ export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
     name: 'Lessa Student Pass',
     subtitle: 'MEIA-ENTRADA',
     verse: '“Ensina-me o caminho que devo seguir.” – Salmos 32:8',
-    monthlyPrice: 25.00,
-    annualInstallment: 22.50,
-    annualPrice: 270.00,
+    monthlyPrice: SCHEDULED_CLUB_PRICES.halfMonthly,
+    annualInstallment: SCHEDULED_CLUB_PRICES.halfAnnualInstallment,
+    annualPrice: SCHEDULED_CLUB_PRICES.halfAnnualTotal,
     maxInstallments: 12,
     adhesionFee: 0,
     maxDependents: 99,
@@ -424,9 +428,9 @@ export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
     name: 'Lessa Professor Pass',
     subtitle: 'MEIA-ENTRADA',
     verse: '“Os que ensinam a muitos brilharão como estrelas.” – Daniel 12:3',
-    monthlyPrice: 25.00,
-    annualInstallment: 22.50,
-    annualPrice: 270.00,
+    monthlyPrice: SCHEDULED_CLUB_PRICES.halfMonthly,
+    annualInstallment: SCHEDULED_CLUB_PRICES.halfAnnualInstallment,
+    annualPrice: SCHEDULED_CLUB_PRICES.halfAnnualTotal,
     maxInstallments: 12,
     adhesionFee: 0,
     maxDependents: 99,
@@ -453,9 +457,9 @@ export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
     name: 'Lessa Servidor Pass',
     subtitle: 'MEIA-ENTRADA',
     verse: '“Bem-aventurado o servo que se mantém fiel.” – Lucas 12:43',
-    monthlyPrice: 25.00,
-    annualInstallment: 22.50,
-    annualPrice: 270.00,
+    monthlyPrice: SCHEDULED_CLUB_PRICES.halfMonthly,
+    annualInstallment: SCHEDULED_CLUB_PRICES.halfAnnualInstallment,
+    annualPrice: SCHEDULED_CLUB_PRICES.halfAnnualTotal,
     maxInstallments: 12,
     adhesionFee: 0,
     maxDependents: 99,
