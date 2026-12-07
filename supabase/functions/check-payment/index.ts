@@ -392,11 +392,30 @@ Deno.serve(async (req) => {
         const multiCarne = carneKeys.size >= 2;
         for (const [ym, monthList] of byMonth.entries()) {
           if (monthList.length >= 2) {
-            for (const p of monthList) {
-              duplicatePaymentIds.set(
-                p.id,
-                `${monthList.length} cobranças em aberto no mês ${ym}${multiCarne ? ` (${carneKeys.size} carnês/assinaturas no Asaas)` : ''}`
-              );
+            // Ordena por dueDate e só considera duplicidade real no mesmo mês se houver cobranças com < 25 dias de diferença
+            // (evita falso positivo quando a parcela do dia 29 de fevereiro cai em 01/03 e a de março em 29/03)
+            const sortedMonth = [...monthList].sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+            const realDuplicates = new Set<string>();
+            for (let i = 0; i < sortedMonth.length; i++) {
+              for (let j = i + 1; j < sortedMonth.length; j++) {
+                const d1 = new Date(`${String(sortedMonth[i].dueDate).slice(0, 10)}T12:00:00Z`).getTime();
+                const d2 = new Date(`${String(sortedMonth[j].dueDate).slice(0, 10)}T12:00:00Z`).getTime();
+                const diffDays = isNaN(d1) || isNaN(d2) ? 0 : Math.abs(d2 - d1) / (1000 * 60 * 60 * 24);
+                if (diffDays < 25) {
+                  realDuplicates.add(sortedMonth[i].id);
+                  realDuplicates.add(sortedMonth[j].id);
+                }
+              }
+            }
+            if (realDuplicates.size >= 2) {
+              for (const p of sortedMonth) {
+                if (realDuplicates.has(p.id)) {
+                  duplicatePaymentIds.set(
+                    p.id,
+                    `${realDuplicates.size} cobranças em aberto no mês ${ym}${multiCarne ? ` (${carneKeys.size} carnês/assinaturas no Asaas)` : ''}`
+                  );
+                }
+              }
             }
           }
         }
