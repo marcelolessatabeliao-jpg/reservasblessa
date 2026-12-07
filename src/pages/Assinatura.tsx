@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
+  ArrowLeft,
   Sparkles, 
   Phone, 
   HelpCircle,
@@ -97,6 +98,16 @@ export default function Assinatura() {
             </a>
 
             <div className="flex items-center gap-2">
+              <Link to="/">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="bg-white/15 hover:bg-white/25 text-white hover:text-white border border-white/25 font-bold text-xs sm:text-sm rounded-xl h-9 px-2.5 sm:px-3.5"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-1.5 shrink-0" />
+                  <span>Voltar</span>
+                </Button>
+              </Link>
               <Link to="/socio">
                 <Button
                   size="sm"
