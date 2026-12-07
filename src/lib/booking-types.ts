@@ -882,7 +882,25 @@ export function isSolidariaBlockedForDate(date: Date | string | null | undefined
   return !isSolidariaAllowedOnDate(date);
 }
 
+// Datas em que o Balneário Lessa estará oficialmente fechado (sem Day Use e sem Chalés)
+export const PARK_CLOSED_DATES = ['2026-12-31', '2027-01-01'];
+
+export function isParkClosedDate(date: Date | string | null | undefined): boolean {
+  if (!date) return false;
+  if (typeof date === 'string') {
+    const clean = date.split('T')[0];
+    if (PARK_CLOSED_DATES.includes(clean)) return true;
+  }
+  const d = parseToRODate(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return PARK_CLOSED_DATES.includes(`${year}-${month}-${day}`);
+}
+
 export function isOperatingDay(date: Date | string): boolean {
+  if (isParkClosedDate(date)) return false;
+
   const d = parseToRODate(date);
   const day = d.getDay();
 
@@ -955,6 +973,7 @@ export const MIN_CHALE_DATE = '2026-11-19';
 
 export function isDateAvailableForHospedagem(date: Date | string | null | undefined): boolean {
   if (!date) return false;
+  if (isParkClosedDate(date)) return false;
   const d = parseToRODate(date);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -975,7 +994,7 @@ export function isChaleChristmasBlockedDate(date: Date | string | null | undefin
 
 export function isDateAvailableForChale(date: Date | string | null | undefined): boolean {
   if (!date) return false;
-  if (isChaleChristmasBlockedDate(date)) return false;
+  if (isChaleChristmasBlockedDate(date) || isParkClosedDate(date)) return false;
   const d = parseToRODate(date);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');

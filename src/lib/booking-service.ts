@@ -468,8 +468,8 @@ export function isChaleBlockedForRange(
   return blockedDates.some((d) => d >= checkIn && d < checkOut);
 }
 
-// Datas oficialmente bloqueadas para hospedagem em chalés (ex.: Natal 24 e 25/12)
-export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25'];
+// Datas oficialmente bloqueadas para hospedagem em chalés (Natal 24-25/12 e Recesso Ano Novo 31/12-01/01)
+export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'];
 
 export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]>> {
   const normalized: Record<number, string[]> = {};
