@@ -107,7 +107,7 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     benefits: [
       'Sem taxa de adesão',
       'Plano Anual - 10% OFF s/ juros em até 12x',
-      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      '5% de Cashback em mensalidades e reservas',
       'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
@@ -130,7 +130,7 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     benefits: [
       'Sem taxa de adesão',
       'Plano Anual - 10% de desconto para Estudantes',
-      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      '5% de Cashback em mensalidades e reservas',
       'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
@@ -153,7 +153,7 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     benefits: [
       'Sem taxa de adesão',
       'Plano Anual - 10% de desconto para Professores',
-      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      '5% de Cashback em mensalidades e reservas',
       'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
@@ -176,7 +176,7 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     benefits: [
       'Sem taxa de adesão',
       'Plano Anual - 10% de desconto para Servidores Públicos',
-      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      '5% de Cashback em mensalidades e reservas',
       'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
