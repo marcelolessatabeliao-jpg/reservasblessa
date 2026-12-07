@@ -6370,19 +6370,6 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                       <RefreshCw className="w-4 h-4 shrink-0" />
                       <span>Importar Carnês Asaas</span>
                     </button>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setOpenSubMenu(null)}
-                      onClick={() => {
-                        setOpenMenu(null);
-                        setOpenSubMenu(null);
-                        handleOpenLabcardSyncModal();
-                      }}
-                      className="w-full px-4 py-2 mt-1 text-left bg-sky-100 hover:bg-sky-200 flex items-center gap-2 text-sky-950 font-black"
-                    >
-                      <Download className="w-4 h-4 shrink-0" />
-                      <span>Sincronizar Labcard (API)</span>
-                    </button>
                   </div>
                 </div>
               )}
@@ -7212,18 +7199,6 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           <span>•</span>
                           <span>Excluir Clientes</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('importar');
-                            setOpenMenu(null);
-                            setOpenSubMenu(null);
-                          }}
-                          className="w-full px-4 py-2.5 text-left hover:bg-white/15 flex items-center gap-2"
-                        >
-                          <span>•</span>
-                          <span>Importar Planilha Labcard</span>
-                        </button>
                       </div>
                     )}
                   </div>
@@ -7664,19 +7639,6 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 </div>
               </Button>
               <Button
-                type="button"
-                onClick={handleOpenLabcardSyncModal}
-                className="h-auto min-h-[68px] py-3 px-4 justify-start bg-sky-700 hover:bg-sky-800 text-white font-black rounded-2xl shadow-sm cursor-pointer whitespace-normal text-left"
-              >
-                <Download className="w-5 h-5 mr-3 shrink-0" />
-                <div className="text-left min-w-0">
-                  <div className="text-sm font-black leading-tight">API Labcard</div>
-                  <div className="text-[11px] text-sky-100 font-bold leading-snug mt-0.5">
-                    Enriquecer cadastros existentes
-                  </div>
-                </div>
-              </Button>
-              <Button
                 onClick={() => {
                   setPersonType('PF');
                   setNewSubModalOpen(true);
@@ -7768,15 +7730,6 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                  onClick={handleOpenLabcardSyncModal}
-                  className="border-sky-700 text-sky-900 bg-sky-50 hover:bg-sky-100 hover:text-sky-950 font-bold w-full sm:w-auto cursor-pointer"
-                >
-                  <Download className="w-4 h-4 mr-1.5" /> API Labcard (Completar Dados)
-                </Button>
                 <Button
                   size="sm"
                   type="button"
@@ -17689,23 +17642,6 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                       ) : (
                         <>
                           <RefreshCw className="w-3.5 h-3.5" /> Sincronizar Carnês com Asaas
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isSyncingCustomerLabcard}
-                      onClick={handleSyncCustomerLabcardCharges}
-                      className="bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 disabled:opacity-60"
-                      title="Sincronizar e carregar todos os carnês e parcelas oficiais da base do Labcard"
-                    >
-                      {isSyncingCustomerLabcard ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Buscando no Labcard...
-                        </>
-                      ) : (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5" /> Sincronizar Carnês com Labcard
                         </>
                       )}
                     </button>
