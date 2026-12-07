@@ -24,9 +24,9 @@ export const DEFAULT_CASHBACK_CONFIG: CashbackConfig = {
   percent: 5,
   earnOnSubscriptions: true,
   earnOnBookings: true,
-  expirationDays: 180,
+  expirationDays: 90,
   maxRedeemPercent: 100,
-  requireUpToDateClub: false,
+  requireUpToDateClub: true,
   onlyClubMembers: true,
 };
 
@@ -314,8 +314,15 @@ export const findClubMemberByCpf = async (rawCpf?: string | null): Promise<ClubM
         holderRows.find((r: any) => String(r.status || '').toUpperCase() === 'ACTIVE') ||
         holderRows.find((r: any) => !blockedStatuses.has(String(r.status || '').toUpperCase()));
       if (validRow) {
+        const todayStr = new Date().toISOString().slice(0, 10);
         const invoices = Array.isArray(validRow.payload?.invoices) ? validRow.payload.invoices : [];
-        const hasOverdue = invoices.some((inv: any) => String(inv?.status || '').toUpperCase() === 'OVERDUE');
+        const hasOverdue = invoices.some(
+          (inv: any) =>
+            String(inv?.status || '').toUpperCase() === 'OVERDUE' ||
+            (String(inv?.status || '').toUpperCase() !== 'PAID' &&
+              Boolean(inv?.dueDate) &&
+              String(inv.dueDate).slice(0, 10) < todayStr)
+        );
         return {
           isMember: true,
           subscriptionCode: validRow.subscription_code || null,
@@ -327,6 +334,7 @@ export const findClubMemberByCpf = async (rawCpf?: string | null): Promise<ClubM
     }
 
     // 2. Caso não seja titular, verifica dependentes em cadastros ativos (paginado em lotes de 1.000)
+    const todayStr = new Date().toISOString().slice(0, 10);
     let offset = 0;
     while (true) {
       const { data: batch, error: batchErr } = await (supabase as any)
@@ -342,7 +350,13 @@ export const findClubMemberByCpf = async (rawCpf?: string | null): Promise<ClubM
         const foundDep = members.some((m: any) => cleanCashbackCpf(m?.cpf) === cpf);
         if (foundDep) {
           const invoices = Array.isArray(row.payload?.invoices) ? row.payload.invoices : [];
-          const hasOverdue = invoices.some((inv: any) => String(inv?.status || '').toUpperCase() === 'OVERDUE');
+          const hasOverdue = invoices.some(
+            (inv: any) =>
+              String(inv?.status || '').toUpperCase() === 'OVERDUE' ||
+              (String(inv?.status || '').toUpperCase() !== 'PAID' &&
+                Boolean(inv?.dueDate) &&
+                String(inv.dueDate).slice(0, 10) < todayStr)
+          );
           return {
             isMember: true,
             subscriptionCode: row.subscription_code || null,

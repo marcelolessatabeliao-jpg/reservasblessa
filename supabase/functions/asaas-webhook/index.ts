@@ -231,6 +231,49 @@ Deno.serve(async (req) => {
                   },
                   { onConflict: 'subscription_code' }
                 );
+
+                // Creditar cashback automático de mensalidade (idempotente por reference_id)
+                if (res.paidAny) {
+                  try {
+                    const cpfDigits = String(sub.holderCpf || '').replace(/\D/g, '');
+                    const paidVal = Number(payment.value || 0);
+                    if (cpfDigits.length === 11 && paidVal > 0) {
+                      const { data: cbSetting } = await supabaseAdmin
+                        .from('site_settings')
+                        .select('value')
+                        .eq('key', 'lessa_cashback_config_v1')
+                        .maybeSingle();
+                      const cbCfg = (cbSetting?.value && typeof cbSetting.value === 'object') ? cbSetting.value : {};
+                      const cbEnabled = cbCfg.enabled !== false;
+                      const cbEarnSub = cbCfg.earnOnSubscriptions !== false;
+                      const cbPct = Math.max(0, Math.min(100, Number(cbCfg.percent ?? 5)));
+                      const cbExpDays = Math.max(0, Math.round(Number(cbCfg.expirationDays ?? 90)));
+                      if (cbEnabled && cbEarnSub && cbPct > 0) {
+                        const creditAmt = Math.round(((paidVal * cbPct) / 100) * 100) / 100;
+                        if (creditAmt > 0) {
+                          const expiresAt = cbExpDays > 0
+                            ? new Date(Date.now() + cbExpDays * 86_400_000).toISOString()
+                            : null;
+                          await supabaseAdmin.from('club_cashback_ledger').insert({
+                            cpf: cpfDigits,
+                            subscription_code: code,
+                            customer_name: String(sub.holderName || 'Associado').trim(),
+                            customer_phone: sub.holderPhone || null,
+                            tx_type: 'EARN',
+                            source: 'MENSALIDADE',
+                            amount: creditAmt,
+                            reference_id: `earn_inv_${externalId}`,
+                            description: `Mensalidade Lessa Club (${cbPct}% de R$ ${paidVal.toFixed(2).replace('.', ',')})`,
+                            expires_at: expiresAt,
+                            created_by: 'ASAAS_WEBHOOK_AUTO',
+                          });
+                        }
+                      }
+                    }
+                  } catch (cbErr) {
+                    console.warn('[asaas-webhook] Aviso ao creditar cashback:', cbErr);
+                  }
+                }
               }
             }
           }

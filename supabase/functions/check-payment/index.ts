@@ -58,6 +58,14 @@ Deno.serve(async (req) => {
       let activatedCount = 0;
       const nowIso = new Date().toISOString();
       const updatedByCode = new Map<string, any>();
+      const newlyPaidCashbackTargets: Array<{
+        cpf: string;
+        code: string;
+        name: string;
+        phone?: string | null;
+        amount: number;
+        asaasPaymentId: string;
+      }> = [];
 
       const processSubRecentPayments = (sub: any): boolean => {
         let subHasNewlyPaidInvoice = false;
@@ -85,6 +93,18 @@ Deno.serve(async (req) => {
             }
             subHasNewlyPaidInvoice = true;
             updatedCount++;
+            const cpfDigits = String(sub.holderCpf || '').replace(/\D/g, '');
+            const paidVal = Number(paidMatch.value || inv.amount || 0);
+            if (cpfDigits.length === 11 && paidVal > 0 && paidMatch.id) {
+              newlyPaidCashbackTargets.push({
+                cpf: cpfDigits,
+                code: String(sub.subscriptionCode || sub.id || ''),
+                name: String(sub.holderName || 'Associado').trim(),
+                phone: sub.holderPhone || null,
+                amount: paidVal,
+                asaasPaymentId: paidMatch.id,
+              });
+            }
           }
         }
 
@@ -210,6 +230,46 @@ Deno.serve(async (req) => {
             .from('site_settings')
             .update({ value: clubState, updated_at: nowIso })
             .eq('key', 'lessa_club_ecosystem_v1');
+        }
+      }
+
+      // Credita cashback automático para mensalidades recém-confirmadas (idempotente por reference_id)
+      if (newlyPaidCashbackTargets.length > 0) {
+        try {
+          const { data: cbSetting } = await supabaseAdmin
+            .from('site_settings')
+            .select('value')
+            .eq('key', 'lessa_cashback_config_v1')
+            .maybeSingle();
+          const cbCfg = (cbSetting?.value && typeof cbSetting.value === 'object') ? cbSetting.value : {};
+          const cbEnabled = cbCfg.enabled !== false;
+          const cbEarnSub = cbCfg.earnOnSubscriptions !== false;
+          const cbPct = Math.max(0, Math.min(100, Number(cbCfg.percent ?? 5)));
+          const cbExpDays = Math.max(0, Math.round(Number(cbCfg.expirationDays ?? 90)));
+          if (cbEnabled && cbEarnSub && cbPct > 0) {
+            const expiresAt = cbExpDays > 0
+              ? new Date(Date.now() + cbExpDays * 86_400_000).toISOString()
+              : null;
+            for (const target of newlyPaidCashbackTargets) {
+              const creditAmt = Math.round(((target.amount * cbPct) / 100) * 100) / 100;
+              if (creditAmt <= 0) continue;
+              await supabaseAdmin.from('club_cashback_ledger').insert({
+                cpf: target.cpf,
+                subscription_code: target.code || null,
+                customer_name: target.name,
+                customer_phone: target.phone || null,
+                tx_type: 'EARN',
+                source: 'MENSALIDADE',
+                amount: creditAmt,
+                reference_id: `earn_inv_${target.asaasPaymentId}`,
+                description: `Mensalidade Lessa Club (${cbPct}% de R$ ${target.amount.toFixed(2).replace('.', ',')})`,
+                expires_at: expiresAt,
+                created_by: 'ASAAS_SYNC_AUTO',
+              });
+            }
+          }
+        } catch (cbErr) {
+          console.warn('[check-payment] Aviso ao creditar cashback:', cbErr);
         }
       }
 

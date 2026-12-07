@@ -976,10 +976,10 @@ const SocioPortal: React.FC = () => {
     if (!subscription || !state || !cashbackSummary) return;
     if (invoice.status === 'PAID') return;
 
-    if (cashbackConfig.requireUpToDateClub && overdueInvoices.length > 0 && invoice.status !== 'OVERDUE') {
+    if (cashbackConfig.requireUpToDateClub && overdueInvoices.length > 0) {
       toast({
-        title: 'Regularize mensalidades vencidas',
-        description: 'As regras do programa exigem mensalidades em dia para resgatar cashback.',
+        title: 'Cashback bloqueado — mensalidade em atraso',
+        description: 'Para usufruir e liberar o seu saldo de Cashback, é necessário estar com as mensalidades em dia.',
         variant: 'destructive',
       });
       return;
@@ -4137,7 +4137,14 @@ const SocioPortal: React.FC = () => {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           {(() => {
-                            const targetInv = overdueInvoices[0] || nextPayableInvoice;
+                            if (cashbackConfig.requireUpToDateClub && overdueInvoices.length > 0 && (cashbackSummary?.availableBalance || 0) > 0) {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-800">
+                                  🔒 Regularize a mensalidade em atraso para liberar o resgate
+                                </span>
+                              );
+                            }
+                            const targetInv = nextPayableInvoice;
                             const canApply =
                               Boolean(targetInv) &&
                               targetInv!.status !== 'PAID' &&

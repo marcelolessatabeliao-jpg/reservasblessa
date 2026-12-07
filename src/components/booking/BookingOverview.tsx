@@ -1608,6 +1608,18 @@ export function BookingOverview({
           </div>
         )}
 
+        {cashbackConfig.enabled &&
+          cashbackSummary &&
+          cashbackSummary.availableBalance > 0 &&
+          clubMemberCheck?.isMember &&
+          cashbackConfig.requireUpToDateClub &&
+          clubMemberCheck?.hasOverdue &&
+          !paymentConfirmed && (
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-2.5 text-xs text-rose-900">
+              🔒 Você possui <strong>{formatCurrency(cashbackSummary.availableBalance)}</strong> de Cashback, mas é necessário estar com as <strong>mensalidades do Lessa Club em dia</strong> para liberar o resgate.
+            </div>
+          )}
+
         {cashbackConfig.enabled && cashbackConfig.earnOnBookings && cashbackConfig.percent > 0 && totals.total > 0 && !paymentConfirmed && (
           isEligibleForCashback && clubMemberCheck?.isMember ? (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-emerald-900">
