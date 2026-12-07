@@ -772,12 +772,19 @@ export function BookingTable({
                                 }
                                 initialFocus
                                 className="p-3"
-                                disabled={(date) =>
-                                  isAllowedDay
+                                disabled={(date) => {
+                                  const isChaleBooking = Array.isArray(booking.order_items) && booking.order_items.some((it: any) => {
+                                    const p = String(it?.product_id || it?.product_name || '').toLowerCase();
+                                    return p.includes('chalé') || p.includes('chale') || p.includes('hospedagem');
+                                  });
+                                  if (isChaleBooking) {
+                                    return isBefore(date, startOfDay(new Date()));
+                                  }
+                                  return isAllowedDay
                                     ? !isAllowedDay(date) ||
                                       isBefore(date, startOfDay(new Date()))
-                                    : isBefore(date, startOfDay(new Date()))
-                                }
+                                    : isBefore(date, startOfDay(new Date()));
+                                }}
                                 components={{
                                   DayContent: ({ date }) => {
                                     const dateStr = format(date, "yyyy-MM-dd");
@@ -1449,7 +1456,16 @@ export function BookingTable({
                                             }
                                             initialFocus
                                             className="p-3"
-                                            disabled={(date) => isAllowedDay ? (!isAllowedDay(date) || isBefore(date, startOfDay(new Date()))) : isBefore(date, startOfDay(new Date()))}
+                                            disabled={(date) => {
+                                              const isChaleBooking = Array.isArray(booking.order_items) && booking.order_items.some((it: any) => {
+                                                const p = String(it?.product_id || it?.product_name || '').toLowerCase();
+                                                return p.includes('chalé') || p.includes('chale') || p.includes('hospedagem');
+                                              });
+                                              if (isChaleBooking) {
+                                                return isBefore(date, startOfDay(new Date()));
+                                              }
+                                              return isAllowedDay ? (!isAllowedDay(date) || isBefore(date, startOfDay(new Date()))) : isBefore(date, startOfDay(new Date()));
+                                            }}
                                             components={{
                                               DayContent: ({ date }) => {
                                                 const dateStr = format(date, 'yyyy-MM-dd');

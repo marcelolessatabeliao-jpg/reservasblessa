@@ -80,13 +80,13 @@ import {
 import { AddItemsToBookingDialog } from './AddItemsToBookingDialog';
 import { PaymentModal } from '@/components/booking/PaymentModal';
 import { cn } from '@/lib/utils';
-import { format, parseISO, addDays } from 'date-fns';
+import { format, parseISO, addDays, differenceInCalendarDays } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { ptBR } from 'date-fns/locale';
 import { TIMEZONE, getROTodayStr } from '@/utils/date-utils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap } from '@/lib/booking-service';
+import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap, rescheduleReservation } from '@/lib/booking-service';
 import type { DateRange } from 'react-day-picker';
 import html2canvas from 'html2canvas';
 
@@ -410,9 +410,11 @@ export function AdminChaleTab({
 
   // Modal: Reagendar Rápido
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
+  const [rescheduleRes, setRescheduleRes] = useState<ChaleReservation | null>(null);
   const [rescheduleChaleId, setRescheduleChaleId] = useState<number | null>(null);
   const [rescheduleInDate, setRescheduleInDate] = useState('');
   const [rescheduleOutDate, setRescheduleOutDate] = useState('');
+  const [isSavingReschedule, setIsSavingReschedule] = useState(false);
 
   // Modal: Gerador de Imagem do Voucher
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
@@ -1653,6 +1655,28 @@ export function AdminChaleTab({
       const isMultiUnitEdit = (selectedOriginalReservation?.chaletsCount || 1) > 1;
 
       if (uuidRegex.test(String(targetOrderId || ''))) {
+        const datesChanged =
+          built.checkInDate !== selectedOriginalReservation?.checkInDate ||
+          built.checkOutDate !== selectedOriginalReservation?.checkOutDate;
+
+        // Se as datas mudaram, aplica a mesma regra unificada de reagendamento (com validação de conflito e atualização de order_items/kiosks/quads)
+        if (datesChanged) {
+          const resch = await rescheduleReservation({
+            id: targetOrderId,
+            isOrder: true,
+            newDate: built.checkInDate,
+            newCheckOutDate: built.checkOutDate,
+          });
+          if (!resch.success) {
+            toast({
+              title: 'Não foi possível reagendar',
+              description: resch.error || 'Verifique a disponibilidade das datas selecionadas.',
+              variant: 'destructive',
+            });
+            return;
+          }
+        }
+
         setLocalReservations(prev => prev.map(r => (r.id === editingResId ? { ...r, ...built } : r)));
         try {
           await supabase.from('orders').update({
@@ -1664,6 +1688,60 @@ export function AdminChaleTab({
             status: built.status,
             notes: built.notes
           }).eq('id', targetOrderId);
+
+          // Atualizar metadados do item de chalé em order_items (datas, horários, pacote e hóspedes)
+          const { data: orderItems } = await (supabase as any)
+            .from('order_items')
+            .select('id, product_id, metadata')
+            .eq('order_id', targetOrderId);
+
+          if (Array.isArray(orderItems)) {
+            const targetItem = selectedOriginalReservation?.chaleItemId
+              ? orderItems.find((it: any) => it.id === selectedOriginalReservation.chaleItemId)
+              : orderItems.find((it: any) => {
+                  const p = String(it.product_id || '').toLowerCase();
+                  return p.includes('chalé') || p.includes('chale') || p.includes('hospedagem');
+                });
+
+            if (targetItem) {
+              const prevMeta = parseChaleMetadata(targetItem.metadata);
+              const allGuestNames = [
+                ...(built.adultNames && built.adultNames.length > 0 ? built.adultNames : [built.guestName]),
+                ...(built.childNames || []).map(c => c.name)
+              ].filter(Boolean);
+              const childAgeGroups = (built.childNames || []).map(c => c.ageGroup || 'under11');
+
+              const nextMeta: Record<string, any> = {
+                ...prevMeta,
+                check_in_date: built.checkInDate,
+                check_in_time: built.checkInTime || prevMeta.check_in_time || '15:00',
+                check_out_date: built.checkOutDate,
+                check_out_time: built.checkOutTime || prevMeta.check_out_time || '12:00',
+                package_type: built.packageType || prevMeta.package_type,
+                package_title: built.packageTitle || prevMeta.package_title,
+              };
+
+              if (!isMultiUnitEdit) {
+                nextMeta.guest_names = allGuestNames;
+                nextMeta.adults = built.adults;
+                nextMeta.children = built.children;
+                nextMeta.children_ages = childAgeGroups;
+                nextMeta.chale_occupancies = {
+                  ...(prevMeta.chale_occupancies || {}),
+                  [built.chaleId]: built.occupancyType || 'casal'
+                };
+                nextMeta.chale_kids = {
+                  ...(prevMeta.chale_kids || {}),
+                  [built.chaleId]: childAgeGroups
+                };
+              }
+
+              await (supabase as any)
+                .from('order_items')
+                .update({ metadata: nextMeta })
+                .eq('id', targetItem.id);
+            }
+          }
         } catch (e) {
           console.error('Erro ao atualizar pedido de chalé:', e);
         }
@@ -2149,28 +2227,106 @@ export function AdminChaleTab({
     toast({ title: "✓ Comprovante removido." });
   };
 
-  // Reagendar Rápido
+  // Reagendar Rápido (usa a mesma regra unificada de reagendamento de reservas no Supabase)
   const handleOpenReschedule = (res: ChaleReservation) => {
+    setRescheduleRes(res);
     setRescheduleChaleId(res.chaleId);
-    setRescheduleInDate(res.checkInDate);
-    setRescheduleOutDate(res.checkOutDate);
+    setRescheduleInDate((res.checkInDate || '').split('T')[0]);
+    setRescheduleOutDate((res.checkOutDate || res.checkInDate || '').split('T')[0]);
     setIsRescheduleOpen(true);
   };
 
-  const handleSaveReschedule = () => {
-    if (!rescheduleChaleId || !rescheduleInDate || !rescheduleOutDate) return;
-    setLocalReservations(prev => prev.map(r => {
-      if (r.chaleId === rescheduleChaleId) {
-        return {
-          ...r,
-          checkInDate: rescheduleInDate,
-          checkOutDate: rescheduleOutDate
-        };
+  const handleRescheduleInDateChange = (newInDate: string) => {
+    setRescheduleInDate(newInDate);
+    if (newInDate && rescheduleRes) {
+      const origIn = (rescheduleRes.checkInDate || '').split('T')[0];
+      const origOut = (rescheduleRes.checkOutDate || origIn).split('T')[0];
+      let nights = 0;
+      try {
+        if (origIn && origOut) {
+          nights = Math.max(0, differenceInCalendarDays(parseISO(origOut), parseISO(origIn)));
+        }
+      } catch {
+        nights = 0;
       }
-      return r;
-    }));
-    setIsRescheduleOpen(false);
-    toast({ title: "✓ Reserva reagendada com sucesso!" });
+      if (!rescheduleOutDate || rescheduleOutDate < newInDate || nights > 0) {
+        try {
+          setRescheduleOutDate(format(addDays(parseISO(newInDate), nights), 'yyyy-MM-dd'));
+        } catch {
+          setRescheduleOutDate(newInDate);
+        }
+      }
+    }
+  };
+
+  const handleSaveReschedule = async () => {
+    if (!rescheduleRes || !rescheduleInDate || !rescheduleOutDate) return;
+    if (rescheduleOutDate < rescheduleInDate) {
+      toast({
+        title: "Datas inválidas",
+        description: "A data de saída não pode ser anterior à data de entrada.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const targetOrderId =
+      rescheduleRes.orderId ||
+      (rescheduleRes.id.includes('__ch') ? rescheduleRes.id.split('__ch')[0] : rescheduleRes.id);
+
+    setIsSavingReschedule(true);
+    try {
+      if (uuidRegex.test(String(targetOrderId || ''))) {
+        const result = await rescheduleReservation({
+          id: targetOrderId,
+          isOrder: true,
+          newDate: rescheduleInDate,
+          newCheckOutDate: rescheduleOutDate,
+        });
+
+        if (!result.success) {
+          toast({
+            title: "Não foi possível reagendar",
+            description: result.error || "Erro ao atualizar as datas da reserva.",
+            variant: "destructive"
+          });
+          return;
+        }
+      }
+
+      // Atualiza também o estado local caso exista uma cópia local correspondente a esta reserva específica
+      setLocalReservations(prev => prev.map(r => {
+        if (r.id === rescheduleRes.id || (targetOrderId && r.orderId === targetOrderId)) {
+          return {
+            ...r,
+            checkInDate: rescheduleInDate,
+            checkOutDate: rescheduleOutDate
+          };
+        }
+        return r;
+      }));
+
+      setIsRescheduleOpen(false);
+      setRescheduleRes(null);
+      if (onRefresh) onRefresh();
+
+      const formattedIn = format(parseISO(rescheduleInDate), 'dd/MM/yyyy');
+      const formattedOut = format(parseISO(rescheduleOutDate), 'dd/MM/yyyy');
+      toast({
+        title: "✓ Reserva reagendada com sucesso!",
+        description: `Chalé ${String(rescheduleRes.chaleId).padStart(2, '0')} atualizado para ${formattedIn} até ${formattedOut}.`
+      });
+    } catch (err: any) {
+      console.error('Erro ao reagendar chalé:', err);
+      toast({
+        title: "Erro ao reagendar",
+        description: err?.message || "Falha ao salvar a nova data.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingReschedule(false);
+    }
   };
 
   const selectedUnitObj = useMemo(() => {
@@ -2428,6 +2584,15 @@ export function AdminChaleTab({
                     ENVIADO
                   </span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleOpenReschedule(res)}
+                className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-300 px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-xs cursor-pointer transition-all"
+                title="Reagendar data da reserva"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-indigo-600" /> Reagendar
               </button>
 
               <button
@@ -4694,15 +4859,17 @@ export function AdminChaleTab({
       </Dialog>
 
       {/* MODAL: REAGENDAMENTO RÁPIDO */}
-      <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
+      <Dialog open={isRescheduleOpen} onOpenChange={(open) => { if (!isSavingReschedule) setIsRescheduleOpen(open); }}>
         <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-white border border-slate-200 shadow-2xl">
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-base font-black text-emerald-950 flex items-center gap-2">
               <CalendarDays className="w-5 h-5 text-indigo-600" />
-              Reagendar Chalé {rescheduleChaleId}
+              Reagendar Chalé {rescheduleChaleId ? String(rescheduleChaleId).padStart(2, '0') : ''}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-600">
-              Altere as datas de entrada e saída para atualizar o período da estadia.
+              {rescheduleRes
+                ? `Hóspede: ${rescheduleRes.guestName}. Altere as datas de entrada e saída para atualizar toda a reserva no banco.`
+                : 'Altere as datas de entrada e saída para atualizar o período da estadia.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -4712,7 +4879,8 @@ export function AdminChaleTab({
               <Input
                 type="date"
                 value={rescheduleInDate}
-                onChange={(e) => setRescheduleInDate(e.target.value)}
+                onChange={(e) => handleRescheduleInDateChange(e.target.value)}
+                disabled={isSavingReschedule}
                 className="h-10 text-xs font-bold rounded-xl"
               />
             </div>
@@ -4722,7 +4890,9 @@ export function AdminChaleTab({
               <Input
                 type="date"
                 value={rescheduleOutDate}
+                min={rescheduleInDate || undefined}
                 onChange={(e) => setRescheduleOutDate(e.target.value)}
+                disabled={isSavingReschedule}
                 className="h-10 text-xs font-bold rounded-xl"
               />
             </div>
@@ -4732,15 +4902,24 @@ export function AdminChaleTab({
             <Button
               variant="outline"
               onClick={() => setIsRescheduleOpen(false)}
+              disabled={isSavingReschedule}
               className="rounded-xl text-xs font-bold"
             >
               Cancelar
             </Button>
             <Button
               onClick={handleSaveReschedule}
+              disabled={isSavingReschedule || !rescheduleInDate || !rescheduleOutDate}
               className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase"
             >
-              Confirmar Reagendamento
+              {isSavingReschedule ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                  Salvando...
+                </>
+              ) : (
+                'Confirmar Reagendamento'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

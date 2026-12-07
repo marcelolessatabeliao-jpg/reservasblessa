@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getBookedKioskIds } from '@/lib/booking-service';
+import { getBookedKioskIds, rescheduleReservation } from '@/lib/booking-service';
 import { 
   Plus, 
   Trash2,
@@ -156,21 +156,30 @@ export function AdminCreditsTab({
       }
       // ─────────────────────────────────────────────────────────────────────────
       
-      // Update order
-      const newNotes = (order.notes || '').replace(' [Convertido em Crédito]', '') + ` [Reativado para ${format(parseISO(reactivateDate), 'dd/MM/yyyy')}]`;
-      await supabase.from('orders').update({ visit_date: reactivateDate, status: 'paid', notes: newNotes }).eq('id', order.id);
-      
-      // Update booking
-      if (order.booking_id) {
-         await supabase.from('bookings').update({ visit_date: reactivateDate, status: 'paid' }).eq('id', order.booking_id);
+      // Reagendamento unificado (atualiza orders, bookings, kiosk_reservations, quad_reservations e metadados de chalés/outros serviços em order_items)
+      const resch = await rescheduleReservation({
+        id: order.id,
+        isOrder: true,
+        newDate: reactivateDate,
+      });
+
+      if (!resch.success) {
+        toast({
+          title: '⚠️ Conflito ao Reagendar!',
+          description: resch.error || 'Não foi possível reagendar para a data escolhida.',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
       }
+
+      // Atualizar status para pago e notas
+      const newNotes = (order.notes || '').replace(' [Convertido em Crédito]', '') + ` [Reativado para ${format(parseISO(reactivateDate), 'dd/MM/yyyy')}]`;
+      await supabase.from('orders').update({ status: 'paid', notes: newNotes }).eq('id', order.id);
       
-      // Update related items (kiosks and quads)
-      const { data: items } = await supabase.from('order_items').select('id').eq('order_id', order.id);
-      if (items && items.length > 0) {
-         const itemIds = items.map((i: any) => i.id);
-         await supabase.from('kiosk_reservations').update({ reservation_date: reactivateDate }).in('order_item_id', itemIds);
-         await supabase.from('quad_reservations').update({ reservation_date: reactivateDate }).in('order_item_id', itemIds);
+      // Update booking status if linked
+      if (order.booking_id) {
+         await supabase.from('bookings').update({ status: 'paid' }).eq('id', order.booking_id);
       }
       
       // Delete the credit

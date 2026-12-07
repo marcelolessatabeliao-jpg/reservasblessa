@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { isValidCPF } from '@/utils/cpf-validator';
-import { saveBooking, getBookedKioskIds, getQuadAvailability, getGlobalSetting, updateGlobalSetting, type OrderItemInput } from '@/lib/booking-service';
+import { saveBooking, getBookedKioskIds, getQuadAvailability, getGlobalSetting, updateGlobalSetting, rescheduleReservation, type OrderItemInput } from '@/lib/booking-service';
 import { format, isToday, isTomorrow, isThisWeek, parseISO, isBefore, startOfDay, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
@@ -3651,20 +3651,27 @@ export default function Admin() {
                       onReschedule={async (id, date, isOrder) => {
                          setLoading(true);
                          try {
-                           const table = isOrder ? 'orders' : 'bookings';
-                           const idField = isOrder ? 'order_id' : 'booking_id';
-                           
-                           // 1. Update the main record
-                           const { error: mainError } = await supabase.from(table).update({ visit_date: date }).eq('id', id);
-                           if (mainError) throw mainError;
+                           const result = await rescheduleReservation({
+                             id,
+                             isOrder,
+                             newDate: date,
+                           });
+                           if (!result.success) {
+                             toast({
+                               title: "Não foi possível reagendar",
+                               description: result.error || "Erro ao reagendar reserva.",
+                               variant: "destructive",
+                             });
+                             return;
+                           }
 
-                           // 2. Update related kiosks
-                           await supabase.from('kiosk_reservations').update({ reservation_date: date }).eq(idField, id);
-                           
-                           // 3. Update related quads
-                           await supabase.from('quad_reservations').update({ reservation_date: date }).eq(idField, id);
-
-                           toast({ title: "✓ Toda a reserva foi reagendada para " + format(parseISO(date), 'dd/MM/yyyy') });
+                           const extraRange =
+                             result.updatedCheckOutDate && result.updatedCheckOutDate !== result.updatedCheckInDate
+                               ? ` (até ${format(parseISO(result.updatedCheckOutDate), 'dd/MM/yyyy')})`
+                               : '';
+                           toast({
+                             title: `✓ Toda a reserva foi reagendada para ${format(parseISO(date), 'dd/MM/yyyy')}${extraRange}`,
+                           });
                            fetchData();
                          } catch (err: any) {
                            console.error('Reschedule error:', err);

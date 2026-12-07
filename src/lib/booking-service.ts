@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { BookingState } from '@/lib/booking-types';
-import { format } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 export interface OrderItemInput {
   product_id: string;
@@ -500,7 +500,11 @@ export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]
   }
 }
 
-export async function getBookedChaleIds(date?: string | null, outDate?: string | null): Promise<number[]> {
+export async function getBookedChaleIds(
+  date?: string | null,
+  outDate?: string | null,
+  excludeOrderId?: string | null
+): Promise<number[]> {
   // Chalés indisponíveis por padrão (6 de alvenaria onde apenas 5 estão disponíveis -> Chalé 06 indisponível; e todos os 6 de vidro 07-12 indisponíveis)
   const defaultUnavailable = [6, 7, 8, 9, 10, 11, 12];
   
@@ -533,6 +537,7 @@ export async function getBookedChaleIds(date?: string | null, outDate?: string |
 
     if (!error && Array.isArray(data)) {
       data.forEach((order: any) => {
+        if (excludeOrderId && order.id === excludeOrderId) return;
         const orderDate = order.visit_date ? order.visit_date.split('T')[0] : null;
         (order.order_items || []).forEach((item: any) => {
           const prod = (item.product_id || '').toLowerCase();
@@ -668,5 +673,216 @@ export async function updateGlobalSetting(key: string, value: any): Promise<bool
   } catch (error) {
     console.error(`Error updating setting ${key}:`, error);
     return true;
+  }
+}
+
+export interface RescheduleReservationParams {
+  id: string;
+  isOrder: boolean;
+  newDate: string; // 'yyyy-MM-dd'
+  newCheckOutDate?: string | null; // 'yyyy-MM-dd' opcional para estadias multi-dia (ex: chalés)
+  skipConflictCheck?: boolean;
+}
+
+export interface RescheduleReservationResult {
+  success: boolean;
+  error?: string;
+  updatedCheckInDate: string;
+  updatedCheckOutDate?: string | null;
+}
+
+/**
+ * Regra unificada de reagendamento de reservas (entradas, quiosques, quadriciclos, chalés, camping e novos serviços).
+ * Atualiza o registro principal (orders/bookings), as reservas vinculadas (kiosk_reservations, quad_reservations)
+ * e os metadados de data em order_items (check_in_date, check_out_date, visit_date, reservation_date).
+ */
+export async function rescheduleReservation(
+  params: RescheduleReservationParams
+): Promise<RescheduleReservationResult> {
+  const cleanInDate = String(params.newDate || '').split('T')[0];
+  if (!cleanInDate) {
+    return { success: false, error: 'Informe a nova data da reserva.', updatedCheckInDate: '' };
+  }
+
+  const explicitOutDate = params.newCheckOutDate ? String(params.newCheckOutDate).split('T')[0] : null;
+  if (explicitOutDate && explicitOutDate < cleanInDate) {
+    return {
+      success: false,
+      error: 'A data de saída não pode ser anterior à data de entrada.',
+      updatedCheckInDate: cleanInDate,
+      updatedCheckOutDate: explicitOutDate
+    };
+  }
+
+  try {
+    if (!params.isOrder) {
+      const { error: bookingErr } = await (supabase.from('bookings') as any)
+        .update({ visit_date: cleanInDate })
+        .eq('id', params.id);
+      if (bookingErr) throw bookingErr;
+
+      await Promise.all([
+        (supabase.from('kiosk_reservations') as any)
+          .update({ reservation_date: cleanInDate })
+          .eq('booking_id', params.id),
+        (supabase.from('quad_reservations') as any)
+          .update({ reservation_date: cleanInDate })
+          .eq('booking_id', params.id),
+      ]);
+
+      return { success: true, updatedCheckInDate: cleanInDate, updatedCheckOutDate: explicitOutDate };
+    }
+
+    // 1. Buscar pedido e todos os order_items vinculados
+    const [{ data: orderRow, error: orderFetchErr }, { data: orderItems, error: itemsFetchErr }] = await Promise.all([
+      (supabase.from('orders') as any).select('id, booking_id, visit_date').eq('id', params.id).maybeSingle(),
+      (supabase.from('order_items') as any).select('id, product_id, metadata').eq('order_id', params.id),
+    ]);
+
+    if (orderFetchErr) throw orderFetchErr;
+    if (itemsFetchErr) throw itemsFetchErr;
+
+    const itemsList = Array.isArray(orderItems) ? orderItems : [];
+    let resolvedCheckOutDate: string | null = explicitOutDate;
+
+    const itemUpdates: Array<{ id: string; metadata: Record<string, any> }> = [];
+    const chaleChecks: Array<{ unitIds: number[]; checkIn: string; checkOut: string }> = [];
+
+    for (const item of itemsList) {
+      const prod = String(item.product_id || '').toLowerCase();
+      let meta: Record<string, any> = {};
+      if (typeof item.metadata === 'string') {
+        try {
+          meta = JSON.parse(item.metadata) || {};
+        } catch {
+          meta = {};
+        }
+      } else if (item.metadata && typeof item.metadata === 'object') {
+        meta = { ...item.metadata };
+      }
+
+      const isChaleItem =
+        prod.includes('chalé') ||
+        prod.includes('chale') ||
+        prod.includes('hospedagem') ||
+        Boolean(meta.check_in_date) ||
+        Boolean(meta.check_out_date);
+
+      if (isChaleItem) {
+        const oldInStr = String(meta.check_in_date || orderRow?.visit_date || '').split('T')[0];
+        const oldOutStr = String(meta.check_out_date || oldInStr).split('T')[0];
+
+        let nextOutStr = explicitOutDate;
+        if (!nextOutStr) {
+          let nights = 0;
+          if (oldInStr && oldOutStr) {
+            const parsedOldIn = parseISO(oldInStr);
+            const parsedOldOut = parseISO(oldOutStr);
+            if (isValid(parsedOldIn) && isValid(parsedOldOut)) {
+              nights = Math.max(0, differenceInCalendarDays(parsedOldOut, parsedOldIn));
+            }
+          }
+          const parsedNewIn = parseISO(cleanInDate);
+          nextOutStr = isValid(parsedNewIn) ? format(addDays(parsedNewIn, nights), 'yyyy-MM-dd') : cleanInDate;
+        }
+
+        resolvedCheckOutDate = nextOutStr;
+
+        const unitIds: number[] =
+          Array.isArray(meta.chale_ids) && meta.chale_ids.length > 0
+            ? meta.chale_ids.map(Number).filter((n: number) => !isNaN(n) && n > 0)
+            : meta.chale_id
+              ? [Number(meta.chale_id)].filter((n: number) => !isNaN(n) && n > 0)
+              : [];
+
+        if (unitIds.length > 0) {
+          chaleChecks.push({ unitIds, checkIn: cleanInDate, checkOut: nextOutStr });
+        }
+
+        itemUpdates.push({
+          id: item.id,
+          metadata: {
+            ...meta,
+            check_in_date: cleanInDate,
+            check_out_date: nextOutStr,
+          },
+        });
+      } else if (meta.visit_date || meta.reservation_date) {
+        itemUpdates.push({
+          id: item.id,
+          metadata: {
+            ...meta,
+            ...(meta.visit_date ? { visit_date: cleanInDate } : {}),
+            ...(meta.reservation_date ? { reservation_date: cleanInDate } : {}),
+          },
+        });
+      }
+    }
+
+    // 2. Validar conflito de disponibilidade de chalés (excluindo o próprio pedido)
+    if (!params.skipConflictCheck && chaleChecks.length > 0) {
+      for (const check of chaleChecks) {
+        const bookedIds = await getBookedChaleIds(check.checkIn, check.checkOut, params.id);
+        const conflicts = check.unitIds.filter((uid) => bookedIds.includes(uid));
+        if (conflicts.length > 0) {
+          const labels = conflicts.map((uid) => `Chalé ${String(uid).padStart(2, '0')}`).join(', ');
+          return {
+            success: false,
+            error: `${labels} já está ocupado ou bloqueado para o período selecionado. Escolha outra data.`,
+            updatedCheckInDate: cleanInDate,
+            updatedCheckOutDate: resolvedCheckOutDate,
+          };
+        }
+      }
+    }
+
+    // 3. Atualizar pedido principal (orders)
+    const { error: orderUpdateErr } = await (supabase.from('orders') as any)
+      .update({
+        visit_date: cleanInDate,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', params.id);
+    if (orderUpdateErr) throw orderUpdateErr;
+
+    // 4. Atualizar todos os order_items com metadados de data
+    for (const upd of itemUpdates) {
+      const { error: itemUpdErr } = await (supabase.from('order_items') as any)
+        .update({ metadata: upd.metadata })
+        .eq('id', upd.id);
+      if (itemUpdErr) throw itemUpdErr;
+    }
+
+    // 5. Atualizar reservas vinculadas (bookings, kiosk_reservations, quad_reservations)
+    const sideUpdates: Promise<any>[] = [
+      (supabase.from('kiosk_reservations') as any)
+        .update({ reservation_date: cleanInDate })
+        .eq('order_id', params.id),
+      (supabase.from('quad_reservations') as any)
+        .update({ reservation_date: cleanInDate })
+        .eq('order_id', params.id),
+    ];
+    if (orderRow?.booking_id) {
+      sideUpdates.push(
+        (supabase.from('bookings') as any)
+          .update({ visit_date: cleanInDate })
+          .eq('id', orderRow.booking_id)
+      );
+    }
+    await Promise.all(sideUpdates);
+
+    return {
+      success: true,
+      updatedCheckInDate: cleanInDate,
+      updatedCheckOutDate: resolvedCheckOutDate,
+    };
+  } catch (err: any) {
+    console.error('[BookingService] Erro ao reagendar reserva:', err);
+    return {
+      success: false,
+      error: err?.message || 'Erro ao reagendar reserva no banco de dados.',
+      updatedCheckInDate: cleanInDate,
+      updatedCheckOutDate: explicitOutDate,
+    };
   }
 }
