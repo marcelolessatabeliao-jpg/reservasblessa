@@ -352,6 +352,8 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
 
   // Visualização direta das Carteirinhas Oficiais (inteira e nítida)
   const [selectedCardPreview, setSelectedCardPreview] = useState<'TITULAR' | 'MEIA' | 'GRATUITO'>('TITULAR');
+  const [selectedMeiaCard, setSelectedMeiaCard] = useState<'ESTUDANTE' | 'PROFESSOR' | 'SERVIDOR'>('ESTUDANTE');
+  const [selectedGratuitoCard, setSelectedGratuitoCard] = useState<'KIDS' | 'IDOSO_60' | 'PCD_TEA'>('KIDS');
   const [previewCardSide, setPreviewCardSide] = useState<'FRONT' | 'BACK'>('FRONT');
 
   // Contador de pessoas no card único "Lessa Club" (1 a 15 pessoas)
@@ -1728,7 +1730,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                       </div>
                     </div>
 
-                    {/* Abas Rápidas para Escolher o Perfil a Ver */}
+                    {/* Abas Rápidas para Escolher a Categoria da Carteirinha */}
                     <div className="grid grid-cols-3 gap-1.5 bg-black/30 p-1 rounded-xl border border-white/15">
                       <button
                         type="button"
@@ -1750,7 +1752,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                             : 'text-emerald-100/80 hover:text-white hover:bg-white/5'
                         }`}
                       >
-                        Meia-Entrada
+                        Meia-Entrada (3)
                       </button>
                       <button
                         type="button"
@@ -1761,23 +1763,78 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                             : 'text-emerald-100/80 hover:text-white hover:bg-white/5'
                         }`}
                       >
-                        Kids / Gratuito
+                        Gratuidades (3)
                       </button>
                     </div>
+
+                    {/* Sub-opções: 3 modelos de Meia-Entrada ou 3 modelos de Gratuidades */}
+                    {selectedCardPreview === 'MEIA' && (
+                      <div className="grid grid-cols-3 gap-1.5 bg-emerald-950/70 p-1 rounded-xl border border-amber-400/30">
+                        {[
+                          { code: 'ESTUDANTE' as const, label: '🎓 Estudante' },
+                          { code: 'PROFESSOR' as const, label: '📚 Professor' },
+                          { code: 'SERVIDOR' as const, label: '🏛️ Servidor' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            onClick={() => setSelectedMeiaCard(opt.code)}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition-all text-center ${
+                              selectedMeiaCard === opt.code
+                                ? 'bg-white text-emerald-950 shadow-sm'
+                                : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {selectedCardPreview === 'GRATUITO' && (
+                      <div className="grid grid-cols-3 gap-1.5 bg-emerald-950/70 p-1 rounded-xl border border-amber-400/30">
+                        {[
+                          { code: 'KIDS' as const, label: '👶 Kids (0-11)' },
+                          { code: 'IDOSO_60' as const, label: '🧓 Vitalício 60+' },
+                          { code: 'PCD_TEA' as const, label: '♿ PCD & TEA' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            onClick={() => setSelectedGratuitoCard(opt.code)}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition-all text-center ${
+                              selectedGratuitoCard === opt.code
+                                ? 'bg-white text-emerald-950 shadow-sm'
+                                : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Imagem da Carteirinha Inteira, Nítida e Grande (Ocupando a largura total) */}
                     <div className="relative aspect-[1.584/1] w-full rounded-2xl overflow-hidden border-2 border-amber-400 shadow-xl bg-emerald-950 flex items-center justify-center">
                       <img
                         src={
                           previewCardSide === 'BACK'
-                            ? selectedCardPreview === 'GRATUITO'
+                            ? selectedCardPreview === 'GRATUITO' && selectedGratuitoCard !== 'PCD_TEA'
                               ? '/cards/39.png'
                               : '/cards/24.png'
                             : selectedCardPreview === 'TITULAR'
                             ? '/cards/17.png'
                             : selectedCardPreview === 'MEIA'
-                            ? '/cards/7.png'
-                            : '/cards/37.png'
+                            ? selectedMeiaCard === 'ESTUDANTE'
+                              ? '/cards/7.png'
+                              : selectedMeiaCard === 'PROFESSOR'
+                              ? '/cards/2.png'
+                              : '/cards/9.png'
+                            : selectedGratuitoCard === 'KIDS'
+                            ? '/cards/37.png'
+                            : selectedGratuitoCard === 'IDOSO_60'
+                            ? '/cards/25.png'
+                            : '/cards/34.png'
                         }
                         alt="Carteirinha Oficial"
                         className="w-full h-full object-contain select-none"
@@ -1818,23 +1875,24 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                   </div>
                 </div>
 
-                {/* Coluna Direita: Montador Interativo da Família + Preço e Botão Aderir */}
-                <div className="lg:col-span-7 bg-white text-slate-900 rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-100 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                {/* Coluna Direita: Montador Interativo da Família + Card Dourado Premium */}
+                <div className="lg:col-span-7 bg-white text-slate-900 rounded-2xl p-5 sm:p-6 shadow-xl border border-amber-200/60 flex flex-col justify-between gap-5">
+                  {/* Cabeçalho + Chave Anual / Mensal */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
                     <div>
                       <div className="flex items-center gap-2">
                         <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
-                        <span className="font-black text-sm uppercase tracking-wide text-slate-900">
-                          Integrantes da Família:
+                        <span className="font-black text-sm sm:text-base uppercase tracking-wide text-slate-900">
+                          Monte os Integrantes da Família
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        Escolha o ciclo de cobrança do grupo:
+                      <span className="text-xs text-slate-500 font-medium">
+                        Adicione cada perfil abaixo e veja o valor único do seu plano:
                       </span>
                     </div>
 
                     {/* Chave Mensal / Anual do Personalizado com mais destaque */}
-                    <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl w-full sm:w-auto">
+                    <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl w-full sm:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -1873,108 +1931,342 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                     </div>
                   </div>
 
-                  {/* Contadores por Modalidade (Filtrados pelas permissões do Consultor, se houver) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {activeModalities.map((mod) => {
-                      const code = mod.code;
-                      const label = mod.name;
-                      const price = mod.isFreeTier
-                        ? 'GRÁTIS (R$ 0)'
-                        : customActiveCycle === 'ANNUAL'
-                        ? `${formatCurrency(mod.annualInstallment)}/mês`
-                        : `${formatCurrency(mod.monthlyPrice)}/mês`;
-                      const item = { code, label, price };
-                      const qty = customCounts[item.code] || 0;
-                      return (
-                        <div
-                          key={item.code}
-                          className={`flex items-center justify-between py-2 px-3 rounded-xl border text-xs transition-all ${
-                            qty > 0
-                              ? 'bg-emerald-50/80 border-emerald-400 shadow-sm'
-                              : 'bg-slate-50 border-slate-200/80'
-                          }`}
-                        >
-                          <div className="pr-2">
-                            <span className="font-bold text-slate-900 block leading-tight">
-                              {item.label}
-                            </span>
-                            <span className="text-[10px] text-emerald-700 font-bold">
-                              {item.price}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCustomCounts((prev) => ({
-                                  ...prev,
-                                  [item.code]: Math.max(
-                                    0,
-                                    (prev[item.code] || 0) - 1
-                                  ),
-                                }))
-                              }
-                              className="w-7 h-7 rounded-lg bg-white border border-slate-300 font-black text-slate-700 hover:bg-slate-100"
-                            >
-                              -
-                            </button>
-                            <span className="w-5 text-center font-black text-sm text-slate-900">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCustomCounts((prev) => ({
-                                  ...prev,
-                                  [item.code]: (prev[item.code] || 0) + 1,
-                                }))
-                              }
-                              className="w-7 h-7 rounded-lg bg-emerald-700 text-white font-black hover:bg-emerald-800"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {/* Contadores Separados por Categorias com Destaque */}
+                  {(() => {
+                    const integralMods = activeModalities.filter(
+                      (m) => !m.isFreeTier && !['ESTUDANTE', 'PROFESSOR', 'SERVIDOR'].includes(m.code.toUpperCase())
+                    );
+                    const meiaMods = activeModalities.filter(
+                      (m) => !m.isFreeTier && ['ESTUDANTE', 'PROFESSOR', 'SERVIDOR'].includes(m.code.toUpperCase())
+                    );
+                    const freeMods = activeModalities.filter((m) => m.isFreeTier);
 
-                  {/* Rodapé do Card Personalizado: Resumo de Preço + Botão Aderir */}
-                  <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="text-center sm:text-left">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                        Total para {customBuilderTotals.totalPeople}{' '}
-                        {customBuilderTotals.totalPeople === 1 ? 'pessoa' : 'pessoas'}
-                      </span>
-                      <div className="text-slate-800 font-bold text-sm">
-                        R${' '}
-                        <span className="text-3xl font-black text-[#126b38]">
-                          {customIntPart}
-                        </span>
-                        <span className="text-sm font-bold text-slate-500">
-                          ,{customDecPart}
-                        </span>
-                        <span className="text-xs text-slate-500 font-normal ml-1">
-                          {customActiveCycle === 'ANNUAL' ? '/ano' : '/mês'}
-                        </span>
-                      </div>
-                      {customActiveCycle === 'ANNUAL' &&
-                        customBuilderTotals.annualInstallmentSum > 0 && (
-                          <div className="text-xs font-black text-emerald-700">
-                            ou em até 12x de{' '}
-                            {formatCurrency(customBuilderTotals.annualInstallmentSum)}
-                            /mês
+                    const syncPreviewForMod = (code: string) => {
+                      const c = code.toUpperCase();
+                      if (c === 'ADULTO') {
+                        setSelectedCardPreview('TITULAR');
+                      } else if (c === 'ESTUDANTE' || c === 'PROFESSOR' || c === 'SERVIDOR') {
+                        setSelectedCardPreview('MEIA');
+                        setSelectedMeiaCard(c);
+                      } else if (c === 'KIDS' || c === 'IDOSO_60' || c === 'PCD_TEA') {
+                        setSelectedCardPreview('GRATUITO');
+                        setSelectedGratuitoCard(c);
+                      }
+                    };
+
+                    const getModEmoji = (code: string) => {
+                      const c = code.toUpperCase();
+                      if (c === 'ADULTO') return '🎟️';
+                      if (c === 'ESTUDANTE') return '🎓';
+                      if (c === 'PROFESSOR') return '📚';
+                      if (c === 'SERVIDOR') return '🏛️';
+                      if (c === 'KIDS') return '👶';
+                      if (c === 'IDOSO_60') return '🧓';
+                      if (c === 'PCD_TEA') return '♿';
+                      return '✨';
+                    };
+
+                    const getModShortHint = (code: string) => {
+                      const c = code.toUpperCase();
+                      if (c === 'ADULTO') return 'Adultos de 12 a 59 anos • Acesso Ilimitado';
+                      if (c === 'ESTUDANTE') return 'Com comprovante escolar';
+                      if (c === 'PROFESSOR') return 'Com comprovação docente';
+                      if (c === 'SERVIDOR') return 'Municipal, estadual ou federal';
+                      if (c === 'KIDS') return 'Crianças de 0 a 11 anos';
+                      if (c === 'IDOSO_60') return 'A partir de 60 anos';
+                      if (c === 'PCD_TEA') return 'Com laudo ou CIPTEA';
+                      return '';
+                    };
+
+                    return (
+                      <div className="space-y-4">
+                        {/* CATEGORIA 1: INTEGRAL */}
+                        {integralMods.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-amber-800 bg-amber-100/80 border border-amber-300/70 px-2.5 py-0.5 rounded-full">
+                                🎟️ Plano Integral (Titular / Adultos)
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2.5">
+                              {integralMods.map((mod) => {
+                                const qty = customCounts[mod.code] || 0;
+                                const priceLabel =
+                                  customActiveCycle === 'ANNUAL'
+                                    ? `${formatCurrency(mod.annualInstallment)}/mês`
+                                    : `${formatCurrency(mod.monthlyPrice)}/mês`;
+                                return (
+                                  <div
+                                    key={mod.code}
+                                    onClick={() => syncPreviewForMod(mod.code)}
+                                    className={`flex items-center justify-between py-3 px-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                                      qty > 0
+                                        ? 'bg-gradient-to-r from-amber-50 via-yellow-50/70 to-emerald-50 border-amber-400 shadow-md'
+                                        : 'bg-slate-50/80 border-slate-200 hover:border-amber-300'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                                      <span className="text-2xl shrink-0">{getModEmoji(mod.code)}</span>
+                                      <div className="min-w-0">
+                                        <span className="font-black text-sm sm:text-base text-slate-900 block leading-tight">
+                                          {mod.name}
+                                        </span>
+                                        <span className="text-[11px] text-slate-500 font-medium block">
+                                          {getModShortHint(mod.code)}
+                                        </span>
+                                        <span className="text-xs sm:text-sm text-emerald-700 font-black mt-0.5 block">
+                                          {priceLabel}
+                                          {customActiveCycle === 'ANNUAL' && (
+                                            <span className="ml-1.5 text-[10px] font-black bg-amber-400/90 text-emerald-950 px-1.5 py-0.5 rounded-full">
+                                              10% OFF
+                                            </span>
+                                          )}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div
+                                      className="flex items-center gap-2.5 shrink-0"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: Math.max(0, (prev[mod.code] || 0) - 1),
+                                          }))
+                                        }
+                                        className="w-9 h-9 rounded-xl bg-white border-2 border-slate-300 font-black text-base text-slate-700 hover:bg-slate-100 transition-colors"
+                                      >
+                                        -
+                                      </button>
+                                      <span className="w-6 text-center font-black text-base text-slate-900 tabular-nums">
+                                        {qty}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          syncPreviewForMod(mod.code);
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: (prev[mod.code] || 0) + 1,
+                                          }));
+                                        }}
+                                        className="w-9 h-9 rounded-xl bg-emerald-700 text-white font-black text-base hover:bg-emerald-800 shadow-sm transition-colors"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         )}
+
+                        {/* CATEGORIA 2: MEIA-ASSINATURA */}
+                        {meiaMods.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-900 bg-emerald-100/90 border border-emerald-300/70 px-2.5 py-0.5 rounded-full">
+                                🎓 Meia-Assinatura (Estudante, Professor e Servidor)
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              {meiaMods.map((mod) => {
+                                const qty = customCounts[mod.code] || 0;
+                                const priceLabel =
+                                  customActiveCycle === 'ANNUAL'
+                                    ? `${formatCurrency(mod.annualInstallment)}/mês`
+                                    : `${formatCurrency(mod.monthlyPrice)}/mês`;
+                                return (
+                                  <div
+                                    key={mod.code}
+                                    onClick={() => syncPreviewForMod(mod.code)}
+                                    className={`flex flex-col justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer gap-2.5 ${
+                                      qty > 0
+                                        ? 'bg-emerald-50/90 border-emerald-500 shadow-md'
+                                        : 'bg-slate-50/80 border-slate-200 hover:border-emerald-300'
+                                    }`}
+                                  >
+                                    <div>
+                                      <div className="flex items-center gap-1.5 mb-1">
+                                        <span className="text-lg leading-none">{getModEmoji(mod.code)}</span>
+                                        <span className="font-black text-xs text-slate-900 leading-tight">
+                                          {mod.name.replace('Lessa ', '').replace(' Pass', '')}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-slate-500 font-medium block leading-snug">
+                                        {getModShortHint(mod.code)}
+                                      </span>
+                                      <span className="text-xs text-emerald-700 font-black mt-1 block">
+                                        {priceLabel}
+                                      </span>
+                                    </div>
+                                    <div
+                                      className="flex items-center justify-between bg-white rounded-xl p-1 border border-slate-200/80"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: Math.max(0, (prev[mod.code] || 0) - 1),
+                                          }))
+                                        }
+                                        className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-200 font-black text-slate-700 hover:bg-slate-100"
+                                      >
+                                        -
+                                      </button>
+                                      <span className="font-black text-sm text-slate-900 tabular-nums">
+                                        {qty}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          syncPreviewForMod(mod.code);
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: (prev[mod.code] || 0) + 1,
+                                          }));
+                                        }}
+                                        className="w-7 h-7 rounded-lg bg-emerald-700 text-white font-black hover:bg-emerald-800"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* CATEGORIA 3: GRATUIDADES (ACESSO LIVRE) */}
+                        {freeMods.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-teal-900 bg-teal-50 border border-teal-300/80 px-2.5 py-0.5 rounded-full">
+                                🛡️ Gratuidades • Acesso Livre (R$ 0,00)
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              {freeMods.map((mod) => {
+                                const qty = customCounts[mod.code] || 0;
+                                return (
+                                  <div
+                                    key={mod.code}
+                                    onClick={() => syncPreviewForMod(mod.code)}
+                                    className={`flex flex-col justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer gap-2.5 ${
+                                      qty > 0
+                                        ? 'bg-teal-50/90 border-teal-500 shadow-md'
+                                        : 'bg-teal-50/35 border-teal-200/70 hover:border-teal-400'
+                                    }`}
+                                  >
+                                    <div>
+                                      <div className="flex items-center gap-1.5 mb-1">
+                                        <span className="text-lg leading-none">{getModEmoji(mod.code)}</span>
+                                        <span className="font-black text-xs text-slate-900 leading-tight">
+                                          {mod.name.replace('Lessa ', '')}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-slate-500 font-medium block leading-snug">
+                                        {getModShortHint(mod.code)}
+                                      </span>
+                                      <span className="inline-block text-[10px] text-teal-800 bg-teal-100 font-black px-2 py-0.5 rounded-full mt-1">
+                                        GRÁTIS (R$ 0)
+                                      </span>
+                                    </div>
+                                    <div
+                                      className="flex items-center justify-between bg-white rounded-xl p-1 border border-teal-200/80"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: Math.max(0, (prev[mod.code] || 0) - 1),
+                                          }))
+                                        }
+                                        className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-200 font-black text-slate-700 hover:bg-slate-100"
+                                      >
+                                        -
+                                      </button>
+                                      <span className="font-black text-sm text-slate-900 tabular-nums">
+                                        {qty}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          syncPreviewForMod(mod.code);
+                                          setCustomCounts((prev) => ({
+                                            ...prev,
+                                            [mod.code]: (prev[mod.code] || 0) + 1,
+                                          }));
+                                        }}
+                                        className="w-7 h-7 rounded-lg bg-teal-700 text-white font-black hover:bg-teal-800"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Rodapé Dourado Premium (Estilo "VANTAGEM PREMIUM") */}
+                  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#bf953f] via-[#fcf6ba] to-[#aa771c] p-5 sm:p-6 border-2 border-[#d4af37] shadow-xl">
+                    {/* Badge superior direito VANTAGEM PREMIUM */}
+                    <div className="absolute top-0 right-0 bg-[#2b1d00] text-[#fcf6ba] text-[10px] sm:text-[11px] font-black px-4 py-1.5 rounded-bl-2xl uppercase tracking-widest shadow-md">
+                      VANTAGEM PREMIUM
                     </div>
 
-                    <Button
-                      type="button"
-                      onClick={handleSelectCustomFamilyBuilder}
-                      className="w-full sm:w-auto px-8 h-12 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-sm uppercase tracking-wide rounded-xl shadow-lg"
-                    >
-                      Aderir Plano Personalizado
-                    </Button>
+                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2 sm:pt-1">
+                      <div className="text-left space-y-1.5">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-[#5c3c00] block">
+                          SEU PLANO PERSONALIZADO • {customBuilderTotals.totalPeople}{' '}
+                          {customBuilderTotals.totalPeople === 1 ? 'PESSOA' : 'PESSOAS'}
+                        </span>
+
+                        <div className="flex items-baseline gap-1 text-[#1a1100] leading-none">
+                          <span className="text-lg sm:text-xl font-black">R$</span>
+                          <span className="text-4xl sm:text-5xl font-black tracking-tight">
+                            {customIntPart}
+                          </span>
+                          <span className="text-xl sm:text-2xl font-black">,{customDecPart}</span>
+                          <span className="text-xs sm:text-sm font-bold text-[#5c3c00] ml-1">
+                            {customActiveCycle === 'ANNUAL' ? '/ano' : '/por mês'}
+                          </span>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 bg-black/10 border border-black/15 px-3 py-1 rounded-full">
+                          <Check className="w-3.5 h-3.5 text-[#2b1d00] stroke-[3]" />
+                          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-[#2b1d00]">
+                            {customActiveCycle === 'ANNUAL' &&
+                            customBuilderTotals.annualInstallmentSum > 0
+                              ? `ATÉ 12x DE ${formatCurrency(customBuilderTotals.annualInstallmentSum)}/MÊS • 10% OFF`
+                              : customActiveCycle === 'ANNUAL'
+                              ? 'PLANO ANUAL COM 10% OFF EM ATÉ 12x'
+                              : 'VALOR ÚNICO MENSAL • ACESSO ILIMITADO'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={handleSelectCustomFamilyBuilder}
+                        className="w-full sm:w-auto px-7 h-13 py-3.5 bg-[#2b1d00] hover:bg-black text-[#fcf6ba] hover:text-white font-black text-xs sm:text-sm uppercase tracking-wider rounded-xl shadow-lg border border-amber-300/30 transition-all shrink-0"
+                      >
+                        Aderir Plano Personalizado
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
