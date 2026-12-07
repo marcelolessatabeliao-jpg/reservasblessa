@@ -10,7 +10,7 @@ import { CampingSelector } from '@/components/booking/CampingSelector';
 import { BookingOverview } from '@/components/booking/BookingOverview';
 import { QuadSelector } from '@/components/booking/QuadSelector';
 import { formatCurrency, isOperatingDay } from '@/lib/booking-types';
-import { getGlobalSetting } from '@/lib/booking-service';
+import { getParkClosedDates } from '@/lib/booking-service';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -198,7 +198,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   }, [modalidade]);
 
   useEffect(() => {
-    getGlobalSetting('blocked_dates', []).then(val => {
+    getParkClosedDates().then(val => {
       if (Array.isArray(val)) setBlockedDates(val);
     });
   }, []);

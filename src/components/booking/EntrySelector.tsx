@@ -919,7 +919,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                         disabled={(d) => {
                           const today = new Date();
                           today.setHours(0, 0, 0, 0);
-                          return d < today || !isOperatingDay(d);
+                          const dateStr = format(d, 'yyyy-MM-dd');
+                          return d < today || !isOperatingDay(d) || blockedDates.includes(dateStr);
                         }}
                         className="p-1 pointer-events-auto"
                         locale={ptBR}

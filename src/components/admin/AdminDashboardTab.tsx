@@ -11,7 +11,10 @@ import {
   CheckCircle2,
   Calendar as CalendarIcon,
   Home,
-  ExternalLink
+  ExternalLink,
+  Ban,
+  Plus,
+  X
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +22,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { cn } from "@/lib/utils";
 import { KIOSKS } from '@/lib/admin-constants';
-import { getGlobalSetting, updateGlobalSetting } from '@/lib/booking-service';
+import { getParkClosedDates, saveParkClosedDates } from '@/lib/booking-service';
 import { extractChaleDetailsFromOrder, parseChaleMetadata, extractChaleIdsFromMetadata } from '@/lib/chale-voucher-utils';
 
 interface AdminDashboardTabProps {
@@ -49,6 +52,7 @@ export function AdminDashboardTab({
 }: AdminDashboardTabProps) {
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [newClosedDate, setNewClosedDate] = useState<string>('');
 
   const targetDateStr = format(targetDate, 'yyyy-MM-dd');
   const isClosed = blockedDates.includes(targetDateStr);
@@ -214,7 +218,7 @@ export function AdminDashboardTab({
   };
 
   useEffect(() => {
-    getGlobalSetting('blocked_dates', []).then(val => {
+    getParkClosedDates().then(val => {
       if (Array.isArray(val)) setBlockedDates(val);
     });
   }, []);
@@ -229,8 +233,31 @@ export function AdminDashboardTab({
       newBlockedDates.push(targetDateStr);
     }
     
-    await updateGlobalSetting('blocked_dates', newBlockedDates);
-    setBlockedDates(newBlockedDates);
+    const sorted = Array.from(new Set(newBlockedDates)).sort();
+    await saveParkClosedDates(sorted);
+    setBlockedDates(sorted);
+    setIsUpdatingStatus(false);
+  };
+
+  const handleAddClosedDate = async () => {
+    if (!newClosedDate || !/^\d{4}-\d{2}-\d{2}$/.test(newClosedDate)) return;
+    if (blockedDates.includes(newClosedDate)) {
+      setNewClosedDate('');
+      return;
+    }
+    setIsUpdatingStatus(true);
+    const next = Array.from(new Set([...blockedDates, newClosedDate])).sort();
+    await saveParkClosedDates(next);
+    setBlockedDates(next);
+    setNewClosedDate('');
+    setIsUpdatingStatus(false);
+  };
+
+  const handleRemoveClosedDate = async (dateStrToRemove: string) => {
+    setIsUpdatingStatus(true);
+    const next = blockedDates.filter((d) => d !== dateStrToRemove);
+    await saveParkClosedDates(next);
+    setBlockedDates(next);
     setIsUpdatingStatus(false);
   };
   
@@ -684,6 +711,80 @@ export function AdminDashboardTab({
                   holiday: { border: '2px dashed #10b981', color: '#059669' }
                 }}
               />
+            </div>
+         </Card>
+
+         {/* CARD DE CONTROLE DE DIAS FECHADOS DO BALNEÁRIO (BLOQUEIA DAY USE, QUIOSQUES, QUADS, CAMPING E CHALÉS) */}
+         <Card className="bg-white border-2 border-rose-200 shadow-sm rounded-3xl overflow-hidden">
+            <div className="p-4 border-b border-rose-200 bg-rose-50/80 flex items-center justify-between gap-2">
+               <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                     <Ban className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                     <h4 className="font-black text-xs text-rose-950 uppercase tracking-wide truncate">
+                        Dias Fechados do Balneário
+                     </h4>
+                     <p className="text-[10px] font-bold text-rose-700/90 leading-tight">
+                        Bloqueia Day Use, Quiosques, Quads, Camping e Chalés
+                     </p>
+                  </div>
+               </div>
+               <Badge className="bg-rose-600 text-white font-black text-[10px] uppercase shrink-0">
+                  {blockedDates.length} {blockedDates.length === 1 ? 'Dia' : 'Dias'}
+               </Badge>
+            </div>
+
+            <div className="p-4 space-y-3">
+               <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={newClosedDate}
+                    onChange={(e) => setNewClosedDate(e.target.value)}
+                    className="flex-1 h-9 rounded-xl border-2 border-slate-200 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-rose-500"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!newClosedDate || isUpdatingStatus}
+                    onClick={handleAddClosedDate}
+                    className="h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase shrink-0"
+                  >
+                     <Plus className="w-3.5 h-3.5 mr-1" /> Bloquear
+                  </Button>
+               </div>
+
+               {blockedDates.length === 0 ? (
+                 <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-3 text-center text-[11px] font-semibold text-slate-500">
+                    Nenhum dia fechado cadastrado. Todas as datas de funcionamento estão liberadas.
+                 </div>
+               ) : (
+                 <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+                    {blockedDates.map((dStr) => {
+                      let formattedLabel = dStr;
+                      try {
+                        formattedLabel = format(parseISO(dStr), "dd/MM/yyyy (EEE)", { locale: ptBR });
+                      } catch {}
+                      return (
+                        <span
+                          key={dStr}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 font-black text-[11px]"
+                        >
+                          <span>{formattedLabel}</span>
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus}
+                            onClick={() => handleRemoveClosedDate(dStr)}
+                            title="Reabrir esta data"
+                            className="w-4 h-4 rounded-full bg-rose-200 hover:bg-rose-600 hover:text-white text-rose-800 flex items-center justify-center transition-colors"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                 </div>
+               )}
             </div>
          </Card>
 

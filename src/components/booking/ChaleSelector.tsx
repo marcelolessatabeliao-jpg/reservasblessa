@@ -754,18 +754,18 @@ function ChaleSelectorInner({
     const isGlobalMaintenance = maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId);
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
-    const isNewYearBlocked = isChaleBlockedForRange(['2026-12-31', '2027-01-01'], formattedDate, formattedOutDate);
+    const isParkClosedRange = isParkClosedDate(formattedDate) || (isDateBlocked && !isChristmasBlocked);
     if (isGlobalMaintenance || isDateBlocked) {
       return {
         isOccupied: true,
         isMaintenance: true,
-        badge: isGlobalMaintenance ? 'Manutenção' : isNewYearBlocked ? 'Fechado (Ano Novo)' : isChristmasBlocked ? 'Natal (Bloqueado)' : 'Indisponível',
+        badge: isGlobalMaintenance ? 'Manutenção' : isChristmasBlocked ? 'Natal (Bloqueado)' : isParkClosedRange ? 'Balneário Fechado' : 'Indisponível',
         subtext: isGlobalMaintenance
           ? 'Bloqueado p/ manutenção'
-          : isNewYearBlocked
-            ? 'Balneário fechado em 31/12 e 01/01'
-            : isChristmasBlocked
-              ? 'Fechado para chalés em 24 e 25/12 (Natal)'
+          : isChristmasBlocked
+            ? 'Fechado para chalés em 24 e 25/12 (Natal)'
+            : isParkClosedRange
+              ? 'Balneário fechado nesta data'
               : 'Indisponível nestas datas',
         color: 'bg-amber-500 text-slate-950 border-amber-400'
       };

@@ -882,20 +882,34 @@ export function isSolidariaBlockedForDate(date: Date | string | null | undefined
   return !isSolidariaAllowedOnDate(date);
 }
 
-// Datas em que o Balneário Lessa estará oficialmente fechado (sem Day Use e sem Chalés)
+// Datas padrão em que o Balneário Lessa estará oficialmente fechado (sem Day Use e sem Chalés)
 export const PARK_CLOSED_DATES = ['2026-12-31', '2027-01-01'];
+
+// Cache em memória sincronizado com o Painel Admin (global_settings -> blocked_dates)
+let runtimeParkClosedDates: string[] = [...PARK_CLOSED_DATES];
+
+export function setRuntimeParkClosedDates(dates: string[]) {
+  if (!Array.isArray(dates)) return;
+  runtimeParkClosedDates = Array.from(
+    new Set(dates.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+  ).sort();
+}
+
+export function getRuntimeParkClosedDates(): string[] {
+  return runtimeParkClosedDates;
+}
 
 export function isParkClosedDate(date: Date | string | null | undefined): boolean {
   if (!date) return false;
   if (typeof date === 'string') {
     const clean = date.split('T')[0];
-    if (PARK_CLOSED_DATES.includes(clean)) return true;
+    if (runtimeParkClosedDates.includes(clean)) return true;
   }
   const d = parseToRODate(date);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return PARK_CLOSED_DATES.includes(`${year}-${month}-${day}`);
+  return runtimeParkClosedDates.includes(`${year}-${month}-${day}`);
 }
 
 export function isOperatingDay(date: Date | string): boolean {

@@ -468,14 +468,57 @@ export function isChaleBlockedForRange(
   return blockedDates.some((d) => d >= checkIn && d < checkOut);
 }
 
-// Datas oficialmente bloqueadas para hospedagem em chalés (Natal 24-25/12 e Recesso Ano Novo 31/12-01/01)
-export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'];
+// Datas oficialmente bloqueadas para hospedagem em chalés (Natal 24-25/12)
+export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25'];
+
+// Carrega os dias fechados do balneário (global_settings -> blocked_dates) e sincroniza com booking-types
+export async function getParkClosedDates(): Promise<string[]> {
+  const { PARK_CLOSED_DATES, setRuntimeParkClosedDates } = await import('./booking-types');
+  try {
+    const raw = await getGlobalSetting('blocked_dates', null);
+    if (raw === null || raw === undefined) {
+      setRuntimeParkClosedDates(PARK_CLOSED_DATES);
+      return [...PARK_CLOSED_DATES];
+    }
+    if (Array.isArray(raw)) {
+      const clean = Array.from(
+        new Set(raw.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+      ).sort();
+      // Se nunca foi inicializado com as datas oficiais de Ano Novo e veio vazio [] legado, inicializa com PARK_CLOSED_DATES
+      const hasInitializedFlag = await getGlobalSetting('blocked_dates_v2_init', false);
+      if (!hasInitializedFlag) {
+        const merged = Array.from(new Set([...clean, ...PARK_CLOSED_DATES])).sort();
+        setRuntimeParkClosedDates(merged);
+        return merged;
+      }
+      setRuntimeParkClosedDates(clean);
+      return clean;
+    }
+  } catch (err) {
+    console.warn('Erro ao carregar dias fechados do balneário:', err);
+  }
+  setRuntimeParkClosedDates(PARK_CLOSED_DATES);
+  return [...PARK_CLOSED_DATES];
+}
+
+export async function saveParkClosedDates(dates: string[]): Promise<boolean> {
+  const { setRuntimeParkClosedDates } = await import('./booking-types');
+  const clean = Array.from(
+    new Set(dates.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+  ).sort();
+  setRuntimeParkClosedDates(clean);
+  const ok = await updateGlobalSetting('blocked_dates', clean);
+  await updateGlobalSetting('blocked_dates_v2_init', true);
+  return ok;
+}
 
 export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]>> {
+  const parkClosed = await getParkClosedDates();
+  const baseBlocked = Array.from(new Set([...CHALE_OFFICIAL_BLOCKED_DATES, ...parkClosed])).sort();
   const normalized: Record<number, string[]> = {};
-  // Aplica bloqueios oficiais (Natal 24 e 25/12) a todos os chalés (01 ao 12)
+  // Aplica bloqueios oficiais (Natal + Dias Fechados do Balneário) a todos os chalés (01 ao 12)
   for (let id = 1; id <= 12; id += 1) {
-    normalized[id] = [...CHALE_OFFICIAL_BLOCKED_DATES];
+    normalized[id] = [...baseBlocked];
   }
   try {
     const raw = await getGlobalSetting('chale_blocked_dates', {});
