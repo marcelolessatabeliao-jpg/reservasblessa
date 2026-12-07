@@ -1472,13 +1472,10 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-xl gap-4">
+                            <div className="grid grid-cols-1 max-w-2xl gap-4">
                               <AdditionalSelector
-                                additionals={booking.additionals.filter(a => a.type === 'pesca')}
-                                onUpdate={(idx, updates) => {
-                                  const originalIndex = booking.additionals.findIndex(a => a.type === 'pesca');
-                                  updateAdditional(originalIndex, updates);
-                                }}
+                                additionals={booking.additionals}
+                                onUpdate={updateAdditional}
                               />
                             </div>
 
@@ -1547,13 +1544,10 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-xl gap-4">
+                            <div className="grid grid-cols-1 max-w-2xl gap-4">
                               <AdditionalSelector
-                                additionals={booking.additionals.filter(a => a.type === 'pesca')}
-                                onUpdate={(idx, updates) => {
-                                  const originalIndex = booking.additionals.findIndex(a => a.type === 'pesca');
-                                  updateAdditional(originalIndex, updates);
-                                }}
+                                additionals={booking.additionals}
+                                onUpdate={updateAdditional}
                               />
                             </div>
 
@@ -1607,13 +1601,10 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-xl gap-4">
+                            <div className="grid grid-cols-1 max-w-2xl gap-4">
                               <AdditionalSelector
-                                additionals={booking.additionals.filter(a => a.type === 'pesca')}
-                                onUpdate={(idx, updates) => {
-                                  const originalIndex = booking.additionals.findIndex(a => a.type === 'pesca');
-                                  updateAdditional(originalIndex, updates);
-                                }}
+                                additionals={booking.additionals}
+                                onUpdate={updateAdditional}
                               />
                             </div>
 

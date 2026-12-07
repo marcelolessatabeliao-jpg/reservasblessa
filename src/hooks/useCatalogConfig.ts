@@ -39,8 +39,9 @@ export function useCatalogConfig() {
     window.addEventListener('catalog_config_updated', handleLocalUpdate);
     window.addEventListener('global_setting_updated', handleGlobalSetting);
 
+    const channelName = `catalog-config-sync-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const channel = supabase
-      .channel('catalog-config-sync')
+      .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, (payload) => {
         const key = (payload?.new as any)?.key || (payload?.old as any)?.key;
         if (key === 'catalog_config' || key === 'total_quads' || key === 'disabled_chale_ids') {

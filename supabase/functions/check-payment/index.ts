@@ -224,6 +224,306 @@ Deno.serve(async (req) => {
       );
     }
 
+    // AÇÃO DE AUDITORIA SOMENTE LEITURA: Cruza TODAS as cobranças em aberto (PENDING/OVERDUE) do Asaas
+    // com todos os cadastros oficiais de public.club_records (paginado em lotes de 1.000)
+    if (action === 'audit-asaas-club') {
+      const fetchAsaasJson = async (path: string) => {
+        const res = await fetch(`${ASAAS_URL}${path}`, {
+          headers: { access_token: ASAAS_API_KEY },
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(`Asaas (${path}): ${json.errors?.[0]?.description || res.statusText}`);
+        }
+        return json;
+      };
+
+      const fetchAllAsaasPages = async (basePath: string, maxPages = 40) => {
+        const all: any[] = [];
+        const limit = 100;
+        for (let page = 0; page < maxPages; page++) {
+          const sep = basePath.includes('?') ? '&' : '?';
+          const json = await fetchAsaasJson(`${basePath}${sep}limit=${limit}&offset=${page * limit}`);
+          const chunk = Array.isArray(json?.data) ? json.data : [];
+          all.push(...chunk);
+          if (!json?.hasMore || chunk.length < limit) break;
+        }
+        return all;
+      };
+
+      const supabaseAdmin = createClient(
+        Deno.env.get('SUPABASE_URL') || '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+      );
+
+      // Carrega 100% de public.club_records com paginação .range() em lotes de 1.000
+      const fetchAllClubRecords = async () => {
+        const rows: any[] = [];
+        const pageSize = 1000;
+        for (let from = 0; from < 50000; from += pageSize) {
+          const { data, error } = await supabaseAdmin
+            .from('club_records')
+            .select('subscription_code, holder_name, holder_cpf, status, payload')
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+          const chunk = Array.isArray(data) ? data : [];
+          rows.push(...chunk);
+          if (chunk.length < pageSize) break;
+        }
+        return rows;
+      };
+
+      const [pendingPayments, overduePayments, allCustomers, clubRows] = await Promise.all([
+        fetchAllAsaasPages('/payments?status=PENDING', 40).catch(() => []),
+        fetchAllAsaasPages('/payments?status=OVERDUE', 20).catch(() => []),
+        fetchAllAsaasPages('/customers', 30).catch(() => []),
+        fetchAllClubRecords(),
+      ]);
+
+      const customerMap = new Map<string, { name: string; cpfCnpj: string }>();
+      for (const c of allCustomers) {
+        if (c?.id) {
+          customerMap.set(c.id, {
+            name: String(c.name || '').trim(),
+            cpfCnpj: String(c.cpfCnpj || '').replace(/\D/g, ''),
+          });
+        }
+      }
+
+      const normCpf = (v: any) => String(v || '').replace(/\D/g, '');
+      const normName = (v: any) =>
+        String(v || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+
+      const activeSubsByCpf = new Map<string, any[]>();
+      const activeSubsByName = new Map<string, any[]>();
+      const inactiveSubsByCpf = new Map<string, any[]>();
+      const inactiveSubsByName = new Map<string, any[]>();
+      const dependentsByCpf = new Map<string, Array<{ depName: string; depCard: string; titularCode: string; titularName: string; titularStatus: string }>>();
+      const dependentsByName = new Map<string, Array<{ depName: string; depCard: string; titularCode: string; titularName: string; titularStatus: string }>>();
+      const activeInvoiceByPaymentId = new Map<string, { code: string; holderName: string; status: string }>();
+      const inactiveInvoiceByPaymentId = new Map<string, { code: string; holderName: string; status: string }>();
+
+      const pushMap = (map: Map<string, any[]>, key: string, val: any) => {
+        if (!key) return;
+        const arr = map.get(key) || [];
+        arr.push(val);
+        map.set(key, arr);
+      };
+
+      for (const row of clubRows) {
+        const sub = row.payload || {};
+        const code = String(row.subscription_code || sub.subscriptionCode || '');
+        const holderName = String(row.holder_name || sub.holderName || '').trim();
+        const holderCpf = normCpf(row.holder_cpf || sub.holderCpf);
+        const holderNameNorm = normName(holderName);
+        const status = String(row.status || sub.status || 'ACTIVE').toUpperCase();
+        const isActive = status === 'ACTIVE' || status === 'PENDING_TRANSFER';
+
+        const summary = { code, holderName, holderCpf, status };
+        if (isActive) {
+          pushMap(activeSubsByCpf, holderCpf, summary);
+          pushMap(activeSubsByName, holderNameNorm, summary);
+        } else {
+          pushMap(inactiveSubsByCpf, holderCpf, summary);
+          pushMap(inactiveSubsByName, holderNameNorm, summary);
+        }
+
+        const invoices = Array.isArray(sub.invoices) ? sub.invoices : [];
+        for (const inv of invoices) {
+          if (inv?.asaasPaymentId) {
+            if (isActive) {
+              activeInvoiceByPaymentId.set(inv.asaasPaymentId, { code, holderName, status });
+            } else {
+              inactiveInvoiceByPaymentId.set(inv.asaasPaymentId, { code, holderName, status });
+            }
+          }
+        }
+
+        if (isActive && Array.isArray(sub.members)) {
+          for (const m of sub.members) {
+            if (String(m?.role || '').toUpperCase() === 'DEPENDENTE') {
+              const depCpf = normCpf(m.cpf);
+              const depNameNorm = normName(m.fullName || m.name);
+              const depEntry = {
+                depName: String(m.fullName || m.name || '').trim(),
+                depCard: String(m.cardNumber || ''),
+                titularCode: code,
+                titularName: holderName,
+                titularStatus: status,
+              };
+              pushMap(dependentsByCpf, depCpf, depEntry);
+              pushMap(dependentsByName, depNameNorm, depEntry);
+            }
+          }
+        }
+      }
+
+      const openPaymentsMap = new Map<string, any>();
+      for (const p of [...pendingPayments, ...overduePayments]) {
+        if (!p || p.deleted || !p.id) continue;
+        openPaymentsMap.set(p.id, p);
+      }
+      const openPayments = Array.from(openPaymentsMap.values());
+
+      // Detecta duplicidades (2+ cobranças em aberto no mesmo mês YYYY-MM ou 2+ carnês/assinaturas para o mesmo cliente)
+      const byCustomerKey = new Map<string, any[]>();
+      for (const p of openPayments) {
+        const cust = customerMap.get(p.customer) || { name: '', cpfCnpj: '' };
+        const key = cust.cpfCnpj || p.customer || p.id;
+        pushMap(byCustomerKey, key, p);
+      }
+
+      const duplicatePaymentIds = new Map<string, string>();
+      for (const [, list] of byCustomerKey.entries()) {
+        if (list.length < 2) continue;
+        const byMonth = new Map<string, any[]>();
+        const carneKeys = new Set<string>();
+        for (const p of list) {
+          const ym = String(p.dueDate || '').slice(0, 7);
+          if (ym) pushMap(byMonth, ym, p);
+          if (p.installment) carneKeys.add(`inst:${p.installment}`);
+          if (p.subscription) carneKeys.add(`sub:${p.subscription}`);
+        }
+        const multiCarne = carneKeys.size >= 2;
+        for (const [ym, monthList] of byMonth.entries()) {
+          if (monthList.length >= 2) {
+            for (const p of monthList) {
+              duplicatePaymentIds.set(
+                p.id,
+                `${monthList.length} cobranças em aberto no mês ${ym}${multiCarne ? ` (${carneKeys.size} carnês/assinaturas no Asaas)` : ''}`
+              );
+            }
+          }
+        }
+        if (multiCarne) {
+          for (const p of list) {
+            if (!duplicatePaymentIds.has(p.id)) {
+              duplicatePaymentIds.set(p.id, `Cliente possui ${carneKeys.size} carnês/assinaturas abertos no Asaas`);
+            }
+          }
+        }
+      }
+
+      const auditItems: any[] = [];
+      let totalOpenAsaasValue = 0;
+
+      for (const p of openPayments) {
+        const val = Number(p.value || 0);
+        totalOpenAsaasValue += val;
+
+        const cust = customerMap.get(p.customer) || { name: '', cpfCnpj: '' };
+        const cCpf = cust.cpfCnpj;
+        const cName = cust.name || `Cliente ${p.customer || '—'}`;
+        const cNameNorm = normName(cName);
+        const desc = String(p.description || '');
+
+        // Ignora reservas avulsas de Day Use / Chalé (não são mensalidades do Lessa Club)
+        const isParkReservation =
+          /day\s*use|chal[eé]|quiosque|quadriciclo|hospedagem|camping|entrada\s+parque|reserva\s+#/i.test(desc) &&
+          !/lessa\s*club|student|kids|professor|servidor|family|mensalidade|clube/i.test(desc);
+        if (isParkReservation) continue;
+
+        const activeSubs = (cCpf ? activeSubsByCpf.get(cCpf) : null) || activeSubsByName.get(cNameNorm) || [];
+        const inactiveSubs = (cCpf ? inactiveSubsByCpf.get(cCpf) : null) || inactiveSubsByName.get(cNameNorm) || [];
+        const depLinks = (cCpf ? dependentsByCpf.get(cCpf) : null) || dependentsByName.get(cNameNorm) || [];
+        const knownActiveInv = activeInvoiceByPaymentId.get(p.id);
+        const knownInactiveInv = inactiveInvoiceByPaymentId.get(p.id);
+        const dupReason = duplicatePaymentIds.get(p.id);
+
+        let category: 'DEPENDENTE_VINCULADO' | 'CADASTRO_CANCELADO_INATIVO' | 'DUPLICIDADE_CARNE' | 'ORFA_NO_ASAAS' | null = null;
+        let reason = '';
+        let clubCode = knownActiveInv?.code || activeSubs[0]?.code || knownInactiveInv?.code || inactiveSubs[0]?.code || '';
+        let clubHolderName = knownActiveInv?.holderName || activeSubs[0]?.holderName || knownInactiveInv?.holderName || inactiveSubs[0]?.holderName || '';
+        let clubStatus = knownActiveInv?.status || activeSubs[0]?.status || knownInactiveInv?.status || inactiveSubs[0]?.status || 'NAO_ENCONTRADO';
+        let titularCode = '';
+        let titularName = '';
+
+        if (depLinks.length > 0 && activeSubs.length === 0) {
+          category = 'DEPENDENTE_VINCULADO';
+          titularCode = depLinks[0].titularCode;
+          titularName = depLinks[0].titularName;
+          reason = `Dependente vinculado ao titular ${titularCode} (${titularName}), mas ainda possui cobrança própria em aberto no Asaas.`;
+        } else if (activeSubs.length === 0 && (inactiveSubs.length > 0 || knownInactiveInv)) {
+          category = 'CADASTRO_CANCELADO_INATIVO';
+          reason = `Cadastro ${clubCode} está ${clubStatus} no Lessa Club, mas a cobrança continuou em aberto no Asaas.`;
+        } else if (dupReason) {
+          category = 'DUPLICIDADE_CARNE';
+          reason = dupReason;
+        } else if (!knownActiveInv) {
+          category = 'ORFA_NO_ASAAS';
+          reason =
+            activeSubs.length > 0
+              ? `Cobrança em aberto no Asaas não consta nas faturas atuais do cadastro ${clubCode} (possivelmente excluída/cancelada só no painel).`
+              : `Cliente/CPF não possui cadastro ativo no Lessa Club (cobrança órfã no Asaas).`;
+        }
+
+        if (category) {
+          auditItems.push({
+            paymentId: p.id,
+            customerId: p.customer || '',
+            customerName: cName,
+            customerCpf: cCpf,
+            dueDate: p.dueDate || '',
+            value: val,
+            status: p.status || '',
+            billingType: p.billingType || '',
+            description: desc,
+            installment: p.installment || null,
+            subscription: p.subscription || null,
+            invoiceUrl: p.invoiceUrl || '',
+            category,
+            reason,
+            clubCode,
+            clubHolderName,
+            clubStatus,
+            titularCode,
+            titularName,
+          });
+        }
+      }
+
+      auditItems.sort((a, b) => {
+        const catOrder: Record<string, number> = {
+          DEPENDENTE_VINCULADO: 1,
+          CADASTRO_CANCELADO_INATIVO: 2,
+          DUPLICIDADE_CARNE: 3,
+          ORFA_NO_ASAAS: 4,
+        };
+        const diff = (catOrder[a.category] || 9) - (catOrder[b.category] || 9);
+        if (diff !== 0) return diff;
+        const nameDiff = String(a.customerName || '').localeCompare(String(b.customerName || ''));
+        if (nameDiff !== 0) return nameDiff;
+        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
+      });
+
+      const stats = {
+        totalOpenAsaasPayments: openPayments.length,
+        totalOpenAsaasValue: Math.round(totalOpenAsaasValue * 100) / 100,
+        totalClubRecords: clubRows.length,
+        totalFlagged: auditItems.length,
+        totalFlaggedValue: Math.round(auditItems.reduce((s, i) => s + Number(i.value || 0), 0) * 100) / 100,
+        dependentsWithCharges: auditItems.filter((i) => i.category === 'DEPENDENTE_VINCULADO').length,
+        cancelledOrInactiveCharges: auditItems.filter((i) => i.category === 'CADASTRO_CANCELADO_INATIVO').length,
+        duplicateOrMultiCarneCharges: auditItems.filter((i) => i.category === 'DUPLICIDADE_CARNE').length,
+        orphanCharges: auditItems.filter((i) => i.category === 'ORFA_NO_ASAAS').length,
+      };
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          generatedAt: new Date().toISOString(),
+          stats,
+          items: auditItems,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
     // AÇÃO EM LOTE: Listar clientes com assinaturas/parcelas ativas ou em aberto no Asaas (somente leitura/prévia)
     if (action === 'list-asaas-installments') {
       const fetchAsaasJson = async (path: string) => {

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
+import { AsaasAuditDialog } from '@/components/club/AsaasAuditDialog';
 import {
   Users,
+  ShieldAlert,
   ArrowRightLeft,
   UserPlus,
   CreditCard,
@@ -1637,6 +1639,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
   // Pre-Paid Registration Link Modal (Cadastro com pagamento pré-confirmado / balcão)
   const [prePaidLinkModalOpen, setPrePaidLinkModalOpen] = useState(false);
+  const [asaasAuditModalOpen, setAsaasAuditModalOpen] = useState(false);
   const [prePaidPlanCode, setPrePaidPlanCode] = useState<string>('ADULTO');
   const [prePaidDepsCounts, setPrePaidDepsCounts] = useState<Record<string, number>>({
     KIDS: 0,
@@ -7788,6 +7791,16 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                   size="sm"
                   type="button"
                   variant="outline"
+                  onClick={() => setAsaasAuditModalOpen(true)}
+                  className="border-amber-500 text-amber-950 bg-amber-50 hover:bg-amber-100 font-bold w-full sm:w-auto cursor-pointer"
+                  title="Auditar cobranças em aberto no Asaas (dependentes vinculados, cancelados, duplicidades e órfãs)"
+                >
+                  <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-600" /> Auditoria Asaas
+                </Button>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
                   disabled={isSyncingRecentPayments}
                   onClick={handleSyncRecentPayments}
                   className="border-emerald-700 text-emerald-900 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-950 font-bold w-full sm:w-auto cursor-pointer"
@@ -10089,9 +10102,19 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                 size="sm"
                 type="button"
                 variant="outline"
+                onClick={() => setAsaasAuditModalOpen(true)}
+                className="shrink-0 whitespace-nowrap text-xs border-amber-500 text-amber-950 bg-amber-50 hover:bg-amber-100 font-bold ml-auto cursor-pointer"
+                title="Auditar cobranças em aberto no Asaas (dependentes vinculados, cancelados, duplicidades e órfãs)"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 mr-1.5 text-amber-600" /> Auditoria Asaas
+              </Button>
+              <Button
+                size="sm"
+                type="button"
+                variant="outline"
                 disabled={isSyncingRecentPayments}
                 onClick={handleSyncRecentPayments}
-                className="shrink-0 whitespace-nowrap text-xs border-emerald-700 text-emerald-900 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-950 font-bold ml-auto cursor-pointer"
+                className="shrink-0 whitespace-nowrap text-xs border-emerald-700 text-emerald-900 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-950 font-bold cursor-pointer"
                 title="Sincronizar baixas e pagamentos recentes confirmados no Asaas"
               >
                 <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isSyncingRecentPayments ? 'animate-spin' : ''}`} /> Sincronizar Baixas (Asaas)
@@ -27138,6 +27161,8 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AsaasAuditDialog open={asaasAuditModalOpen} onOpenChange={setAsaasAuditModalOpen} />
     </div>
   );
 };
