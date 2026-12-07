@@ -1,4 +1,28 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "cartaobl.com.br"
+        }
+      ],
+      "destination": "https://assinatura.balneariolessa.com.br",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cartaobl.com.br"
+        }
+      ],
+      "destination": "https://assinatura.balneariolessa.com.br",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
