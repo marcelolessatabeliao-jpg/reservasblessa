@@ -1703,6 +1703,11 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
     window.open(waUrl, '_blank');
   };
 
+  // Garante que ao trocar de aba ou voltar do detalhe de um cliente, a página volte sempre ao topo (evita cair no meio da lista)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeTab, selectedSubForDetail === null]);
+
   // Manual Registration Modal & Tab (PF / PJ + Custom Family - Replicating Labcard Layout)
   const [newSubModalOpen, setNewSubModalOpen] = useState(false);
   const [personType, setPersonType] = useState<'PF' | 'PJ'>('PF');
@@ -7714,8 +7719,8 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
             Cadastrados | Ativos | Inativos | Pendentes p/ Transferência | Pendentes |
             Cancelados | Via site
         ===================================================================== */}
-        <TabsContent value="associados" className="space-y-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-4">
+        <TabsContent value="associados" className="space-y-4" style={{ overflowAnchor: 'none' }}>
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-4" style={{ overflowAnchor: 'none' }}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base sm:text-lg font-black text-slate-900">
@@ -7813,8 +7818,8 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
               </button>
             </div>
 
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-              <div className="relative flex-1">
+            <div className="flex flex-col items-stretch gap-3">
+              <div className="relative w-full">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <Input
                   value={subSearch}
