@@ -14,6 +14,8 @@ export interface CashbackConfig {
   maxRedeemPercent: number;
   /** Se true, exige que o associado esteja sem mensalidades vencidas no Lessa Club para resgatar */
   requireUpToDateClub: boolean;
+  /** Se true (padrão), apenas CPFs de associados ativos/existentes no Lessa Club geram e resgatam cashback */
+  onlyClubMembers: boolean;
   updatedAt?: string;
 }
 
@@ -25,6 +27,7 @@ export const DEFAULT_CASHBACK_CONFIG: CashbackConfig = {
   expirationDays: 180,
   maxRedeemPercent: 100,
   requireUpToDateClub: false,
+  onlyClubMembers: true,
 };
 
 export type CashbackTxType = 'EARN' | 'REDEEM' | 'ADJUST';
@@ -87,6 +90,7 @@ export const fetchCashbackConfig = async (force = false): Promise<CashbackConfig
         percent: Math.max(0, Math.min(100, Number(data.value.percent ?? DEFAULT_CASHBACK_CONFIG.percent))),
         expirationDays: Math.max(0, Math.round(Number(data.value.expirationDays ?? DEFAULT_CASHBACK_CONFIG.expirationDays))),
         maxRedeemPercent: Math.max(1, Math.min(100, Number(data.value.maxRedeemPercent ?? DEFAULT_CASHBACK_CONFIG.maxRedeemPercent))),
+        onlyClubMembers: data.value.onlyClubMembers !== undefined ? Boolean(data.value.onlyClubMembers) : true,
         updatedAt: data.updated_at || data.value.updatedAt,
       };
       cachedConfig = merged;
@@ -108,6 +112,7 @@ export const saveCashbackConfig = async (config: CashbackConfig): Promise<Cashba
     expirationDays: Math.max(0, Math.round(Number(config.expirationDays) || 0)),
     maxRedeemPercent: Math.max(1, Math.min(100, Number(config.maxRedeemPercent) || 100)),
     requireUpToDateClub: Boolean(config.requireUpToDateClub),
+    onlyClubMembers: config.onlyClubMembers !== undefined ? Boolean(config.onlyClubMembers) : true,
     updatedAt: new Date().toISOString(),
   };
 
@@ -272,6 +277,92 @@ export const calculateMaxCashbackRedemption = (
   return Math.max(0, roundMoney(Math.min(availableBalance, maxByPct, orderAmount)));
 };
 
+export interface ClubMemberCheckResult {
+  isMember: boolean;
+  subscriptionCode?: string | null;
+  holderName?: string | null;
+  status?: string | null;
+  hasOverdue?: boolean;
+}
+
+const formatCpfDots = (digits: string): string => {
+  const d = digits.replace(/\D/g, '').padStart(11, '0');
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+};
+
+/**
+ * Verifica na fonte soberana `public.club_records` se o CPF pertence a um associado existente
+ * (titular ou dependente de cadastro não cancelado) do Lessa Club.
+ */
+export const findClubMemberByCpf = async (rawCpf?: string | null): Promise<ClubMemberCheckResult> => {
+  const cpf = cleanCashbackCpf(rawCpf);
+  if (cpf.length !== 11) {
+    return { isMember: false };
+  }
+  const formatted = formatCpfDots(cpf);
+  const blockedStatuses = new Set(['CANCELLED', 'CANCELED']);
+
+  try {
+    // 1. Busca direta rápida por holder_cpf (titular)
+    const { data: holderRows, error: holderErr } = await (supabase as any)
+      .from('club_records')
+      .select('subscription_code, holder_name, holder_cpf, status, payload')
+      .or(`holder_cpf.eq.${cpf},holder_cpf.eq.${formatted}`);
+
+    if (!holderErr && Array.isArray(holderRows) && holderRows.length > 0) {
+      const validRow =
+        holderRows.find((r: any) => String(r.status || '').toUpperCase() === 'ACTIVE') ||
+        holderRows.find((r: any) => !blockedStatuses.has(String(r.status || '').toUpperCase()));
+      if (validRow) {
+        const invoices = Array.isArray(validRow.payload?.invoices) ? validRow.payload.invoices : [];
+        const hasOverdue = invoices.some((inv: any) => String(inv?.status || '').toUpperCase() === 'OVERDUE');
+        return {
+          isMember: true,
+          subscriptionCode: validRow.subscription_code || null,
+          holderName: validRow.holder_name || null,
+          status: validRow.status || null,
+          hasOverdue,
+        };
+      }
+    }
+
+    // 2. Caso não seja titular, verifica dependentes em cadastros ativos (paginado em lotes de 1.000)
+    let offset = 0;
+    while (true) {
+      const { data: batch, error: batchErr } = await (supabase as any)
+        .from('club_records')
+        .select('subscription_code, holder_name, status, payload')
+        .in('status', ['ACTIVE', 'PENDING_TRANSFER'])
+        .range(offset, offset + 999);
+
+      if (batchErr || !Array.isArray(batch) || batch.length === 0) break;
+
+      for (const row of batch) {
+        const members = Array.isArray(row.payload?.members) ? row.payload.members : [];
+        const foundDep = members.some((m: any) => cleanCashbackCpf(m?.cpf) === cpf);
+        if (foundDep) {
+          const invoices = Array.isArray(row.payload?.invoices) ? row.payload.invoices : [];
+          const hasOverdue = invoices.some((inv: any) => String(inv?.status || '').toUpperCase() === 'OVERDUE');
+          return {
+            isMember: true,
+            subscriptionCode: row.subscription_code || null,
+            holderName: row.holder_name || null,
+            status: row.status || null,
+            hasOverdue,
+          };
+        }
+      }
+
+      if (batch.length < 1000) break;
+      offset += 1000;
+    }
+  } catch (err) {
+    console.warn('[cashback] Erro ao verificar CPF de associado em club_records:', err);
+  }
+
+  return { isMember: false };
+};
+
 /**
  * Credita cashback automaticamente ao confirmar pagamento de Mensalidade ou Reserva.
  * É 100% idempotente pelo referenceId (nunca credita duas vezes a mesma fatura/reserva).
@@ -304,6 +395,19 @@ export const awardCashbackForPayment = async (params: {
       return { awarded: false, amount: 0 };
     }
 
+    let resolvedSubCode = params.subscriptionCode || null;
+
+    // Regra de exclusividade: se onlyClubMembers estiver ativo (padrão), reservas só geram cashback para CPFs de associados já existentes no Lessa Club
+    if (config.onlyClubMembers && params.source === 'RESERVA') {
+      const memberCheck = await findClubMemberByCpf(cpf);
+      if (!memberCheck.isMember) {
+        return { awarded: false, amount: 0 };
+      }
+      if (!resolvedSubCode && memberCheck.subscriptionCode) {
+        resolvedSubCode = memberCheck.subscriptionCode;
+      }
+    }
+
     const creditAmount = roundMoney((params.paidAmount * config.percent) / 100);
     if (creditAmount <= 0) {
       return { awarded: false, amount: 0 };
@@ -316,7 +420,7 @@ export const awardCashbackForPayment = async (params: {
 
     const { error } = await (supabase as any).from('club_cashback_ledger').insert({
       cpf,
-      subscription_code: params.subscriptionCode || null,
+      subscription_code: resolvedSubCode,
       customer_name: (params.customerName || 'Cliente').trim(),
       customer_phone: params.customerPhone || null,
       tx_type: 'EARN',

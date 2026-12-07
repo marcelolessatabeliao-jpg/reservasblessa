@@ -23,12 +23,14 @@ import { trackFBEvent } from '@/utils/pixel-events';
 import {
   CashbackConfig,
   CashbackSummary,
+  ClubMemberCheckResult,
   DEFAULT_CASHBACK_CONFIG,
   awardCashbackForPayment,
   calculateMaxCashbackRedemption,
   cleanCashbackCpf,
   fetchCashbackConfig,
   fetchCashbackSummaryByCpf,
+  findClubMemberByCpf,
   redeemCashbackBalance,
 } from '@/lib/cashback-service';
 import { getClubStateSync } from '@/lib/club-service';
@@ -106,9 +108,10 @@ export function BookingOverview({
   const { getPrice } = useServices();
   const { toast } = useToast();
 
-  // Programa de Cashback (consulta por CPF + resgate + crédito automático ao confirmar pagamento)
+  // Programa de Cashback (consulta por CPF + validação de associado + resgate + crédito automático ao confirmar pagamento)
   const [cashbackConfig, setCashbackConfig] = useState<CashbackConfig>(DEFAULT_CASHBACK_CONFIG);
   const [cashbackSummary, setCashbackSummary] = useState<CashbackSummary | null>(null);
+  const [clubMemberCheck, setClubMemberCheck] = useState<ClubMemberCheckResult | null>(null);
   const [useCashback, setUseCashback] = useState(false);
   const cashbackProcessedRef = useRef<string | null>(null);
 
@@ -120,19 +123,37 @@ export function BookingOverview({
     const cpfDigits = cleanCashbackCpf(booking.entry.cpf);
     if (cpfDigits.length !== 11) {
       setCashbackSummary(null);
+      setClubMemberCheck(null);
       setUseCashback(false);
       return;
     }
     let cancelled = false;
-    void fetchCashbackSummaryByCpf(cpfDigits).then((sum) => {
-      if (!cancelled) setCashbackSummary(sum);
+    void Promise.all([
+      fetchCashbackSummaryByCpf(cpfDigits),
+      findClubMemberByCpf(cpfDigits),
+    ]).then(([sum, memberCheck]) => {
+      if (!cancelled) {
+        setCashbackSummary(sum);
+        setClubMemberCheck(memberCheck);
+        if (cashbackConfig.onlyClubMembers && !memberCheck.isMember) {
+          setUseCashback(false);
+        }
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [booking.entry.cpf]);
+  }, [booking.entry.cpf, cashbackConfig.onlyClubMembers]);
+
+  const isEligibleForCashback = useMemo(() => {
+    if (!cashbackConfig.enabled) return false;
+    if (!cashbackConfig.onlyClubMembers) return true;
+    return Boolean(clubMemberCheck?.isMember);
+  }, [cashbackConfig.enabled, cashbackConfig.onlyClubMembers, clubMemberCheck]);
 
   const maxCashbackUsable = useMemo(() => {
+    if (!isEligibleForCashback) return 0;
+    if (cashbackConfig.requireUpToDateClub && clubMemberCheck?.hasOverdue) return 0;
     if (!cashbackSummary || cashbackSummary.availableBalance <= 0 || totals.total <= 0) return 0;
     let maxAmt = calculateMaxCashbackRedemption(
       totals.total,
@@ -145,7 +166,7 @@ export function BookingOverview({
       maxAmt = Math.max(0, Number((totals.total - 5).toFixed(2)));
     }
     return maxAmt;
-  }, [cashbackSummary, totals.total, cashbackConfig]);
+  }, [isEligibleForCashback, cashbackConfig, clubMemberCheck, cashbackSummary, totals.total]);
 
   const appliedCashbackDiscount = useCashback ? maxCashbackUsable : 0;
   const effectivePayableTotal = Math.max(
@@ -1554,13 +1575,13 @@ export function BookingOverview({
           </div>
         </div>
 
-        {/* CARD DE SALDO DE CASHBACK DISPONÍVEL PARA RESGATE NA RESERVA */}
+        {/* CARD DE CASHBACK: RESGATE PARA ASSOCIADOS OU CONVITE PARA SE ASSOCIAR */}
         {cashbackConfig.enabled && cashbackSummary && maxCashbackUsable > 0 && !paymentConfirmed && (
           <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50 border-2 border-amber-400 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-slate-950">
-                  ✨ Cashback Disponível
+                  ✨ Cashback Associado Disponível
                 </span>
                 <span className="text-xs font-black text-emerald-900">
                   Saldo: {formatCurrency(cashbackSummary.availableBalance)}
@@ -1585,6 +1606,32 @@ export function BookingOverview({
               {useCashback ? `Cashback Aplicado (-${formatCurrency(appliedCashbackDiscount)})` : `Usar ${formatCurrency(maxCashbackUsable)}`}
             </label>
           </div>
+        )}
+
+        {cashbackConfig.enabled && cashbackConfig.earnOnBookings && cashbackConfig.percent > 0 && totals.total > 0 && !paymentConfirmed && (
+          isEligibleForCashback && clubMemberCheck?.isMember ? (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-emerald-900">
+              <span>
+                🎁 <strong>Associado Lessa Club reconhecido!</strong> Você ganhará{' '}
+                <strong>{formatCurrency(Math.round((effectivePayableTotal * cashbackConfig.percent)) / 100)}</strong> ({cashbackConfig.percent}%) de Cashback ao confirmar esta reserva.
+              </span>
+            </div>
+          ) : cashbackConfig.onlyClubMembers ? (
+            <div className="bg-amber-50/80 border border-amber-300/80 rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
+              <span>
+                🎁 <strong>Cashback exclusivo para associados Lessa Club:</strong> sócios ganham{' '}
+                <strong>{cashbackConfig.percent}% ({formatCurrency(Math.round((totals.total * cashbackConfig.percent)) / 100)})</strong> de volta nesta reserva!
+              </span>
+              <a
+                href="/assinatura"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-black uppercase text-emerald-800 hover:text-emerald-950 underline whitespace-nowrap shrink-0"
+              >
+                Seja Associado →
+              </a>
+            </div>
+          ) : null
         )}
 
           <div className="flex flex-col gap-4">

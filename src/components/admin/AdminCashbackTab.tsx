@@ -461,6 +461,15 @@ export const AdminCashbackTab: React.FC<AdminCashbackTabProps> = ({ toast }) => 
               />
               Gerar em Reservas pagas
             </label>
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer font-bold">
+              <input
+                type="checkbox"
+                checked={config.onlyClubMembers}
+                onChange={(e) => setConfig({ ...config, onlyClubMembers: e.target.checked })}
+                className="accent-emerald-700"
+              />
+              Exclusivo para Associados Lessa Club (visitantes não acumulam)
+            </label>
             <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
