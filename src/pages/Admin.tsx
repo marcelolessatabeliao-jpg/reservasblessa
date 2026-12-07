@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { isValidCPF } from '@/utils/cpf-validator';
-import { saveBooking, getBookedKioskIds, getQuadAvailability, getGlobalSetting, updateGlobalSetting, rescheduleReservation, type OrderItemInput } from '@/lib/booking-service';
+import { saveBooking, getBookedKioskIds, getQuadAvailability, getGlobalSetting, updateGlobalSetting, getParkClosedDates, saveParkClosedDates, rescheduleReservation, type OrderItemInput } from '@/lib/booking-service';
 import { format, isToday, isTomorrow, isThisWeek, parseISO, isBefore, startOfDay, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
@@ -12,7 +12,7 @@ import {
   User, Phone, CalendarPlus, Tag, History, ChevronDown, ChevronUp,
   Clock, CheckCircle, AlertTriangle, FileCheck, StickyNote,
   CalendarRange, QrCode, DollarSign, UserCheck, Hash, ArrowRight,
-  MessageCircle, Circle, Upload, HelpCircle, CreditCard, Home, Sparkles
+  MessageCircle, Circle, Upload, HelpCircle, CreditCard, Home, Sparkles, Ban
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -710,6 +710,9 @@ export default function Admin() {
   const [totalQuads, setTotalQuads] = useState<number>(3);
   const [disableFutebolSabao, setDisableFutebolSabao] = useState(false);
   const [disablePesca, setDisablePesca] = useState(false);
+  const [parkClosedDates, setParkClosedDates] = useState<string[]>([]);
+  const [newParkClosedDate, setNewParkClosedDate] = useState<string>('');
+  const [isSavingParkClosedDates, setIsSavingParkClosedDates] = useState(false);
   const [disableQuads, setDisableQuads] = useState(false);
   const [disabledQuadSlots, setDisabledQuadSlots] = useState<string[]>([]);
   const [disableKiosks, setDisableKiosks] = useState(false);
@@ -854,6 +857,8 @@ export default function Admin() {
       
       const pescaBlocked = await getGlobalSetting('disable_pesca', false);
       setDisablePesca(!!pescaBlocked);
+      const closedDatesLoaded = await getParkClosedDates();
+      if (Array.isArray(closedDatesLoaded)) setParkClosedDates(closedDatesLoaded);
       
       const quadsBlocked = await getGlobalSetting('disable_quads', false);
       setDisableQuads(!!quadsBlocked);
@@ -2203,9 +2208,118 @@ export default function Admin() {
     }
   };
 
+  const handleAddParkClosedDate = async () => {
+    if (!newParkClosedDate || !/^\d{4}-\d{2}-\d{2}$/.test(newParkClosedDate)) return;
+    if (parkClosedDates.includes(newParkClosedDate)) {
+      setNewParkClosedDate('');
+      return;
+    }
+    setIsSavingParkClosedDates(true);
+    const next = Array.from(new Set([...parkClosedDates, newParkClosedDate])).sort();
+    const ok = await saveParkClosedDates(next);
+    setParkClosedDates(next);
+    setNewParkClosedDate('');
+    setIsSavingParkClosedDates(false);
+    toast({
+      title: ok ? 'Dia fechado adicionado!' : 'Erro ao salvar dia fechado',
+      description: ok
+        ? 'Todas as reservas (Day Use, Quiosques, Quads, Camping e Chalés) foram bloqueadas nesta data.'
+        : 'Não foi possível sincronizar com o servidor.',
+      variant: ok ? 'default' : 'destructive',
+    });
+  };
+
+  const handleRemoveParkClosedDate = async (dateStrToRemove: string) => {
+    setIsSavingParkClosedDates(true);
+    const next = parkClosedDates.filter((d) => d !== dateStrToRemove);
+    const ok = await saveParkClosedDates(next);
+    setParkClosedDates(next);
+    setIsSavingParkClosedDates(false);
+    toast({
+      title: ok ? 'Data reaberta!' : 'Erro ao reabrir data',
+      description: ok
+        ? 'As reservas para esta data voltaram a ficar liberadas no site.'
+        : 'Não foi possível sincronizar com o servidor.',
+      variant: ok ? 'default' : 'destructive',
+    });
+  };
+
   const renderDisponibilidadeTab = () => {
     return (
       <div className="space-y-8 animate-in fade-in duration-500">
+        {/* CONTROLE DE DIAS FECHADOS DO BALNEÁRIO (BLOQUEIO TOTAL DE RESERVAS) */}
+        <Card className="bg-white border-2 border-rose-200 shadow-lg rounded-3xl overflow-hidden">
+          <div className="p-5 border-b border-rose-200 bg-rose-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Ban className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h4 className="font-black text-sm sm:text-base text-rose-950 uppercase tracking-wide">
+                  Dias Fechados do Balneário (Bloqueio Total)
+                </h4>
+                <p className="text-xs font-bold text-rose-700/90 leading-tight">
+                  Bloqueia automaticamente Day Use, Quiosques, Quadriciclos, Camping e Chalés no site
+                </p>
+              </div>
+            </div>
+            <Badge className="bg-rose-600 text-white font-black text-xs uppercase px-3 py-1 shrink-0 w-fit">
+              {parkClosedDates.length} {parkClosedDates.length === 1 ? 'Dia Fechado' : 'Dias Fechados'}
+            </Badge>
+          </div>
+
+          <div className="p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-md">
+              <input
+                type="date"
+                value={newParkClosedDate}
+                onChange={(e) => setNewParkClosedDate(e.target.value)}
+                className="flex-1 h-10 rounded-xl border-2 border-slate-200 px-3 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-rose-500"
+              />
+              <Button
+                type="button"
+                disabled={!newParkClosedDate || isSavingParkClosedDates}
+                onClick={handleAddParkClosedDate}
+                className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 mr-1" /> Bloquear Dia
+              </Button>
+            </div>
+
+            {parkClosedDates.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center text-xs font-semibold text-slate-500">
+                Nenhum dia fechado cadastrado. Todas as datas de funcionamento estão liberadas.
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {parkClosedDates.map((dStr) => {
+                  let formattedLabel = dStr;
+                  try {
+                    formattedLabel = format(parseISO(dStr), "dd/MM/yyyy (EEEE)", { locale: ptBR });
+                  } catch {}
+                  return (
+                    <span
+                      key={dStr}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 font-black text-xs"
+                    >
+                      <span>{formattedLabel}</span>
+                      <button
+                        type="button"
+                        disabled={isSavingParkClosedDates}
+                        onClick={() => handleRemoveParkClosedDate(dStr)}
+                        title="Reabrir esta data"
+                        className="w-5 h-5 rounded-full bg-rose-200 hover:bg-rose-600 hover:text-white text-rose-800 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </Card>
+
         {/* CENTRAL DE CATÁLOGO, PREÇOS, QUANTIDADES E NOVOS PRODUTOS */}
         <AdminCatalogPanel />
 
