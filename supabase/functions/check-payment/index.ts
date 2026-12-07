@@ -543,6 +543,106 @@ Deno.serve(async (req) => {
       );
     }
 
+    // AÇÃO: Limpar cobranças antigas não pagas de RESERVAS DO PARQUE (Day Use, Chalé, Quiosque, Quadriciclo, Camping) no Asaas
+    if (action === 'cleanup-old-park-reservations') {
+      const dryRun = Boolean(body.dryRun);
+      const cutoffDate = String(body.cutoffDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+
+      const fetchAsaasJson = async (path: string) => {
+        const res = await fetch(`${ASAAS_URL}${path}`, {
+          headers: { access_token: ASAAS_API_KEY },
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(`Asaas (${path}): ${json.errors?.[0]?.description || res.statusText}`);
+        }
+        return json;
+      };
+
+      const fetchAllAsaasPages = async (basePath: string, maxPages = 30) => {
+        const all: any[] = [];
+        const limit = 100;
+        for (let page = 0; page < maxPages; page++) {
+          const sep = basePath.includes('?') ? '&' : '?';
+          const json = await fetchAsaasJson(`${basePath}${sep}limit=${limit}&offset=${page * limit}`);
+          const chunk = Array.isArray(json?.data) ? json.data : [];
+          all.push(...chunk);
+          if (!json?.hasMore || chunk.length < limit) break;
+        }
+        return all;
+      };
+
+      const [pendingPayments, overduePayments] = await Promise.all([
+        fetchAllAsaasPages('/payments?status=PENDING', 30).catch(() => []),
+        fetchAllAsaasPages('/payments?status=OVERDUE', 20).catch(() => []),
+      ]);
+
+      const openMap = new Map<string, any>();
+      for (const p of [...pendingPayments, ...overduePayments]) {
+        if (!p || p.deleted || !p.id) continue;
+        openMap.set(p.id, p);
+      }
+
+      const targets: any[] = [];
+      for (const p of openMap.values()) {
+        const desc = String(p.description || '');
+        const dueDate = String(p.dueDate || '').slice(0, 10);
+        const dateCreated = String(p.dateCreated || '').slice(0, 10);
+        const isClub = /lessa\s*club|student|kids|professor|servidor|family|mensalidade|clube/i.test(desc);
+        const isParkReservation =
+          !isClub &&
+          /day\s*use|chal[eé]|quiosque|quadriciclo|hospedagem|camping|entrada\s+parque|reserva\s+#|balne[aá]rio\s+lessa/i.test(desc);
+
+        // Antiga: vencimento anterior a hoje OU criada antes de hoje e ainda não paga
+        const isOld = (dueDate && dueDate < cutoffDate) || (dateCreated && dateCreated < cutoffDate);
+        if (isParkReservation && isOld && !p.installment && !p.subscription) {
+          targets.push(p);
+        }
+      }
+
+      let deletedCount = 0;
+      let deletedValue = 0;
+      const sample: any[] = [];
+
+      for (const p of targets) {
+        if (!dryRun) {
+          const delRes = await fetch(`${ASAAS_URL}/payments/${p.id}`, {
+            method: 'DELETE',
+            headers: { access_token: ASAAS_API_KEY },
+          });
+          if (delRes.ok) {
+            deletedCount += 1;
+            deletedValue += Number(p.value || 0);
+          }
+        } else {
+          deletedValue += Number(p.value || 0);
+        }
+        if (sample.length < 20) {
+          sample.push({
+            id: p.id,
+            dueDate: p.dueDate,
+            dateCreated: p.dateCreated,
+            value: p.value,
+            status: p.status,
+            description: p.description,
+          });
+        }
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          dryRun,
+          cutoffDate,
+          totalFound: targets.length,
+          deletedCount,
+          totalValue: Math.round(deletedValue * 100) / 100,
+          sample,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
     // AÇÃO EM LOTE: Listar clientes com assinaturas/parcelas ativas ou em aberto no Asaas (somente leitura/prévia)
     if (action === 'list-asaas-installments') {
       const fetchAsaasJson = async (path: string) => {
