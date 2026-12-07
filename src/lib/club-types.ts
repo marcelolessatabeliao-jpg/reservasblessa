@@ -979,7 +979,9 @@ export const DEFAULT_CONTRACT_TEMPLATES: ClubContractTemplate[] = [
     a) Se o veículo que transporta os associados corresponde exatamente ao modelo e placa cadastrados;<br/>
     b) Se o adesivo perfurado está devidamente aplicado, íntegro e visível no vidro.<br/>
     2.3. Caso o Permutante e seus dependentes compareçam em outro veículo (de aplicativo, emprestado, carona, etc.) ou sem o veículo cadastrado, <strong>o benefício da gratuidade não será aplicado</strong>, ficando o acesso condicionado ao pagamento regular de entrada/day use.<br/>
-    2.4. Em caso de manutenção mecânica, conserto, avaria ou substituição do veículo cadastrado, o Permutante deverá comunicar previamente à administração do Balneário para regularização e nova aplicação do adesivo, ficando o benefício suspenso até a nova vistoria.
+    <strong>2.4. Troca de Adesivo (Taxa de R$ 150,00) e Remoção Manual:</strong><br/>
+    a) <strong>Só haverá troca/reaplicação de adesivo</strong> exclusivamente por motivos de <strong>troca de carro (substituição do veículo cadastrado)</strong> ou por <strong>danos no vidro com necessidade de troca</strong>, mediante comunicação prévia à administração do Balneário, atualização cadastral e pagamento de <strong>taxa de R$ 150,00 (cento e cinquenta reais)</strong>, ficando o benefício suspenso até a nova aplicação e vistoria;<br/>
+    b) <strong>Remoção manual por qualquer outro motivo:</strong> Para o Permutante que retirar/remover o adesivo manualmente por qualquer outro motivo (fora troca de carro ou danos no vidro), <strong>não haverá troca mediante taxa</strong> — o benefício será cancelado e o interessado deverá <strong>entrar novamente na fila de espera e aguardar uma nova chamada</strong> para eventual adesivagem futura.
   </div>
 
   <div style="margin-bottom: 18px;">
@@ -1003,7 +1005,7 @@ export const DEFAULT_CONTRACT_TEMPLATES: ClubContractTemplate[] = [
   <div style="margin-bottom: 18px;">
     <strong>CLÁUSULA 5 — DA REVOGAÇÃO, RESCISÃO E PENALIDADES</strong><br/>
     5.1. O contrato poderá ser rescindido por qualquer das partes mediante comunicação prévia de 10 (dez) dias.<br/>
-    5.2. Caso o Permutante remova, danifique intencionalmente ou oculte o adesivo antes do término do prazo, perderá imediatamente e de pleno direito o benefício do acesso gratuito.<br/>
+    5.2. Caso o Permutante remova manualmente, danifique intencionalmente ou oculte o adesivo por qualquer motivo que não seja troca de carro ou danos no vidro com necessidade de troca, perderá imediatamente e de pleno direito o benefício do acesso gratuito, devendo <strong>entrar na fila de espera e aguardar uma nova chamada</strong> caso deseje participar novamente do programa.<br/>
     5.3. O descumprimento das normas internas do Balneário, condutas incompatíveis com o ambiente familiar ou tentativa de burlar a conferência veicular na portaria acarretará a rescisão imediata do contrato e o cancelamento do benefício.
   </div>
 

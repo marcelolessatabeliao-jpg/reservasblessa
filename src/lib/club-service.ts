@@ -2253,12 +2253,19 @@ export const normalizeClubDatabaseState = (
     subscriptions: finalNormalizedSubscriptions.filter((s) => !deletedIdSet.has(s.id)),
     deletedSubscriptionIds: mergedDeletedIds,
     consultants: parsed.consultants?.length ? parsed.consultants : fallbackState?.consultants || getInitialState().consultants,
-    contractTemplates:
+    contractTemplates: (
       parsed.contractTemplates && parsed.contractTemplates.length > 0
         ? parsed.contractTemplates
         : fallbackState?.contractTemplates && fallbackState.contractTemplates.length > 0
         ? fallbackState.contractTemplates
-        : DEFAULT_CONTRACT_TEMPLATES,
+        : DEFAULT_CONTRACT_TEMPLATES
+    ).map((ct) => {
+      if (ct.id === 'FAMILY_PUBLICIDADE' && !(ct.contentHtml || '').includes('R$ 150,00')) {
+        const officialFamily = DEFAULT_CONTRACT_TEMPLATES.find((d) => d.id === 'FAMILY_PUBLICIDADE');
+        if (officialFamily) return { ...ct, contentHtml: officialFamily.contentHtml, updatedAt: officialFamily.updatedAt };
+      }
+      return ct;
+    }),
     cashEntries: Array.isArray(parsed.cashEntries)
       ? parsed.cashEntries
       : fallbackState?.cashEntries || [],
@@ -6055,7 +6062,10 @@ export const renderSubscriptionContractHtml = (
   const candidateTpl = templates.find((t) => t.id === subscription.contractType);
   const candidateHtml = (candidateTpl?.contentHtml || '').trim();
   const isCandidateTruncated =
-    !candidateHtml || candidateHtml.length < 1500 || candidateHtml.endsWith('...');
+    !candidateHtml ||
+    candidateHtml.length < 1500 ||
+    candidateHtml.endsWith('...') ||
+    (subscription.contractType === 'FAMILY_PUBLICIDADE' && !candidateHtml.includes('R$ 150,00'));
   const officialFallback =
     DEFAULT_CONTRACT_TEMPLATES.find((t) => t.id === subscription.contractType) ||
     DEFAULT_CONTRACT_TEMPLATES[0];
