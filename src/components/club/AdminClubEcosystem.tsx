@@ -3950,9 +3950,47 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       }
 
       let currentMembers = [...targetSub.members];
+      let currentInvoices = [...(targetSub.invoices || [])];
       let nextSubs = [...(state.subscriptions || [])];
       let nextDeleted = [...(state.deletedSubscriptionIds || [])];
       const addedNames: string[] = [];
+      const cancelledSourceSubs: ClubSubscription[] = [];
+      let migratedTotalInvoices = 0;
+      let migratedPendingInvoices = 0;
+
+      const mergeSourceInvoicesIntoTarget = (sourceSub: ClubSubscription, depName: string) => {
+        const srcInvoices = Array.isArray(sourceSub.invoices) ? sourceSub.invoices : [];
+        if (srcInvoices.length === 0) return;
+
+        const existingAsaasIds = new Set(
+          currentInvoices.map((inv) => inv.asaasPaymentId).filter(Boolean) as string[]
+        );
+        const existingIds = new Set(currentInvoices.map((inv) => inv.id));
+        const tag = `[Dependente: ${depName}]`;
+
+        for (const inv of srcInvoices) {
+          if (inv.asaasPaymentId && existingAsaasIds.has(inv.asaasPaymentId)) continue;
+          if (!inv.asaasPaymentId && existingIds.has(inv.id)) continue;
+
+          const baseDesc = (inv.description || 'Mensalidade Dependente').trim();
+          const taggedDesc = baseDesc.includes(tag) ? baseDesc : `${tag} ${baseDesc}`;
+
+          const migratedInv: ClubInvoice = {
+            ...inv,
+            id: existingIds.has(inv.id) ? `${inv.id}_dep_${Date.now()}` : inv.id,
+            subscriptionId: targetSub.id,
+            description: taggedDesc,
+          };
+
+          currentInvoices.push(migratedInv);
+          existingIds.add(migratedInv.id);
+          if (migratedInv.asaasPaymentId) existingAsaasIds.add(migratedInv.asaasPaymentId);
+          migratedTotalInvoices += 1;
+          if (migratedInv.status !== 'PAID') migratedPendingInvoices += 1;
+        }
+
+        currentInvoices.sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+      };
 
       const usedCardNumbers = new Set<string>();
       for (const s of nextSubs) {
@@ -4123,6 +4161,16 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           const sourceSub = nextSubs.find((s) => s.id === person.sourceSubscriptionId);
           if (sourceSub) {
             if (sourceSub.members.length <= 1) {
+              // Traz o financeiro do dependente para o titular para o admin decidir o que fazer com cada mensalidade/Asaas
+              mergeSourceInvoicesIntoTarget(sourceSub, cleanName);
+              cancelledSourceSubs.push({
+                ...sourceSub,
+                status: 'CANCELLED',
+                inactivityReason: 'VINCULADO_COMO_DEPENDENTE',
+                inactivityNotes: `Vinculado como dependente no cadastro ${targetSub.subscriptionCode} (${targetSub.holderName}). Faturas migradas para o financeiro do titular.`,
+                updatedAt: new Date().toISOString(),
+                isModifiedFromSeed: true,
+              });
               // Era uma assinatura solitária só dessa pessoa -> removemos o registro solto
               nextSubs = nextSubs.filter((s) => s.id !== person.sourceSubscriptionId);
               if (!nextDeleted.includes(person.sourceSubscriptionId)) {
@@ -4160,6 +4208,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       const updatedTargetSub: ClubSubscription = {
         ...targetSub,
         members: currentMembers,
+        invoices: currentInvoices,
         updatedAt: new Date().toISOString(),
         isModifiedFromSeed: true,
         manualStatusOverride: true,
@@ -4177,6 +4226,12 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       if (permCode) {
         await saveMemberPermanentDocs(permCode, updatedTargetSub, 'ADMIN_ATTACH_DEPENDENT');
       }
+      for (const oldSrc of cancelledSourceSubs) {
+        const oldCode = oldSrc.subscriptionCode || oldSrc.holderCpf;
+        if (oldCode && oldCode !== permCode) {
+          await saveMemberPermanentDocs(oldCode, oldSrc, 'ADMIN_LINKED_AS_DEPENDENT');
+        }
+      }
       await persist(nextState, { waitForCloud: true });
       setSelectedSubForDetail(updatedTargetSub);
       setSelectedPersonsMap({});
@@ -4185,7 +4240,10 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
       toast({
         title: `${addedNames.length} Dependente(s) Agrupado(s) com Sucesso!`,
-        description: `${addedNames.join(', ')} vinculado(s) à família de ${targetSub.holderName}.`,
+        description:
+          migratedTotalInvoices > 0
+            ? `${addedNames.join(', ')} vinculado(s) à família de ${targetSub.holderName}. ${migratedTotalInvoices} fatura(s) do dependente (${migratedPendingInvoices} em aberto) foram trazidas para o Financeiro do titular para você decidir se mantém, edita ou exclui no Asaas.`
+            : `${addedNames.join(', ')} vinculado(s) à família de ${targetSub.holderName}.`,
       });
     } catch (err) {
       console.error('Erro ao agrupar dependentes:', err);
@@ -4383,9 +4441,42 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
       const updatedTargetMembers = [...currentMembers, newDependentMember];
 
+      // Migra as faturas do dependente transferido para o financeiro do titular (marcadas com [Dependente: Nome])
+      const updatedTargetInvoices: ClubInvoice[] = [...(targetTitularSub.invoices || [])];
+      const existingTransferAsaasIds = new Set(
+        updatedTargetInvoices.map((inv) => inv.asaasPaymentId).filter(Boolean) as string[]
+      );
+      const existingTransferInvIds = new Set(updatedTargetInvoices.map((inv) => inv.id));
+      const depTag = `[Dependente: ${cleanName}]`;
+      let transferMigratedCount = 0;
+      let transferPendingCount = 0;
+
+      for (const inv of sourceSub.invoices || []) {
+        if (inv.asaasPaymentId && existingTransferAsaasIds.has(inv.asaasPaymentId)) continue;
+        if (!inv.asaasPaymentId && existingTransferInvIds.has(inv.id)) continue;
+
+        const baseDesc = (inv.description || 'Mensalidade Dependente').trim();
+        const taggedDesc = baseDesc.includes(depTag) ? baseDesc : `${depTag} ${baseDesc}`;
+
+        const migratedInv: ClubInvoice = {
+          ...inv,
+          id: existingTransferInvIds.has(inv.id) ? `${inv.id}_dep_${Date.now()}` : inv.id,
+          subscriptionId: targetTitularSub.id,
+          description: taggedDesc,
+        };
+
+        updatedTargetInvoices.push(migratedInv);
+        existingTransferInvIds.add(migratedInv.id);
+        if (migratedInv.asaasPaymentId) existingTransferAsaasIds.add(migratedInv.asaasPaymentId);
+        transferMigratedCount += 1;
+        if (migratedInv.status !== 'PAID') transferPendingCount += 1;
+      }
+      updatedTargetInvoices.sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+
       const updatedTargetSub: ClubSubscription = {
         ...targetTitularSub,
         members: updatedTargetMembers,
+        invoices: updatedTargetInvoices,
         updatedAt: new Date().toISOString(),
         isModifiedFromSeed: true,
         manualStatusOverride: true,
@@ -4409,6 +4500,21 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       if (permCode) {
         await saveMemberPermanentDocs(permCode, updatedTargetSub, 'ADMIN_TRANSFER_DEPENDENT');
       }
+      const oldSourceCode = sourceSub.subscriptionCode || sourceSub.holderCpf;
+      if (oldSourceCode && oldSourceCode !== permCode) {
+        await saveMemberPermanentDocs(
+          oldSourceCode,
+          {
+            ...sourceSub,
+            status: 'CANCELLED',
+            inactivityReason: 'VINCULADO_COMO_DEPENDENTE',
+            inactivityNotes: `Transferido como dependente para o cadastro ${targetTitularSub.subscriptionCode} (${targetTitularSub.holderName}). Faturas migradas para o financeiro do titular.`,
+            updatedAt: new Date().toISOString(),
+            isModifiedFromSeed: true,
+          },
+          'ADMIN_LINKED_AS_DEPENDENT'
+        );
+      }
       await persist(nextState, { waitForCloud: true });
 
       setSelectedSubForDetail(updatedTargetSub);
@@ -4417,7 +4523,10 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
       toast({
         title: 'Associado transferido com sucesso!',
-        description: `${newDependentMember.fullName} (#${cardNum} • ${modName}) agora faz parte da família de ${targetTitularSub.holderName}.`,
+        description:
+          transferMigratedCount > 0
+            ? `${newDependentMember.fullName} (#${cardNum} • ${modName}) agora faz parte da família de ${targetTitularSub.holderName}. ${transferMigratedCount} fatura(s) (${transferPendingCount} em aberto) foram trazidas para o Financeiro do titular para você decidir se mantém, edita ou exclui no Asaas.`
+            : `${newDependentMember.fullName} (#${cardNum} • ${modName}) agora faz parte da família de ${targetTitularSub.holderName}.`,
       });
     } catch (err: any) {
       console.error('[AdminClubEcosystem] Erro ao transferir associado:', err);
