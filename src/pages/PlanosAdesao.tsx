@@ -106,13 +106,14 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     hasPeopleCounter: true,
     benefits: [
       'Sem taxa de adesão',
-      'Plano Anual - 10% OFF s/ juros em até 12x ou opção Mensal',
+      'Plano Anual - 10% OFF s/ juros em até 12x',
+      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
       'Carteirinha oficial digital + física com QR Code exclusivo de acesso',
       'Benefícios exclusivos para membros',
       'Crianças até 11 anos, PCD & TEA ou idosos 60+ já têm entrada grátis!',
-      '*Novos valores a partir de 2027, assine agora e mantenha o valor de 2026*',
     ],
   },
   {
@@ -128,7 +129,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     badge: '10% DE DESCONTO',
     benefits: [
       'Sem taxa de adesão • 10% de desconto para Estudantes',
-      'Plano Anual (R$ 270,00 em até 12x de R$ 22,50) ou Mensal (R$ 25,00)',
+      'Plano Anual - 10% OFF (R$ 270,00 em até 12x de R$ 22,50)',
+      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
       'Carteirinha oficial digital + física com QR Code exclusivo de acesso',
@@ -149,7 +152,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     badge: '10% DE DESCONTO',
     benefits: [
       'Sem taxa de adesão • 10% de desconto para Professores',
-      'Plano Anual (R$ 270,00 em até 12x de R$ 22,50) ou Mensal (R$ 25,00)',
+      'Plano Anual - 10% OFF (R$ 270,00 em até 12x de R$ 22,50)',
+      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
       'Carteirinha oficial digital + física com QR Code exclusivo de acesso',
@@ -170,7 +175,9 @@ const CATALOG_PLANS: CatalogPlanCard[] = [
     badge: '10% DE DESCONTO',
     benefits: [
       'Sem taxa de adesão • 10% de desconto para Servidores Públicos',
-      'Plano Anual (R$ 270,00 em até 12x de R$ 22,50) ou Mensal (R$ 25,00)',
+      'Plano Anual - 10% OFF (R$ 270,00 em até 12x de R$ 22,50)',
+      '5% de Cashback em mensalidades e reservas (validade de 90 dias, com mensalidades em dia)',
+      'Convidados do associado pagam meia-entrada',
       'Acesso ilimitado às áreas do Balneário nos dias e horários de funcionamento',
       'Sextas, sábados, domingos e feriados, das 9h às 17h',
       'Carteirinha oficial digital + física com QR Code exclusivo de acesso',
@@ -2262,16 +2269,30 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                           {expandedBenefitsMap[card.id] && (
                             <div className="pt-3 space-y-3 animate-in fade-in duration-200">
                               <ul className="space-y-2 text-xs text-slate-600 divide-y divide-slate-100">
-                                {card.benefits.map((b, i) => (
-                                  <li
-                                    key={i}
-                                    className="pt-2 first:pt-0 flex items-start gap-2 leading-relaxed"
-                                  >
-                                    <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                                    <span>{b}</span>
-                                  </li>
-                                ))}
+                                {card.benefits
+                                  .filter((b) => !(activeCycle === 'MONTHLY' && b.startsWith('Plano Anual')))
+                                  .map((b, i) => (
+                                    <li
+                                      key={i}
+                                      className="pt-2 first:pt-0 flex items-start gap-2 leading-relaxed"
+                                    >
+                                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                                      <span>{b}</span>
+                                    </li>
+                                  ))}
                               </ul>
+
+                              {/* AVISO DE REAJUSTE 2027 EM VERMELHO (MENSAL E ANUAL PARA PLANOS PAGOS) */}
+                              {!isFree && (
+                                <div className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-800 shadow-xs text-left">
+                                  <div className="flex items-start gap-2 font-black text-xs leading-snug">
+                                    <span className="text-sm shrink-0">⚠️</span>
+                                    <span>
+                                      Aviso: Novos valores a partir de 2027, assine o plano anual agora e mantenha o valor de 2026 por mais 1 ano.
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
 
                               {/* AVISO OBRIGATÓRIO DE COMPROVAÇÃO DE DOCUMENTO NA PARTE DE BAIXO */}
                               {(card.modalityCode === 'PCD_TEA' ||
