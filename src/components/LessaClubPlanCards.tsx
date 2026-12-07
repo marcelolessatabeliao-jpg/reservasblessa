@@ -18,7 +18,7 @@ const plans = [
     color: 'border-primary/40 bg-primary/5',
     icon: Shield,
     popular: false,
-    link: 'https://cartaobl.com.br/planos/?regPlano=1212252516762',
+    link: '/assinatura',
   },
   {
     name: 'Lessa Club (2 pessoas)',
@@ -28,7 +28,7 @@ const plans = [
     color: 'border-sun bg-sun/5 shadow-xl scale-105 z-10',
     icon: Star,
     popular: true,
-    link: 'https://cartaobl.com.br/planos/?regPlano=1051212252525908',
+    link: '/assinatura',
   },
   {
     name: 'Lessa Club (3 pessoas)',
@@ -38,14 +38,14 @@ const plans = [
     color: 'border-primary bg-primary/5 shadow-lg',
     icon: Zap,
     popular: false,
-    link: 'https://cartaobl.com.br/planos/?regPlano=1061212252544284',
+    link: '/assinatura',
   },
 ];
 
 const extraPlans = [
-  { name: 'Lessa Duo Club', price: '74,90', desc: '1 Meia + 1 Inteira', link: 'https://cartaobl.com.br/planos/?regPlano=1241212252690163', color: 'border-primary/20 bg-primary/5' },
-  { name: 'Lessa Club (4 pessoas)', price: '199,60', desc: 'Ideal para famílias', link: 'https://cartaobl.com.br/planos/?regPlano=1151212252593723', color: 'border-primary/20 bg-primary/5' },
-  { name: 'Lessa Club (5 pessoas)', price: '249,50', desc: 'Grupo completo', link: 'https://cartaobl.com.br/planos/?regPlano=1231212252657405', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Duo Club', price: '74,90', desc: '1 Meia + 1 Inteira', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Club (4 pessoas)', price: '199,60', desc: 'Ideal para famílias', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
+  { name: 'Lessa Club (5 pessoas)', price: '249,50', desc: 'Grupo completo', link: '/assinatura', color: 'border-primary/20 bg-primary/5' },
 ];
 
 export function LessaClubPlanCards() {
@@ -56,40 +56,40 @@ export function LessaClubPlanCards() {
     const planMapping: Record<string, any> = {
       'Lessa Club (individual)': {
         type: 'Individual',
-        mLink: 'https://cartaobl.com.br/planos/?regPlano=1212252516762',
-        aLink: 'https://cartaobl.com.br/planos/?regPlano=1291212252694389',
+        mLink: '/assinatura',
+        aLink: '/assinatura',
         mPrice: 49.90,
         aInstal: 44.91,
         aTotal: 538.92
       },
       'Lessa Club (2 pessoas)': {
         type: '2 Pessoas',
-        mLink: 'https://cartaobl.com.br/planos/?regPlano=1051212252525908',
-        aLink: 'https://cartaobl.com.br/planos/?regPlano=130121225265226',
+        mLink: '/assinatura',
+        aLink: '/assinatura',
         mPrice: 99.80,
         aInstal: 89.82,
         aTotal: 1077.84
       },
       'Lessa Club (3 pessoas)': {
         type: '3 Pessoas',
-        mLink: 'https://cartaobl.com.br/planos/?regPlano=1061212252544284',
-        aLink: 'https://cartaobl.com.br/planos/?regPlano=1311212252636769',
+        mLink: '/assinatura',
+        aLink: '/assinatura',
         mPrice: 149.70,
         aInstal: 134.73,
         aTotal: 1616.76
       },
       'Lessa Club (4 pessoas)': {
         type: '4 Pessoas',
-        mLink: 'https://cartaobl.com.br/planos/?regPlano=1151212252593723',
-        aLink: 'https://cartaobl.com.br/planos/?regPlano=1321212252666626',
+        mLink: '/assinatura',
+        aLink: '/assinatura',
         mPrice: 199.60,
         aInstal: 179.64,
         aTotal: 2155.68
       },
       'Lessa Club (5 pessoas)': {
         type: '5 Pessoas',
-        mLink: 'https://cartaobl.com.br/planos/?regPlano=1231212252657405',
-        aLink: 'https://cartaobl.com.br/planos/?regPlano=1331212252649609',
+        mLink: '/assinatura',
+        aLink: '/assinatura',
         mPrice: 249.50,
         aInstal: 224.55,
         aTotal: 2694.60

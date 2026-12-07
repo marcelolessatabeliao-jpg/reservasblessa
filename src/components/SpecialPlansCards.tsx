@@ -19,8 +19,8 @@ const specialPlans = [
     description: 'Valorizando quem educa! Acesso ilimitado e lazer garantido.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: 'https://cartaobl.com.br/planos/?regPlano=1221212252632308' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: 'https://cartaobl.com.br/planos/?regPlano=127121225261720' }
+      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
+      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
     ],
     price: "25,00",
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',
@@ -33,8 +33,8 @@ const specialPlans = [
     description: 'Estudantes têm lugar garantido com o melhor custo-benefício.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: 'https://cartaobl.com.br/planos/?regPlano=1211212252673382' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: 'https://cartaobl.com.br/planos/?regPlano=1281212252613283' }
+      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
+      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
     ],
     price: "25,00",
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',
@@ -47,8 +47,8 @@ const specialPlans = [
     description: 'Reconhecimento àqueles que servem à sociedade.',
     benefits: ['Acesso livre em dias de funcionamento', '5% Cashback em serviços', 'Sem taxa de adesão', 'Carteira digital/física'],
     buttons: [
-      { label: 'MENSAL - R$ 25,00', link: 'https://cartaobl.com.br/planos/?regPlano=1201212252611556' }, 
-      { label: 'ANUAL - 12x 22,50/mês', link: 'https://cartaobl.com.br/planos/?regPlano=1261212252611074' }
+      { label: 'MENSAL - R$ 25,00', link: '/assinatura' }, 
+      { label: 'ANUAL - 12x 22,50/mês', link: '/assinatura' }
     ],
     price: "25,00",
     priceNote: 'Plano anual, mensal ou meia-entrada no Day Use',

@@ -35,24 +35,21 @@ export function LessaClubSimulator() {
 
   const getPlanLink = () => {
     if (payingPeople === 1) {
-      if (quantities.student === 1) return 'https://cartaobl.com.br/planos/?regPlano=1211212252673382';
-      if (quantities.teacher === 1) return 'https://cartaobl.com.br/planos/?regPlano=1221212252632308';
-      if (quantities.server === 1) return 'https://cartaobl.com.br/planos/?regPlano=1201212252611556';
-      if (quantities.adult === 1) return 'https://cartaobl.com.br/planos/?regPlano=1212252516762';
+      if (quantities.student === 1) return '/assinatura';
+      if (quantities.teacher === 1) return '/assinatura';
+      if (quantities.server === 1) return '/assinatura';
+      if (quantities.adult === 1) return '/assinatura';
     }
 
     // Case: 1 Lessa Club + 1 Dependent (Student, Teacher or Server)
     if (quantities.adult === 1 && payingPeople === 2) {
       if (quantities.student === 1 || quantities.teacher === 1 || quantities.server === 1) {
-        return 'https://cartaobl.com.br/planos/?regPlano=1241212252690163';
+        return '/assinatura';
       }
     }
 
     if (quantities.adult === payingPeople) {
-      if (payingPeople === 2) return 'https://cartaobl.com.br/planos/?regPlano=1051212252525908';
-      if (payingPeople === 3) return 'https://cartaobl.com.br/planos/?regPlano=1061212252544284';
-      if (payingPeople === 4) return 'https://cartaobl.com.br/planos/?regPlano=1151212252593723';
-      if (payingPeople === 5) return 'https://cartaobl.com.br/planos/?regPlano=1231212252657405';
+      if (payingPeople >= 2 && payingPeople <= 5) return '/assinatura';
     }
 
     // Build Detailed Message
@@ -77,8 +74,8 @@ export function LessaClubSimulator() {
       if (quantities.student === 1) {
         setSelectedPlanInfo({
           type: 'Estudante',
-          monthlyLink: 'https://cartaobl.com.br/planos/?regPlano=1211212252673382',
-          annualLink: 'https://cartaobl.com.br/planos/?regPlano=1281212252613283',
+          monthlyLink: '/assinatura',
+          annualLink: '/assinatura',
           monthlyPrice: 25,
           annualInstallment: 22.50,
           annualTotal: 270
@@ -89,8 +86,8 @@ export function LessaClubSimulator() {
       if (quantities.teacher === 1) {
         setSelectedPlanInfo({
           type: 'Professor',
-          monthlyLink: 'https://cartaobl.com.br/planos/?regPlano=1221212252632308',
-          annualLink: 'https://cartaobl.com.br/planos/?regPlano=127121225261720',
+          monthlyLink: '/assinatura',
+          annualLink: '/assinatura',
           monthlyPrice: 25,
           annualInstallment: 22.50,
           annualTotal: 270
@@ -101,8 +98,8 @@ export function LessaClubSimulator() {
       if (quantities.server === 1) {
         setSelectedPlanInfo({
           type: 'Servidor',
-          monthlyLink: 'https://cartaobl.com.br/planos/?regPlano=1201212252611556',
-          annualLink: 'https://cartaobl.com.br/planos/?regPlano=1261212252611074',
+          monthlyLink: '/assinatura',
+          annualLink: '/assinatura',
           monthlyPrice: 25,
           annualInstallment: 22.50,
           annualTotal: 270
@@ -113,8 +110,8 @@ export function LessaClubSimulator() {
       if (quantities.adult === 1) {
         setSelectedPlanInfo({
           type: 'Individual',
-          monthlyLink: 'https://cartaobl.com.br/planos/?regPlano=1212252516762',
-          annualLink: 'https://cartaobl.com.br/planos/?regPlano=1291212252694389',
+          monthlyLink: '/assinatura',
+          annualLink: '/assinatura',
           monthlyPrice: 49.90,
           annualInstallment: 44.91,
           annualTotal: 538.92
@@ -127,7 +124,7 @@ export function LessaClubSimulator() {
     // Case: 1 Lessa Club + 1 Dependent (Student, Teacher or Server)
     if (quantities.adult === 1 && payingPeople === 2) {
       if (quantities.student === 1 || quantities.teacher === 1 || quantities.server === 1) {
-        window.open('https://cartaobl.com.br/planos/?regPlano=1241212252690163', '_blank');
+        window.location.href = '/assinatura';
         return;
       }
     }
@@ -135,10 +132,10 @@ export function LessaClubSimulator() {
     // Modal logic for Lessa Club 2-5 adults (only adults)
     if (quantities.adult === payingPeople && payingPeople >= 2 && payingPeople <= 5) {
       const plans = {
-        2: { monthly: 99.80, installment: 89.82, total: 1077.84, mLink: 'https://cartaobl.com.br/planos/?regPlano=1051212252525908', aLink: 'https://cartaobl.com.br/planos/?regPlano=130121225265226' },
-        3: { monthly: 149.70, installment: 134.73, total: 1616.76, mLink: 'https://cartaobl.com.br/planos/?regPlano=1061212252544284', aLink: 'https://cartaobl.com.br/planos/?regPlano=1311212252636769' },
-        4: { monthly: 199.60, installment: 179.64, total: 2155.68, mLink: 'https://cartaobl.com.br/planos/?regPlano=1151212252593723', aLink: 'https://cartaobl.com.br/planos/?regPlano=1321212252666626' },
-        5: { monthly: 249.50, installment: 224.55, total: 2694.60, mLink: 'https://cartaobl.com.br/planos/?regPlano=1231212252657405', aLink: 'https://cartaobl.com.br/planos/?regPlano=1331212252649609' }
+        2: { monthly: 99.80, installment: 89.82, total: 1077.84, mLink: '/assinatura', aLink: '/assinatura' },
+        3: { monthly: 149.70, installment: 134.73, total: 1616.76, mLink: '/assinatura', aLink: '/assinatura' },
+        4: { monthly: 199.60, installment: 179.64, total: 2155.68, mLink: '/assinatura', aLink: '/assinatura' },
+        5: { monthly: 249.50, installment: 224.55, total: 2694.60, mLink: '/assinatura', aLink: '/assinatura' }
       };
       const plan = plans[payingPeople as keyof typeof plans];
       setSelectedPlanInfo({
