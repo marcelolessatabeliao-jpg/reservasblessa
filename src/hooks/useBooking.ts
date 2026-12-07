@@ -54,18 +54,23 @@ export function useBooking() {
   const [booking, setBooking] = useState<BookingState>(initialState);
   const { config: catalogConfig } = useCatalogConfig();
 
-  // Sincroniza produtos personalizados ativos criados no Painel Admin com a lista de adicionais
+  // Sincroniza produtos personalizados ativos (modo online) criados no Painel Admin com a lista de adicionais
   useEffect(() => {
-    const activeCustom = (catalogConfig.customProducts || []).filter((p) => p.active);
-    if (activeCustom.length === 0) return;
+    const allCustom = catalogConfig.customProducts || [];
+    const activeOnlineCustom = allCustom.filter((p) => p.active && (p.bookingMode || 'online') !== 'whatsapp');
+    const whatsappOrPausedIds = new Set(
+      allCustom.filter((p) => !p.active || p.bookingMode === 'whatsapp').map((p) => p.id)
+    );
+
     setBooking((prev) => {
       const existingTypes = new Set(prev.additionals.map((a) => a.type));
-      const missing = activeCustom.filter((p) => !existingTypes.has(p.id));
-      if (missing.length === 0) return prev;
+      const missing = activeOnlineCustom.filter((p) => !existingTypes.has(p.id));
+      const needsReset = prev.additionals.some((a) => whatsappOrPausedIds.has(a.type) && a.quantity > 0);
+      if (missing.length === 0 && !needsReset) return prev;
       return {
         ...prev,
         additionals: [
-          ...prev.additionals,
+          ...prev.additionals.map((a) => (whatsappOrPausedIds.has(a.type) ? { ...a, quantity: 0 } : a)),
           ...missing.map((p) => ({ type: p.id, quantity: 0 })),
         ],
       };

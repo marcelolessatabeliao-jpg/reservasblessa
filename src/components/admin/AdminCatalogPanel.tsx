@@ -12,13 +12,18 @@ import {
   Minus,
   Flame,
   RefreshCw,
+  MessageCircle,
+  ShoppingCart,
+  Pencil,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { useCatalogConfig } from '@/hooks/useCatalogConfig';
-import { CatalogConfig, CustomProductItem } from '@/lib/catalog-config';
+import { CatalogConfig, CustomProductBookingMode, CustomProductItem } from '@/lib/catalog-config';
 import { formatCurrency } from '@/lib/booking-types';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -29,13 +34,58 @@ export function AdminCatalogPanel() {
   const [draft, setDraft] = useState<CatalogConfig>(config);
   const [saving, setSaving] = useState(false);
 
-  // Formulário de Novo Produto
+  // Formulário de Novo Produto / Evento Especial (suporta criação e edição)
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
   const [newProdName, setNewProdName] = useState('');
-  const [newProdCategory, setNewProdCategory] = useState<CustomProductItem['category']>('Diversões / Extras');
+  const [newProdCategory, setNewProdCategory] = useState<CustomProductItem['category']>('Eventos Especiais');
+  const [newProdBookingMode, setNewProdBookingMode] = useState<CustomProductBookingMode>('online');
   const [newProdPrice, setNewProdPrice] = useState('');
   const [newProdUnit, setNewProdUnit] = useState('por pessoa');
   const [newProdMaxQty, setNewProdMaxQty] = useState('10');
   const [newProdDesc, setNewProdDesc] = useState('');
+  const [newProdEventDateLabel, setNewProdEventDateLabel] = useState('');
+  const [newProdPriceNote, setNewProdPriceNote] = useState('');
+  const [newProdImageUrl, setNewProdImageUrl] = useState('');
+  const [newProdFullDetails, setNewProdFullDetails] = useState('');
+  const [newProdWhatsappContact, setNewProdWhatsappContact] = useState('Elaine');
+  const [newProdWhatsappPhone, setNewProdWhatsappPhone] = useState('(69) 99215-7256');
+  const [newProdWhatsappMessage, setNewProdWhatsappMessage] = useState('');
+
+  const resetProductForm = () => {
+    setEditingProdId(null);
+    setNewProdName('');
+    setNewProdCategory('Eventos Especiais');
+    setNewProdBookingMode('online');
+    setNewProdPrice('');
+    setNewProdUnit('por pessoa');
+    setNewProdMaxQty('10');
+    setNewProdDesc('');
+    setNewProdEventDateLabel('');
+    setNewProdPriceNote('');
+    setNewProdImageUrl('');
+    setNewProdFullDetails('');
+    setNewProdWhatsappContact('Elaine');
+    setNewProdWhatsappPhone('(69) 99215-7256');
+    setNewProdWhatsappMessage('');
+  };
+
+  const handleStartEditProduct = (prod: CustomProductItem) => {
+    setEditingProdId(prod.id);
+    setNewProdName(prod.name);
+    setNewProdCategory(prod.category);
+    setNewProdBookingMode(prod.bookingMode || 'online');
+    setNewProdPrice(String(prod.price ?? ''));
+    setNewProdUnit(prod.unitLabel || 'por pessoa');
+    setNewProdMaxQty(String(prod.maxQuantity || 10));
+    setNewProdDesc(prod.description || '');
+    setNewProdEventDateLabel(prod.eventDateLabel || '');
+    setNewProdPriceNote(prod.priceNote || '');
+    setNewProdImageUrl(prod.imageUrl || '');
+    setNewProdFullDetails(prod.fullDetails || '');
+    setNewProdWhatsappContact(prod.whatsappContactName || 'Elaine');
+    setNewProdWhatsappPhone(prod.whatsappPhone || '(69) 99215-7256');
+    setNewProdWhatsappMessage(prod.whatsappMessage || '');
+  };
 
   useEffect(() => {
     setDraft(config);
@@ -65,11 +115,52 @@ export function AdminCatalogPanel() {
     const name = newProdName.trim();
     const price = Number(String(newProdPrice).replace(',', '.'));
     if (!name) {
-      toast({ title: 'Informe o nome do produto', variant: 'destructive' });
+      toast({ title: 'Informe o nome do produto ou evento', variant: 'destructive' });
       return;
     }
     if (isNaN(price) || price < 0) {
       toast({ title: 'Informe um valor válido', variant: 'destructive' });
+      return;
+    }
+
+    const cleanWaDigits = newProdWhatsappPhone.replace(/\D/g, '');
+    const normalizedWaPhone = cleanWaDigits
+      ? cleanWaDigits.startsWith('55')
+        ? cleanWaDigits
+        : `55${cleanWaDigits}`
+      : undefined;
+
+    if (editingProdId) {
+      setDraft((prev) => ({
+        ...prev,
+        customProducts: prev.customProducts.map((p) =>
+          p.id === editingProdId
+            ? {
+                ...p,
+                name,
+                category: newProdCategory,
+                bookingMode: newProdBookingMode,
+                price,
+                description: newProdDesc.trim() || p.description,
+                unitLabel: newProdUnit.trim() || 'por pessoa',
+                maxQuantity: Math.max(1, Number(newProdMaxQty) || 10),
+                eventDateLabel: newProdEventDateLabel.trim() || undefined,
+                priceNote: newProdPriceNote.trim() || undefined,
+                imageUrl: newProdImageUrl.trim() || undefined,
+                fullDetails: newProdFullDetails.trim() || undefined,
+                whatsappContactName: newProdWhatsappContact.trim() || undefined,
+                whatsappPhone: normalizedWaPhone,
+                whatsappMessage: newProdWhatsappMessage.trim() || undefined,
+              }
+            : p
+        ),
+      }));
+
+      resetProductForm();
+      toast({
+        title: `"${name}" atualizado!`,
+        description: 'Clique em "Salvar e Aplicar em Todo o Sistema" para publicar no site.',
+      });
       return;
     }
 
@@ -84,11 +175,23 @@ export function AdminCatalogPanel() {
       id: `custom_${slug}_${Date.now().toString(36)}`,
       name,
       category: newProdCategory,
+      bookingMode: newProdBookingMode,
       price,
-      description: newProdDesc.trim() || `${name} disponível para reserva online.`,
+      description:
+        newProdDesc.trim() ||
+        (newProdBookingMode === 'whatsapp'
+          ? `${name} — atendimento e reservas via WhatsApp.`
+          : `${name} disponível para reserva online.`),
       unitLabel: newProdUnit.trim() || 'por unidade',
       maxQuantity: Math.max(1, Number(newProdMaxQty) || 10),
       active: true,
+      eventDateLabel: newProdEventDateLabel.trim() || undefined,
+      priceNote: newProdPriceNote.trim() || undefined,
+      imageUrl: newProdImageUrl.trim() || undefined,
+      fullDetails: newProdFullDetails.trim() || undefined,
+      whatsappContactName: newProdWhatsappContact.trim() || undefined,
+      whatsappPhone: normalizedWaPhone,
+      whatsappMessage: newProdWhatsappMessage.trim() || undefined,
     };
 
     setDraft((prev) => ({
@@ -96,11 +199,9 @@ export function AdminCatalogPanel() {
       customProducts: [...prev.customProducts, item],
     }));
 
-    setNewProdName('');
-    setNewProdPrice('');
-    setNewProdDesc('');
+    resetProductForm();
     toast({
-      title: `Produto "${name}" adicionado!`,
+      title: `Item "${name}" adicionado!`,
       description: 'Clique em "Salvar e Aplicar em Todo o Sistema" para publicar no site.',
     });
   };
@@ -458,155 +559,358 @@ export function AdminCatalogPanel() {
         </div>
       </div>
 
-      {/* 4. CRIAR NOVOS PRODUTOS / SERVIÇOS */}
+      {/* 4. CRIAR NOVOS PRODUTOS / EVENTOS ESPECIAIS */}
       <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-          <span className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-            <PackagePlus className="w-5 h-5" />
-          </span>
-          <div>
-            <h4 className="text-sm font-black uppercase text-slate-900">Criar Novos Produtos / Serviços Adicionais</h4>
-            <p className="text-[11px] text-slate-500 font-medium">
-              Produtos criados aqui aparecem automaticamente na etapa "Diversões / Extras" do site e entram nos Relatórios.
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+              <PackagePlus className="w-5 h-5" />
+            </span>
+            <div>
+              <h4 className="text-sm font-black uppercase text-slate-900">
+                Eventos Especiais & Produtos Adicionais (Online ou WhatsApp)
+              </h4>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Itens criados aqui aparecem junto com a Pesca Esportiva na etapa de Diversões / Extras. Você escolhe se o cliente reserva pelo site ou se é encaminhado para o WhatsApp.
+              </p>
+            </div>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-2.5 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200/70">
-          <div className="md:col-span-2">
-            <Label className="text-[10px] font-black uppercase text-emerald-950">Nome do Produto *</Label>
-            <Input
-              placeholder="Ex: Tirolesa, Caiaque, Aluguel de Boia..."
-              value={newProdName}
-              onChange={(e) => setNewProdName(e.target.value)}
-              className="h-9 bg-white text-xs font-bold"
-            />
-          </div>
-          <div>
-            <Label className="text-[10px] font-black uppercase text-emerald-950">Categoria</Label>
-            <select
-              value={newProdCategory}
-              onChange={(e) => setNewProdCategory(e.target.value as CustomProductItem['category'])}
-              className="w-full h-9 px-2 rounded-md border border-slate-300 bg-white text-xs font-bold"
-            >
-              <option value="Diversões / Extras">Diversões / Extras</option>
-              <option value="Aluguel / Equipamentos">Aluguel / Equipamentos</option>
-              <option value="Experiências">Experiências</option>
-              <option value="Outros">Outros</option>
-            </select>
-          </div>
-          <div>
-            <Label className="text-[10px] font-black uppercase text-emerald-950">Valor (R$) *</Label>
-            <Input
-              type="number"
-              placeholder="35"
-              value={newProdPrice}
-              onChange={(e) => setNewProdPrice(e.target.value)}
-              className="h-9 bg-white text-xs font-bold"
-            />
-          </div>
-          <div>
-            <Label className="text-[10px] font-black uppercase text-emerald-950">Unidade</Label>
-            <Input
-              placeholder="por pessoa"
-              value={newProdUnit}
-              onChange={(e) => setNewProdUnit(e.target.value)}
-              className="h-9 bg-white text-xs"
-            />
-          </div>
-          <div className="flex items-end">
+          {editingProdId && (
             <Button
               type="button"
-              onClick={handleAddCustomProduct}
-              className="w-full h-9 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs uppercase rounded-lg cursor-pointer"
+              size="sm"
+              variant="outline"
+              onClick={resetProductForm}
+              className="h-8 px-3 rounded-lg text-xs font-bold text-slate-700"
             >
-              <Plus className="w-4 h-4 mr-1" /> Adicionar
+              <X className="w-3.5 h-3.5 mr-1" /> Cancelar Edição
             </Button>
+          )}
+        </div>
+
+        <div className="space-y-3 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200/70">
+          {/* Seletor de Modo de Reserva */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span className="text-[10px] font-black uppercase text-emerald-950 shrink-0">
+              Modo de Reserva:
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+              <button
+                type="button"
+                onClick={() => setNewProdBookingMode('online')}
+                className={cn(
+                  'px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center gap-2',
+                  newProdBookingMode === 'online'
+                    ? 'bg-emerald-700 border-emerald-800 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300'
+                )}
+              >
+                <ShoppingCart className="w-4 h-4 shrink-0" />
+                <div>
+                  <div className="text-[11px] font-black uppercase">Reserva Online pelo Site</div>
+                  <div className={cn('text-[10px]', newProdBookingMode === 'online' ? 'text-emerald-100' : 'text-slate-500')}>
+                    Cliente escolhe quantidade e paga no carrinho
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setNewProdBookingMode('whatsapp')}
+                className={cn(
+                  'px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center gap-2',
+                  newProdBookingMode === 'whatsapp'
+                    ? 'bg-amber-400 border-amber-500 text-slate-950 shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-amber-300'
+                )}
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <div>
+                  <div className="text-[11px] font-black uppercase">Encaminhar para WhatsApp</div>
+                  <div className={cn('text-[10px]', newProdBookingMode === 'whatsapp' ? 'text-slate-900' : 'text-slate-500')}>
+                    Divulga no site e direciona para a coordenadora
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
-          <div className="md:col-span-5">
-            <Input
-              placeholder="Descrição curta para o cliente (opcional)"
-              value={newProdDesc}
-              onChange={(e) => setNewProdDesc(e.target.value)}
-              className="h-8 bg-white text-xs"
-            />
-          </div>
-          <div>
-            <Input
-              type="number"
-              min={1}
-              max={50}
-              placeholder="Qtd Máx"
-              value={newProdMaxQty}
-              onChange={(e) => setNewProdMaxQty(e.target.value)}
-              title="Quantidade máxima por reserva"
-              className="h-8 bg-white text-xs font-bold"
-            />
+
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <div className="md:col-span-2">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Nome do Evento / Produto *</Label>
+              <Input
+                placeholder="Ex: Jantar de Réveillon, Dia dos Namorados..."
+                value={newProdName}
+                onChange={(e) => setNewProdName(e.target.value)}
+                className="h-9 bg-white text-xs font-bold"
+              />
+            </div>
+            <div>
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Categoria</Label>
+              <select
+                value={newProdCategory}
+                onChange={(e) => setNewProdCategory(e.target.value as CustomProductItem['category'])}
+                className="w-full h-9 px-2 rounded-md border border-slate-300 bg-white text-xs font-bold"
+              >
+                <option value="Eventos Especiais">Eventos Especiais</option>
+                <option value="Diversões / Extras">Diversões / Extras</option>
+                <option value="Aluguel / Equipamentos">Aluguel / Equipamentos</option>
+                <option value="Experiências">Experiências</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+            <div>
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Valor (R$) *</Label>
+              <Input
+                type="number"
+                placeholder="150"
+                value={newProdPrice}
+                onChange={(e) => setNewProdPrice(e.target.value)}
+                className="h-9 bg-white text-xs font-bold"
+              />
+            </div>
+            <div>
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Unidade</Label>
+              <Input
+                placeholder="por pessoa"
+                value={newProdUnit}
+                onChange={(e) => setNewProdUnit(e.target.value)}
+                className="h-9 bg-white text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Qtd Máx (Online)</Label>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                placeholder="10"
+                value={newProdMaxQty}
+                onChange={(e) => setNewProdMaxQty(e.target.value)}
+                className="h-9 bg-white text-xs font-bold"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Data / Destaque do Evento</Label>
+              <Input
+                placeholder="Ex: 31 de Dezembro • Ariquemes/RO"
+                value={newProdEventDateLabel}
+                onChange={(e) => setNewProdEventDateLabel(e.target.value)}
+                className="h-8 bg-white text-xs"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Regra de Crianças / Observação</Label>
+              <Input
+                placeholder="Ex: Crianças de até 11 anos não pagam"
+                value={newProdPriceNote}
+                onChange={(e) => setNewProdPriceNote(e.target.value)}
+                className="h-8 bg-white text-xs"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Imagem / Cartaz (URL ou /images/...)</Label>
+              <Input
+                placeholder="Ex: /images/reveillon-2027.jpg"
+                value={newProdImageUrl}
+                onChange={(e) => setNewProdImageUrl(e.target.value)}
+                className="h-8 bg-white text-xs"
+              />
+            </div>
+
+            <div className="md:col-span-6">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">Resumo Curto (visível no card)</Label>
+              <Input
+                placeholder="Descrição resumida exibida no cartão do evento ou serviço"
+                value={newProdDesc}
+                onChange={(e) => setNewProdDesc(e.target.value)}
+                className="h-8 bg-white text-xs"
+              />
+            </div>
+
+            <div className="md:col-span-6">
+              <Label className="text-[10px] font-black uppercase text-emerald-950">
+                Texto Completo / Cardápio / Detalhes (aba expansível "Ver detalhes")
+              </Label>
+              <Textarea
+                rows={4}
+                placeholder="Cole aqui o texto completo do evento, cardápio, horários e informações adicionais..."
+                value={newProdFullDetails}
+                onChange={(e) => setNewProdFullDetails(e.target.value)}
+                className="bg-white text-xs"
+              />
+            </div>
+
+            {newProdBookingMode === 'whatsapp' && (
+              <>
+                <div className="md:col-span-2">
+                  <Label className="text-[10px] font-black uppercase text-emerald-950">Nome da Coordenadora / Contato</Label>
+                  <Input
+                    placeholder="Ex: Elaine"
+                    value={newProdWhatsappContact}
+                    onChange={(e) => setNewProdWhatsappContact(e.target.value)}
+                    className="h-8 bg-white text-xs font-bold"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Label className="text-[10px] font-black uppercase text-emerald-950">WhatsApp para Reserva</Label>
+                  <Input
+                    placeholder="(69) 99215-7256"
+                    value={newProdWhatsappPhone}
+                    onChange={(e) => setNewProdWhatsappPhone(e.target.value)}
+                    className="h-8 bg-white text-xs font-bold"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Label className="text-[10px] font-black uppercase text-emerald-950">Mensagem Pré-preenchida (opcional)</Label>
+                  <Input
+                    placeholder="Olá Elaine! Gostaria de reservar..."
+                    value={newProdWhatsappMessage}
+                    onChange={(e) => setNewProdWhatsappMessage(e.target.value)}
+                    className="h-8 bg-white text-xs"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="md:col-span-6 flex justify-end pt-1">
+              <Button
+                type="button"
+                onClick={handleAddCustomProduct}
+                className="h-9 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs uppercase rounded-xl cursor-pointer"
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                {editingProdId ? 'Atualizar Item na Lista' : 'Adicionar Evento / Produto'}
+              </Button>
+            </div>
           </div>
         </div>
 
-        {/* Lista de Produtos Personalizados */}
+        {/* Lista de Produtos Personalizados e Eventos Especiais */}
         {draft.customProducts.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {draft.customProducts.map((prod) => (
-              <div
-                key={prod.id}
-                className={cn(
-                  'p-3.5 rounded-2xl border flex items-center justify-between gap-3',
-                  prod.active ? 'bg-white border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60'
-                )}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-black text-slate-900 uppercase truncate">{prod.name}</span>
-                    <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[9px] font-black">
-                      {formatCurrency(prod.price)}
-                    </Badge>
+          <div className="grid grid-cols-1 gap-3">
+            {draft.customProducts.map((prod) => {
+              const isWa = prod.bookingMode === 'whatsapp';
+              return (
+                <div
+                  key={prod.id}
+                  className={cn(
+                    'p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                    prod.active ? 'bg-white border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60'
+                  )}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    {prod.imageUrl && (
+                      <img
+                        src={prod.imageUrl}
+                        alt={prod.name}
+                        className="w-12 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-black text-slate-900 uppercase">{prod.name}</span>
+                        <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[9px] font-black">
+                          {formatCurrency(prod.price)}
+                        </Badge>
+                        <Badge
+                          className={cn(
+                            'border-0 text-[9px] font-black uppercase',
+                            isWa ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'
+                          )}
+                        >
+                          {isWa ? 'WhatsApp' : 'Reserva Online'}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
+                        {prod.eventDateLabel ? `${prod.eventDateLabel} · ` : ''}
+                        {prod.category} · {prod.unitLabel}
+                        {prod.priceNote ? ` · ${prod.priceNote}` : ''}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {prod.category} · {prod.unitLabel} · {prod.description}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          customProducts: prev.customProducts.map((p) =>
+                            p.id === prod.id
+                              ? { ...p, bookingMode: p.bookingMode === 'whatsapp' ? 'online' : 'whatsapp' }
+                              : p
+                          ),
+                        }))
+                      }
+                      className="h-8 px-2.5 text-[10px] font-black uppercase rounded-lg"
+                      title="Alternar entre Reserva Online pelo Site e Encaminhar para WhatsApp"
+                    >
+                      {isWa ? (
+                        <>
+                          <ShoppingCart className="w-3.5 h-3.5 mr-1 text-blue-600" />
+                          Mudar p/ Site
+                        </>
+                      ) : (
+                        <>
+                          <MessageCircle className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+                          Mudar p/ WhatsApp
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStartEditProduct(prod)}
+                      className="h-8 px-2.5 text-[10px] font-black uppercase rounded-lg"
+                      title="Editar detalhes do evento/produto"
+                    >
+                      <Pencil className="w-3.5 h-3.5 mr-1" />
+                      Editar
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          customProducts: prev.customProducts.map((p) =>
+                            p.id === prod.id ? { ...p, active: !p.active } : p
+                          ),
+                        }))
+                      }
+                      className="h-8 px-2.5 text-[10px] font-black uppercase rounded-lg"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                      {prod.active ? 'Ativo' : 'Pausado'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          customProducts: prev.customProducts.filter((p) => p.id !== prod.id),
+                        }))
+                      }
+                      className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 rounded-lg"
+                      title="Excluir produto"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        customProducts: prev.customProducts.map((p) =>
-                          p.id === prod.id ? { ...p, active: !p.active } : p
-                        ),
-                      }))
-                    }
-                    className="h-8 px-2.5 text-[10px] font-black uppercase rounded-lg"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                    {prod.active ? 'Ativo' : 'Pausado'}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        customProducts: prev.customProducts.filter((p) => p.id !== prod.id),
-                      }))
-                    }
-                    className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 rounded-lg"
-                    title="Excluir produto"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="text-xs text-slate-400 italic text-center py-4">
-            Nenhum produto personalizado criado ainda. Use o formulário acima para criar novos serviços adicionais!
+            Nenhum produto personalizado ou evento especial criado ainda. Use o formulário acima para criar!
           </p>
         )}
       </div>
