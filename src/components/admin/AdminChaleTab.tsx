@@ -1113,7 +1113,7 @@ export function AdminChaleTab({
         isPendingReservation: Boolean(reservation && !isPaidOrConfirmed)
       };
     });
-  }, [allActiveReservations, manualStatuses, mapTargetDateStr]);
+  }, [allActiveReservations, manualStatuses, mapTargetDateStr, chaleBlockedDatesMap]);
 
   // Filtragem
   const filteredChales = useMemo(() => {
@@ -1152,10 +1152,13 @@ export function AdminChaleTab({
   const countOcupados = chalesList.filter(c => c.status === 'ocupado').length;
   const countIndisponiveis = chalesList.filter(c => c.status === 'indisponivel').length;
 
-  // Toggle Bloquear / Liberar Manutenção
+  // Toggle Bloquear / Liberar Manutenção (libera também bloqueio na data selecionada)
   const handleToggleBlock = async (chaleId: number) => {
-    const nextStatus: 'disponivel' | 'indisponivel' =
-      manualStatuses[chaleId] === 'indisponivel' ? 'disponivel' : 'indisponivel';
+    const isGloballyBlocked = manualStatuses[chaleId] === 'indisponivel';
+    const isBlockedOnSelectedDate = (chaleBlockedDatesMap[chaleId] || []).includes(mapTargetDateStr);
+    const shouldRelease = isGloballyBlocked || isBlockedOnSelectedDate;
+
+    const nextStatus: 'disponivel' | 'indisponivel' = shouldRelease ? 'disponivel' : 'indisponivel';
     const nextStatuses: Record<number, 'disponivel' | 'indisponivel'> = {
       ...manualStatuses,
       [chaleId]: nextStatus
@@ -1174,6 +1177,18 @@ export function AdminChaleTab({
         variant: 'destructive'
       });
       return;
+    }
+
+    // Se estava bloqueado na data específica selecionada, remove também essa data do mapa do chalé
+    if (shouldRelease && isBlockedOnSelectedDate) {
+      const remaining = (chaleBlockedDatesMap[chaleId] || []).filter((d) => d !== mapTargetDateStr);
+      const nextMap = { ...chaleBlockedDatesMap };
+      if (remaining.length > 0) {
+        nextMap[chaleId] = remaining;
+      } else {
+        delete nextMap[chaleId];
+      }
+      await persistChaleBlockedDates(nextMap);
     }
 
     toast({
