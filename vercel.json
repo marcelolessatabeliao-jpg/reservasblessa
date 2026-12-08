@@ -1,8 +1,18 @@
 {
+  "trailingSlash": false,
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/assinatura", "destination": "/index.html" },
+    { "source": "/clube", "destination": "/index.html" },
+    { "source": "/planos", "destination": "/index.html" },
+    { "source": "/aderir", "destination": "/index.html" },
+    { "source": "/socio", "destination": "/index.html" },
+    { "source": "/consultor", "destination": "/index.html" },
+    { "source": "/influencer", "destination": "/index.html" },
+    { "source": "/verificar", "destination": "/index.html" },
+    { "source": "/verificar/:codigo", "destination": "/index.html" },
+    { "source": "/clube-admin", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/voucher/:code", "destination": "/index.html" },
+    { "source": "/consultar", "destination": "/index.html" }
   ]
 }
