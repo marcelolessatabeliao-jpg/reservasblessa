@@ -336,7 +336,7 @@ export function AdditionalSelector({ additionals, onUpdate }: Props) {
         );
       })}
 
-      {/* 2. EVENTOS ESPECIAIS EM MODO WHATSAPP (ex: Jantar de Réveillon 2027) */}
+      {/* 2. EVENTOS ESPECIAIS EM MODO WHATSAPP */}
       {activeWhatsappEvents.map((ev) => {
         const isExpanded = !!expandedInfo[ev.id];
         const waUrl = buildWhatsAppUrl(ev);

@@ -55,36 +55,7 @@ export interface CustomProductItem {
   whatsappMessage?: string;
 }
 
-export const DEFAULT_REVEILLON_2027_EVENT: CustomProductItem = {
-  id: 'evento_reveillon_2027',
-  name: 'Jantar de Réveillon 2027',
-  category: 'Eventos Especiais',
-  price: 150,
-  unitLabel: 'por pessoa',
-  maxQuantity: 20,
-  active: true,
-  bookingMode: 'whatsapp',
-  eventDateLabel: '31 de Dezembro • Ariquemes/RO',
-  priceNote: 'Crianças de até 11 anos não pagam',
-  description: 'Culto de gratidão, mesa posta, buffet completo, mesa de frutas, sobremesas, sucos naturais e refrigerantes (sem bebidas alcoólicas).',
-  fullDetails: `✨ Que a primeira oração de 2027 seja ao lado de quem você ama! 🙏
-
-No dia 31 de dezembro, venha com a sua família celebrar o Réveillon no Balneário Lessa, em Ariquemes. Vamos nos reunir em um culto de gratidão para agradecer a Deus por 2026 e pedir Sua bênção para o novo ano. Depois, é hora de sentar à mesa, colocar a conversa em dia e dar aquele abraço de feliz Ano-Novo! 💛
-
-🍽️ Para a ceia, teremos mesa posta e um buffet com porco ao molho barbecue ou ao molho de goiabada, coxas e sobrecoxas assadas e carne ao molho madeira. Para acompanhar, arroz com alho-poró, arroz branco, batata gratinada, farofa, salpicão, salada de lentilha e salada tropical.
-
-🍇 Guarde um espacinho para a sobremesa! Além da mesa de frutas, você vai poder escolher entre pudins, torta alemã, cheesecake e bombom de uva na travessa.
-
-🥤 Para brindar em família, teremos sucos naturais e refrigerantes. A celebração será sem bebidas alcoólicas.
-
-🎟️ R$ 150 por pessoa. Crianças de até 11 anos não pagam.
-
-📲 Reserve com a Elaine pelo WhatsApp (69) 99215-7256. Esperamos vocês para a virada! ✨`,
-  imageUrl: '/images/reveillon-2027.jpg',
-  whatsappPhone: '5569992157256',
-  whatsappContactName: 'Elaine',
-  whatsappMessage: 'Olá Elaine! Vi no site do Balneário Lessa sobre o Jantar de Réveillon 2027 (31 de dezembro) e gostaria de fazer minha reserva! ✨',
-};
+const REMOVED_EVENT_IDS = new Set(['evento_reveillon_2027']);
 
 export interface CatalogConfig {
   quads: {
@@ -164,8 +135,8 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
       description: 'Espaço aconchegante próximo às piscinas para famílias pequenas.',
     },
   },
-  customProducts: [DEFAULT_REVEILLON_2027_EVENT],
-  seededEventIds: [DEFAULT_REVEILLON_2027_EVENT.id],
+  customProducts: [],
+  seededEventIds: [],
 };
 
 const STORAGE_KEY = 'setting_catalog_config';
@@ -174,21 +145,15 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
   if (!raw || typeof raw !== 'object') return DEFAULT_CATALOG_CONFIG;
 
   const existingProducts: CustomProductItem[] = Array.isArray(raw.customProducts)
-    ? raw.customProducts.map((p) => ({
-        ...p,
-        bookingMode: p.bookingMode || 'online',
-      }))
+    ? raw.customProducts
+        .filter((p) => !REMOVED_EVENT_IDS.has(p.id))
+        .map((p) => ({
+          ...p,
+          bookingMode: p.bookingMode || 'online',
+        }))
     : [];
 
   const seededIds = Array.isArray(raw.seededEventIds) ? [...raw.seededEventIds] : [];
-
-  // Garante que o evento padrão de Réveillon 2027 seja semeado automaticamente 1 única vez
-  // (se o admin editar, pausar ou excluir e salvar, seededEventIds preserva a escolha dele)
-  const hasReveillon = existingProducts.some((p) => p.id === DEFAULT_REVEILLON_2027_EVENT.id);
-  if (!hasReveillon && !seededIds.includes(DEFAULT_REVEILLON_2027_EVENT.id)) {
-    existingProducts.unshift(DEFAULT_REVEILLON_2027_EVENT);
-    seededIds.push(DEFAULT_REVEILLON_2027_EVENT.id);
-  }
 
   return {
     quads: {
