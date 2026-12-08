@@ -581,96 +581,68 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
     };
 
     return (
-      <div className="pt-4 border-t border-emerald-100">
-        {/* Desktop: Voltar + 5 Etapas (incluindo Pagamento) + Próximo | Mobile: Barra 5 Etapas + Linha Voltar/Próximo */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-2.5">
+      <div className="pt-4 border-t border-emerald-100 space-y-3">
+        {/* Barra das 5 Etapas: sempre alinhada em 5 colunas iguais sem vazar do card */}
+        <div className="w-full grid grid-cols-5 items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 p-1 sm:p-1.5 rounded-xl border-2 border-amber-400/80 shadow-md">
+          {stepsList.map((st, idx) => {
+            const isCurrent = idx === activeIndex;
+            const isPaymentStep = st.id === 'resumo';
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => handleSelectStep(st.id)}
+                className={cn(
+                  "relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-2.5 py-1.5 rounded-lg text-[8.5px] sm:text-[11px] font-black uppercase tracking-tight transition-all cursor-pointer select-none whitespace-nowrap min-w-0",
+                  isCurrent
+                    ? "bg-amber-400 text-emerald-950 shadow-sm font-black"
+                    : isPaymentStep
+                      ? "bg-emerald-600/80 text-white hover:bg-emerald-500 border border-emerald-400/40"
+                      : "bg-white/10 text-emerald-100 hover:bg-white/20 hover:text-white"
+                )}
+              >
+                {getStepIcon(st.id)}
+                <span className="truncate max-w-full">{st.label}</span>
+                {st.count > 0 && (
+                  <span className={cn(
+                    "text-[8px] sm:text-[9px] px-1 sm:px-1.5 rounded-full font-bold shrink-0",
+                    isCurrent ? "bg-emerald-950 text-amber-300" : "bg-amber-400 text-emerald-950"
+                  )}>
+                    {st.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Linha de Ações: Voltar à esquerda e Avançar/Finalizar à direita */}
+        <div className="flex items-center justify-between gap-2.5 w-full">
           <button
             type="button"
             onClick={handlePrev}
-            className="hidden md:inline-flex items-center justify-center rounded-xl border-2 border-emerald-300 bg-white hover:bg-emerald-950 text-emerald-950 hover:text-amber-300 hover:border-emerald-950 font-black text-xs h-9 px-3.5 shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center justify-center rounded-xl border-2 border-emerald-300 bg-white hover:bg-emerald-950 text-emerald-950 hover:text-amber-300 hover:border-emerald-950 font-black text-xs h-10 px-4 shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+            <ArrowLeft className="w-3.5 h-3.5 mr-1.5 shrink-0" />
             Voltar
           </button>
-
-          {/* Barra Compacta das 5 Etapas Fixa (Grid 5 colunas no celular, inline-flex no desktop) */}
-          <div className="w-full md:w-auto grid grid-cols-5 md:inline-flex items-center justify-center gap-1 bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 p-1 sm:px-2 sm:py-1.5 rounded-xl border-2 border-amber-400/80 shadow-md">
-            {stepsList.map((st, idx) => {
-              const isCurrent = idx === activeIndex;
-              const isPaymentStep = st.id === 'resumo';
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => handleSelectStep(st.id)}
-                  className={cn(
-                    "relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[8.5px] sm:text-[11px] font-black uppercase tracking-tight transition-all cursor-pointer select-none whitespace-nowrap min-w-0",
-                    isCurrent
-                      ? "bg-amber-400 text-emerald-950 shadow-sm font-black"
-                      : isPaymentStep
-                        ? "bg-emerald-600/80 text-white hover:bg-emerald-500 border border-emerald-400/40"
-                        : "bg-white/10 text-emerald-100 hover:bg-white/20 hover:text-white"
-                  )}
-                >
-                  {getStepIcon(st.id)}
-                  <span className="truncate max-w-full">{st.label}</span>
-                  {st.count > 0 && (
-                    <span className={cn(
-                      "text-[8px] sm:text-[9px] px-1 sm:px-1.5 rounded-full font-bold",
-                      isCurrent ? "bg-emerald-950 text-amber-300" : "bg-amber-400 text-emerald-950"
-                    )}>
-                      {st.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Mobile: Voltar + Próximo lado a lado na mesma linha */}
-          <div className="grid grid-cols-[auto_1fr] md:hidden gap-2 w-full">
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="inline-flex items-center justify-center rounded-xl border-2 border-emerald-300 bg-white hover:bg-emerald-950 text-emerald-950 hover:text-amber-300 hover:border-emerald-950 font-black text-xs h-10 px-3.5 shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-              Voltar
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNext}
-              className={cn(
-                "inline-flex items-center justify-center font-black text-xs h-10 px-3 rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap min-w-0",
-                modalidade === 'hospedagem' && activeIndex === 0
-                  ? "bg-amber-400 hover:bg-amber-500 text-slate-950"
-                  : "bg-emerald-800 hover:bg-emerald-950 text-white hover:text-amber-300"
-              )}
-            >
-              <span className="truncate">
-                {nextStep && nextStep.id !== 'resumo'
-                  ? `Próximo: ${nextStep.label}`
-                  : 'Ver Resumo e Finalizar'}
-              </span>
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5 shrink-0" />
-            </button>
-          </div>
 
           <button
             type="button"
             onClick={handleNext}
             className={cn(
-              "hidden md:inline-flex items-center justify-center font-black text-xs h-9 px-4 rounded-xl shadow-md transition-all cursor-pointer shrink-0 whitespace-nowrap",
+              "inline-flex items-center justify-center font-black text-xs h-10 px-4 sm:px-5 rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap min-w-0",
               modalidade === 'hospedagem' && activeIndex === 0
                 ? "bg-amber-400 hover:bg-amber-500 text-slate-950"
                 : "bg-emerald-800 hover:bg-emerald-950 text-white hover:text-amber-300"
             )}
           >
-            {nextStep && nextStep.id !== 'resumo'
-              ? `Próximo: ${nextStep.label}${modalidade === 'hospedagem' ? ' (Opcional)' : ''}`
-              : 'Ver Resumo e Finalizar'}
-            <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            <span className="truncate">
+              {nextStep && nextStep.id !== 'resumo'
+                ? `Próximo: ${nextStep.label}${modalidade === 'hospedagem' ? ' (Opcional)' : ''}`
+                : 'Ver Resumo e Finalizar'}
+            </span>
+            <ArrowRight className="ml-1.5 h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
       </div>
@@ -1472,7 +1444,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-2xl gap-4">
+                            <div className="grid grid-cols-1 gap-4">
                               <AdditionalSelector
                                 additionals={booking.additionals}
                                 onUpdate={updateAdditional}
@@ -1544,7 +1516,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-2xl gap-4">
+                            <div className="grid grid-cols-1 gap-4">
                               <AdditionalSelector
                                 additionals={booking.additionals}
                                 onUpdate={updateAdditional}
@@ -1601,7 +1573,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 max-w-2xl gap-4">
+                            <div className="grid grid-cols-1 gap-4">
                               <AdditionalSelector
                                 additionals={booking.additionals}
                                 onUpdate={updateAdditional}
