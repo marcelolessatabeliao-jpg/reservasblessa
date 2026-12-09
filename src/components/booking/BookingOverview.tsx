@@ -1330,7 +1330,7 @@ export function BookingOverview({
                     <span className="text-xs sm:text-sm font-black truncate block text-emerald-950">
                       {isMotorhome
                         ? `🚐 Motorhome Park (${payingAdults === 1 ? 'Individual' : payingAdults === 2 ? 'Casal' : `Casal + ${payingAdults - 2} adicional(is)`})`
-                        : `⛺ Camping Barraca Própria (${payingAdults} pagante${payingAdults !== 1 ? 's' : ''} · 12+ anos)`}
+                        : `⛺ Camping Barraca Própria (${payingAdults === 1 ? 'Individual' : payingAdults === 2 ? 'Casal' : `Casal + ${payingAdults - 2} adicional(is)`} · 12+ anos)`}
                     </span>
                     {(booking.camping.childrenCount || 0) > 0 && (
                       <span className="text-[11px] text-emerald-700 font-bold block">
