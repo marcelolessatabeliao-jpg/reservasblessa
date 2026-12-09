@@ -154,11 +154,11 @@ export interface BookingState {
 // Tabela comercial oficial — Balneário Lessa: Camping & Motorhome Park (Day Use chegada + saída inclusos)
 export const CAMPING_PRICE_PER_PERSON = 115; // Camping Barraca Própria: Individual (1 pernoite / 2 dias)
 export const CAMPING_COUPLE_PRICE = 190; // Camping Barraca Própria: Casal (1 pernoite / 2 dias)
-export const CAMPING_EXTRA_ADULT_PRICE = 75; // Camping Barraca Própria: Pessoa adicional (3º+ a partir de 12 anos)
+export const CAMPING_EXTRA_ADULT_PRICE = 95; // Camping Barraca Própria: Adulto adicional (3º+ a partir de 12 anos)
 
 export const MOTORHOME_INDIVIDUAL_PRICE = 150; // Motorhome Park: Individual (1 pernoite / 2 dias)
-export const MOTORHOME_COUPLE_PRICE = 240; // Motorhome Park: Casal (1 pernoite / 2 dias)
-export const MOTORHOME_EXTRA_ADULT_PRICE = 75; // Motorhome Park: Pessoa adicional (3º+ a partir de 12 anos)
+export const MOTORHOME_COUPLE_PRICE = 240; // Motorhome Park: Casal (1 pernoite / 2 dias, já com R$ 10 OFF casal)
+export const MOTORHOME_EXTRA_ADULT_PRICE = 100; // Motorhome Park: Adulto adicional (R$ 50 pernoite + R$ 25 chegada + R$ 25 saída)
 
 export function calculateCampingOneNightPrice(camping?: CampingBooking | null): number {
   if (!camping) return 0;
