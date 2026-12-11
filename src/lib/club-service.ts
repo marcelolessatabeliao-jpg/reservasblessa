@@ -816,16 +816,24 @@ const isDocAutoNote = (notes?: string): boolean => {
   return lower.includes('document') || lower.includes('comprobat');
 };
 
+const isValidityAutoNote = (notes?: string): boolean => {
+  if (!notes) return false;
+  const lower = notes.toLowerCase();
+  return lower.includes('validade') || lower.includes('vigência') || lower.includes('expirad');
+};
+
 /**
  * Avalia e atualiza automaticamente o status de inativação de uma assinatura.
  * - Se tinha pendência financeira e foi paga: remove o aviso de mensalidade.
  * - Se tinha pendência de documento e foi anexado/aprovado: remove o aviso de documento.
- * - Se ambos foram resolvidos: ativa o plano e libera as carteirinhas automaticamente.
+ * - Se a validade do cartão (`endDate`) expirou: inativa automaticamente a assinatura e os integrantes.
+ * - Se estava inativa apenas por validade expirada e `endDate` foi renovada para o futuro: reativa automaticamente.
  * - Preserva motivos manuais (SOLICITACAO_CLIENTE, ADMINISTRATIVO) caso existam.
  * - Retorna a própria referência `sub` caso nada tenha mudado.
  */
 export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): ClubSubscription => {
   const hasFinancialDebt = hasSubscriptionOverdueInvoices(sub);
+  const isValidityExpired = isClubDateExpired(sub.endDate);
 
   const titularMember =
     (sub.members || []).find((m) => m.role === 'TITULAR') || (sub.members || [])[0];
@@ -853,23 +861,36 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
 
   const isReasonFinance = expandedReasons.has('MENSALIDADE_VENCIDA');
   const isReasonDocs = expandedReasons.has('FALTA_DOCUMENTOS');
+  const isReasonValidity = expandedReasons.has('VALIDADE_EXPIRADA');
   const hasManualReason =
     expandedReasons.has('SOLICITACAO_CLIENTE') || expandedReasons.has('ADMINISTRATIVO');
 
-  // Só atua automaticamente se o cadastro estiver inativo ou com motivos/pendências financeiras/documentais (ou foto do carro ausente/rejeitada no Lessa Family)
+  // Só atua automaticamente se o cadastro estiver inativo ou com motivos/pendências financeiras/documentais/validade expirada
+  // (não interfere em cadastros PENDING / PENDING_TRANSFER / CANCELLED / SUSPENDED sem pendência automática prévia)
+  const canExpireCurrentStatus = sub.status === 'ACTIVE' || sub.status === 'INACTIVE';
   const shouldEvaluate =
     sub.status === 'INACTIVE' ||
     isReasonFinance ||
     isReasonDocs ||
+    isReasonValidity ||
     hasFinancialDebt ||
-    vehicleStickerBlocked;
+    vehicleStickerBlocked ||
+    (canExpireCurrentStatus && isValidityExpired);
 
   if (!shouldEvaluate) {
     return sub;
   }
 
   // Se está bloqueado exclusivamente por decisão administrativa ou solicitação do cliente, mantém intacto
-  if (hasManualReason && !isReasonFinance && !isReasonDocs && !hasFinancialDebt && !holderMissingDoc) {
+  if (
+    hasManualReason &&
+    !isReasonFinance &&
+    !isReasonDocs &&
+    !isReasonValidity &&
+    !hasFinancialDebt &&
+    !holderMissingDoc &&
+    !isValidityExpired
+  ) {
     return sub;
   }
 
@@ -878,6 +899,7 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
   if (expandedReasons.has('ADMINISTRATIVO')) nextReasonsSet.add('ADMINISTRATIVO');
   if (hasFinancialDebt) nextReasonsSet.add('MENSALIDADE_VENCIDA');
   if (holderMissingDoc) nextReasonsSet.add('FALTA_DOCUMENTOS');
+  if (isValidityExpired) nextReasonsSet.add('VALIDADE_EXPIRADA');
 
   const nextReasonsList = Array.from(nextReasonsSet);
 
@@ -893,7 +915,11 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
     nextStatus = 'ACTIVE';
     nextInactivityReason = undefined;
     nextInactivityReasons = undefined;
-    if (isFinanceAutoNote(sub.inactivityNotes) || isDocAutoNote(sub.inactivityNotes)) {
+    if (
+      isFinanceAutoNote(sub.inactivityNotes) ||
+      isDocAutoNote(sub.inactivityNotes) ||
+      isValidityAutoNote(sub.inactivityNotes)
+    ) {
       nextInactivityNotes = undefined;
     }
     nextManualOverride = true;
@@ -911,15 +937,27 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
     if (!hasFinancialDebt && isFinanceAutoNote(sub.inactivityNotes)) {
       nextInactivityNotes = holderMissingDoc
         ? 'Falta de documentos comprobatórios para ativação do benefício.'
+        : isValidityExpired
+        ? `Validade do cartão expirada em ${formatDateBR(sub.endDate)}.`
         : undefined;
     } else if (!holderMissingDoc && isDocAutoNote(sub.inactivityNotes)) {
       nextInactivityNotes = hasFinancialDebt
         ? 'Mensalidade(s) pendente(s) ou em atraso para regularização.'
+        : isValidityExpired
+        ? `Validade do cartão expirada em ${formatDateBR(sub.endDate)}.`
+        : undefined;
+    } else if (!isValidityExpired && isValidityAutoNote(sub.inactivityNotes)) {
+      nextInactivityNotes = hasFinancialDebt
+        ? 'Mensalidade(s) pendente(s) ou em atraso para regularização.'
+        : holderMissingDoc
+        ? 'Falta de documentos comprobatórios para ativação do benefício.'
         : undefined;
     } else if (hasFinancialDebt && !holderMissingDoc && !sub.inactivityNotes) {
       nextInactivityNotes = 'Mensalidade(s) pendente(s) ou em atraso para regularização.';
     } else if (!hasFinancialDebt && holderMissingDoc && !sub.inactivityNotes) {
       nextInactivityNotes = 'Falta de documentos comprobatórios para ativação do benefício.';
+    } else if (!hasFinancialDebt && !holderMissingDoc && isValidityExpired && !sub.inactivityNotes) {
+      nextInactivityNotes = `Validade do cartão expirada em ${formatDateBR(sub.endDate)}.`;
     }
   }
 
@@ -930,23 +968,34 @@ export const resolveSubscriptionInactivityStatus = (sub: ClubSubscription): Club
       inactivityReason: undefined,
       inactivityReasons: undefined,
     });
+    const effExp = getEffectiveMemberExpirationDate(m, sub);
+    const memberExpired = isClubDateExpired(effExp);
 
     const targetMemberStatus: ClubMember['status'] =
-      nextStatus === 'ACTIVE' ? (depMissingDoc ? 'INACTIVE' : 'ACTIVE') : 'INACTIVE';
+      nextStatus === 'ACTIVE'
+        ? depMissingDoc || memberExpired
+          ? 'INACTIVE'
+          : 'ACTIVE'
+        : 'INACTIVE';
     const targetMemberReason: InactivityReason | undefined =
       nextStatus === 'ACTIVE'
         ? depMissingDoc
           ? 'FALTA_DOCUMENTOS'
+          : memberExpired
+          ? 'VALIDADE_EXPIRADA'
           : undefined
         : nextInactivityReason;
     const targetMemberReasons: InactivityReason[] | undefined =
       nextStatus === 'ACTIVE'
-        ? depMissingDoc
-          ? ['FALTA_DOCUMENTOS']
+        ? depMissingDoc || memberExpired
+          ? [
+              ...(depMissingDoc ? (['FALTA_DOCUMENTOS'] as InactivityReason[]) : []),
+              ...(memberExpired ? (['VALIDADE_EXPIRADA'] as InactivityReason[]) : []),
+            ]
           : undefined
         : nextInactivityReasons;
     const targetMemberNotes =
-      nextStatus === 'ACTIVE' && !depMissingDoc ? undefined : m.inactivityNotes;
+      nextStatus === 'ACTIVE' && !depMissingDoc && !memberExpired ? undefined : m.inactivityNotes;
 
     const sameMemberReasons =
       JSON.stringify(m.inactivityReasons || []) === JSON.stringify(targetMemberReasons || []);
@@ -1954,16 +2003,79 @@ export const normalizeClubDatabaseState = (
       Boolean(sub.planSummaryLabel && /publicidade|permuta/i.test(sub.planSummaryLabel)) ||
       normalizedMembers.some((m) => m.modalityCode === 'PUBLICIDADE');
 
+    const resolvedEndDate =
+      !sub.isModifiedFromSeed &&
+      (sub.subscriptionCode === '121225890' ||
+        (sub.holderName && sub.holderName.toUpperCase().includes('JADIA')))
+        ? '2027-06-02'
+        : !sub.isModifiedFromSeed &&
+          !sub.endDate &&
+          (sub.subscriptionCode === '1212251327' ||
+            (sub.holderName && sub.holderName.toUpperCase().includes('ROKSIANE')))
+        ? '2027-04-04'
+        : sub.endDate;
+
+    const isSubExpiredByValidity = isClubDateExpired(resolvedEndDate);
+    const shouldAutoExpireSub = resolvedSubStatus === 'ACTIVE' && isSubExpiredByValidity;
+
+    const finalNormalizedStatus: SubscriptionStatus = shouldAutoExpireSub
+      ? 'INACTIVE'
+      : resolvedSubStatus;
+    const finalInactivityReason: InactivityReason | undefined = shouldAutoExpireSub
+      ? 'VALIDADE_EXPIRADA'
+      : sub.inactivityReason;
+    const finalInactivityReasons: InactivityReason[] | undefined = shouldAutoExpireSub
+      ? Array.from(new Set([...(sub.inactivityReasons || []), 'VALIDADE_EXPIRADA' as InactivityReason]))
+      : sub.inactivityReasons;
+    const finalInactivityNotes: string | undefined = shouldAutoExpireSub
+      ? sub.inactivityNotes || `Validade do cartão expirada em ${formatDateBR(resolvedEndDate)}.`
+      : sub.inactivityNotes;
+
+    const finalNormalizedMembers = normalizedMembers.map((m) => {
+      const clampedExp = getEffectiveMemberExpirationDate(m, { endDate: resolvedEndDate });
+      const memberExpired = isClubDateExpired(clampedExp);
+      const nextValidityLabel =
+        clampedExp && clampedExp !== m.expirationDate
+          ? getValidityLabelFromDate(clampedExp, m.validityLabel)
+          : m.validityLabel;
+
+      if (shouldAutoExpireSub || (finalNormalizedStatus === 'ACTIVE' && memberExpired)) {
+        return {
+          ...m,
+          expirationDate: clampedExp || m.expirationDate,
+          validityLabel: nextValidityLabel,
+          status: 'INACTIVE' as ClubMember['status'],
+          inactivityReason: m.inactivityReason || ('VALIDADE_EXPIRADA' as InactivityReason),
+          inactivityReasons: Array.from(
+            new Set([...(m.inactivityReasons || []), 'VALIDADE_EXPIRADA' as InactivityReason])
+          ),
+          inactivityNotes:
+            m.inactivityNotes || `Validade do cartão expirada em ${formatDateBR(clampedExp || resolvedEndDate)}.`,
+        };
+      }
+
+      if (clampedExp && clampedExp !== m.expirationDate) {
+        return {
+          ...m,
+          expirationDate: clampedExp,
+          validityLabel: nextValidityLabel,
+        };
+      }
+
+      return m;
+    });
+
     return {
       ...sub,
       contractType: hasPublicidade ? 'FAMILY_PUBLICIDADE' : sub.contractType,
-      status: resolvedSubStatus,
-      inactivityReason: sub.inactivityReason,
-      inactivityNotes: sub.inactivityNotes,
+      status: finalNormalizedStatus,
+      inactivityReason: finalInactivityReason,
+      inactivityReasons: finalInactivityReasons,
+      inactivityNotes: finalInactivityNotes,
       transferCompleted: isSubDirectlyInactive ? Boolean(sub.transferCompleted) : isSubUserConfirmed ? (sub.transferCompleted ?? true) : isLabcard ? isSubExplicitlyRegularized : (sub.transferCompleted ?? false),
       manuallyConfirmedTransfer: isSubDirectlyInactive ? Boolean(sub.manuallyConfirmedTransfer) : isSubUserConfirmed ? (sub.manuallyConfirmedTransfer ?? true) : isLabcard ? (isSubExplicitlyRegularized && Boolean(sub.manuallyConfirmedTransfer)) : (sub.manuallyConfirmedTransfer ?? false),
       manualStatusOverride: isSubDirectlyInactive ? true : isSubUserConfirmed ? true : isLabcard ? (isSubExplicitlyRegularized || Boolean(sub.manualStatusOverride)) : (sub.manualStatusOverride ?? false),
-      members: normalizedMembers,
+      members: finalNormalizedMembers,
       billingCycle:
         (sub.subscriptionCode === '121225890' || (sub.holderName && sub.holderName.toUpperCase().includes('JADIA')) ||
          (!sub.isModifiedFromSeed && (sub.subscriptionCode === '1212252794' || (sub.holderName && sub.holderName.toUpperCase().includes('ANDRIRLEI')))) ||
@@ -7000,6 +7112,27 @@ export const isClubDateExpired = (dateStr?: string | null): boolean => {
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return isoDay < todayIso;
+};
+
+/**
+ * Retorna a data efetiva de expiração de um integrante (YYYY-MM-DD).
+ * Nunca permite que um dependente tenha validade posterior ao vencimento do contrato/cartão (`sub.endDate`),
+ * preservando datas individuais mais curtas (ex.: Lessa Kids ao completar 18 anos).
+ */
+export const getEffectiveMemberExpirationDate = (
+  member?: { expirationDate?: string | null } | null,
+  sub?: { endDate?: string | null } | null
+): string | undefined => {
+  const mIso = member?.expirationDate?.trim().slice(0, 10);
+  const sIso = sub?.endDate?.trim().slice(0, 10);
+  const validM = Boolean(mIso && /^\d{4}-\d{2}-\d{2}$/.test(mIso));
+  const validS = Boolean(sIso && /^\d{4}-\d{2}-\d{2}$/.test(sIso));
+  if (validM && validS) {
+    return mIso! < sIso! ? mIso! : sIso!;
+  }
+  if (validM) return mIso!;
+  if (validS) return sIso!;
+  return undefined;
 };
 
 /**

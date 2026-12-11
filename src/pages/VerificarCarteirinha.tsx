@@ -27,6 +27,7 @@ import {
   saveClubState,
   findMemberOrSubscriptionByQuery,
   formatDateBR,
+  getEffectiveMemberExpirationDate,
   isClubDateExpired,
   isMemberBlockedForMissingDoc,
 } from '@/lib/club-service';
@@ -41,7 +42,7 @@ interface MemberGateStatus {
 }
 
 const getMemberGateStatus = (sub: ClubSubscription, member: ClubMember): MemberGateStatus => {
-  const effectiveExpiration = member.expirationDate || sub.endDate;
+  const effectiveExpiration = getEffectiveMemberExpirationDate(member, sub);
   const expired = isClubDateExpired(effectiveExpiration);
   const missingDoc = isMemberBlockedForMissingDoc(member, sub);
   const hasOverdueInvoice = (sub.invoices || []).some(
@@ -55,10 +56,12 @@ const getMemberGateStatus = (sub: ClubSubscription, member: ClubMember): MemberG
   if (subInactive) {
     return {
       isActive: false,
-      statusLabel: expired ? 'EXPIRADO' : 'INATIVO',
+      statusLabel: expired || sub.inactivityReason === 'VALIDADE_EXPIRADA' ? 'EXPIRADO' : 'INATIVO',
       effectiveExpiration,
       reason:
-        sub.status === 'PENDING' || sub.status === 'PENDING_TRANSFER'
+        expired || sub.inactivityReason === 'VALIDADE_EXPIRADA'
+          ? `Cadastro expirado em ${formatDateBR(effectiveExpiration || sub.endDate)}`
+          : sub.status === 'PENDING' || sub.status === 'PENDING_TRANSFER'
           ? 'Aguardando confirmação de pagamento / liberação'
           : sub.status === 'OVERDUE'
           ? 'Assinatura com fatura vencida'

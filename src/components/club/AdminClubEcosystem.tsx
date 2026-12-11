@@ -179,6 +179,7 @@ import {
   doesConsultantAllowModality,
   getSelectablePlansForConsultants,
   getConsultantSubscriptionMetrics,
+  getEffectiveMemberExpirationDate,
   isClubDateExpired,
   getValidityLabelFromDate,
   AsaasCustomerSyncCandidate,
@@ -14143,7 +14144,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               }
                               const [yyyy, mm] = parts;
                               const newValidity = `${mm}/${yyyy}`;
-                              const updatedSub: ClubSubscription = {
+                              const rawUpdatedSub: ClubSubscription = {
                                 ...selectedSubForDetail,
                                 holderName: editClientData.holderName.trim() || selectedSubForDetail.holderName,
                                 holderEmail: editClientData.holderEmail.trim() || selectedSubForDetail.holderEmail,
@@ -14157,14 +14158,23 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                 addressState: editClientData.addressState.trim() || selectedSubForDetail.addressState,
                                 notes: editClientData.notes.trim() || selectedSubForDetail.notes,
                                 endDate: tempExpirationDate,
-                                members: selectedSubForDetail.members.map((m) => ({
-                                  ...m,
-                                  validityLabel: newValidity,
-                                  expirationDate: m.role === 'TITULAR' ? tempExpirationDate : (m.expirationDate || tempExpirationDate),
-                                })),
+                                members: selectedSubForDetail.members.map((m) => {
+                                  const nextMemberExp =
+                                    m.role === 'TITULAR'
+                                      ? tempExpirationDate
+                                      : m.expirationDate && m.expirationDate < tempExpirationDate
+                                      ? m.expirationDate
+                                      : tempExpirationDate;
+                                  return {
+                                    ...m,
+                                    validityLabel: getValidityLabelFromDate(nextMemberExp, newValidity),
+                                    expirationDate: nextMemberExp,
+                                  };
+                                }),
                                 updatedAt: new Date().toISOString(),
                                 isModifiedFromSeed: true,
                               };
+                              const updatedSub = resolveSubscriptionInactivityStatus(rawUpdatedSub);
                               setEditClientData((prev) => ({ ...prev, endDate: tempExpirationDate }));
                               const nextState: ClubDatabaseState = {
                                 ...state,
@@ -14869,7 +14879,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           const docMissing = isMemberBlockedForMissingDoc(m, selectedSubForDetail);
                           const hasDoc = memberHasProofDocument(m, selectedSubForDetail);
                           const rule = getPlanDocumentRule(m.modalityCode, m.modalityName);
-                          const effExp = m.expirationDate || selectedSubForDetail.endDate;
+                          const effExp = getEffectiveMemberExpirationDate(m, selectedSubForDetail);
                           const isExpired = isClubDateExpired(effExp);
                           const isDep = m.role === 'DEPENDENTE';
                           const draftExp = depExpDrafts[m.id] ?? m.expirationDate ?? selectedSubForDetail.endDate ?? '';
@@ -15843,6 +15853,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               <option value="MENSALIDADE_VENCIDA">Mensalidades Vencidas / Pagamento Pendente</option>
                               <option value="FALTA_DOCUMENTOS">Falta de Documentos / Documentação Pendente</option>
                               <option value="MENSALIDADE_E_DOCUMENTOS">Falta de Documentos E Mensalidades Vencidas (Ambos)</option>
+                              <option value="VALIDADE_EXPIRADA">Validade do Cartão Expirada</option>
                               <option value="SOLICITACAO_CLIENTE">Solicitação do Associado (Pausa / Cancelamento)</option>
                               <option value="ADMINISTRATIVO">Decisão Administrativa / Bloqueio Interno</option>
                             </select>
@@ -15873,6 +15884,12 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                   label: 'Falta de Documentos',
                                   icon: '📑',
                                   desc: 'RG, foto ou comprovantes pendentes',
+                                },
+                                {
+                                  id: 'VALIDADE_EXPIRADA' as InactivityReason,
+                                  label: 'Validade Expirada',
+                                  icon: '📅',
+                                  desc: 'Prazo de vigência do cartão vencido',
                                 },
                                 {
                                   id: 'SOLICITACAO_CLIENTE' as InactivityReason,
@@ -16059,7 +16076,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         holderMember,
                         selectedSubForDetail
                       );
-                      const holderEffExp = holderMember.expirationDate || selectedSubForDetail.endDate;
+                      const holderEffExp = getEffectiveMemberExpirationDate(holderMember, selectedSubForDetail);
                       const holderExpired = isClubDateExpired(holderEffExp);
                       const holderLocked =
                         holderMissingDoc || holderMember.status !== 'ACTIVE' || holderExpired;
@@ -16192,7 +16209,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               depMember,
                               selectedSubForDetail
                             );
-                            const depEffExp = depMember.expirationDate || selectedSubForDetail.endDate;
+                            const depEffExp = getEffectiveMemberExpirationDate(depMember, selectedSubForDetail);
                             const depExpired = isClubDateExpired(depEffExp);
                             const depLocked =
                               depMissingDoc || depMember.status !== 'ACTIVE' || depExpired;
@@ -20708,13 +20725,13 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                 <strong>{memberItem.fullName}</strong> ({memberItem.modalityName}) • Cartão #{memberItem.cardNumber}
                                 <Badge
                                   className={
-                                    isClubDateExpired(memberItem.expirationDate || selectedSubForDetail.endDate) ||
+                                    isClubDateExpired(getEffectiveMemberExpirationDate(memberItem, selectedSubForDetail)) ||
                                     memberItem.status !== 'ACTIVE'
                                       ? 'bg-rose-600 text-white text-[10px]'
                                       : 'bg-emerald-700 text-white text-[10px]'
                                   }
                                 >
-                                  {isClubDateExpired(memberItem.expirationDate || selectedSubForDetail.endDate)
+                                  {isClubDateExpired(getEffectiveMemberExpirationDate(memberItem, selectedSubForDetail))
                                     ? 'EXPIRADO'
                                     : memberItem.status === 'ACTIVE'
                                     ? 'ATIVO'

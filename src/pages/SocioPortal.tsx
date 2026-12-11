@@ -90,6 +90,7 @@ import {
   getMemberResolvedAttachments,
   isMemberBlockedForMissingDoc,
   isSubscriptionBlockedByVehicleSticker,
+  getEffectiveMemberExpirationDate,
   isClubDateExpired,
   attachMemberProofDocument,
   compressImageFile,
@@ -1876,6 +1877,8 @@ const SocioPortal: React.FC = () => {
                       ? '● STATUS ATUAL: PLANO INATIVO (MENSALIDADE VENCIDA / PENDENTE)'
                       : subscription.inactivityReason === 'FALTA_DOCUMENTOS'
                       ? '● STATUS ATUAL: PLANO INATIVO (PENDÊNCIA DE DOCUMENTOS)'
+                      : subscription.inactivityReason === 'VALIDADE_EXPIRADA'
+                      ? '● STATUS ATUAL: PLANO EXPIRADO (VALIDADE VENCIDA)'
                       : subscription.inactivityReason === 'SOLICITACAO_CLIENTE'
                       ? '● STATUS ATUAL: PLANO INATIVO (A PEDIDO DO ASSOCIADO)'
                       : subscription.inactivityReason === 'ADMINISTRATIVO'
@@ -2154,6 +2157,8 @@ const SocioPortal: React.FC = () => {
                             ? 'Plano Inativo • Documentos Pendentes'
                             : subscription.inactivityReason === 'MENSALIDADE_VENCIDA'
                             ? 'Plano Inativo • Mensalidade Pendente'
+                            : subscription.inactivityReason === 'VALIDADE_EXPIRADA'
+                            ? 'Plano Expirado • Validade Vencida'
                             : subscription.inactivityReason === 'SOLICITACAO_CLIENTE'
                             ? 'Plano Pausado a Pedido'
                             : subscription.inactivityReason === 'ADMINISTRATIVO'
@@ -2242,7 +2247,7 @@ const SocioPortal: React.FC = () => {
                       const docRule = getPlanDocumentRule(member.modalityCode, member.modalityName);
                       const hasDoc = memberHasProofDocument(member, subscription);
                       const missingDoc = isMemberBlockedForMissingDoc(member, subscription);
-                      const effExp = member.expirationDate || subscription.endDate;
+                      const effExp = getEffectiveMemberExpirationDate(member, subscription);
                       const isExpiredMember = isClubDateExpired(effExp);
                       const isLockedMember =
                         !isSubscriptionActive ||
@@ -2473,7 +2478,7 @@ const SocioPortal: React.FC = () => {
                           const docRule = getPlanDocumentRule(member.modalityCode, member.modalityName);
                           const hasDoc = memberHasProofDocument(member, subscription);
                           const missingDoc = isMemberBlockedForMissingDoc(member, subscription);
-                          const effExp = member.expirationDate || subscription.endDate;
+                          const effExp = getEffectiveMemberExpirationDate(member, subscription);
                           const isExpiredDep = isClubDateExpired(effExp);
                           const isDepInactive =
                             member.status === 'INACTIVE' ||
