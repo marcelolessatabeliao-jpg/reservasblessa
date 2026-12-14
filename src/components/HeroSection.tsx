@@ -1,7 +1,43 @@
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Ticket, Calculator, ChevronRight, Search, UserPlus, CreditCard } from 'lucide-react';
+import { Sparkles, Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard } from 'lucide-react';
 import { Link } from 'react-router-dom';
+
+const HERO_SLIDES = [
+  {
+    src: '/images/cachoeira-nova-larga.jpg',
+    alt: 'Cachoeira e piscinas naturais do Balneário Lessa',
+    position: 'center 35%',
+  },
+  {
+    src: '/images/hero/hero-quadriciclo.jpg',
+    alt: 'Passeio de Quadriciclo na natureza do Balneário Lessa',
+    position: 'center 28%',
+  },
+  {
+    src: '/images/hero/hero-restaurante-noite.jpg',
+    alt: 'Restaurante e área de eventos iluminada no Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
+    src: '/images/hero/hero-chale-suite.jpg',
+    alt: 'Suíte dos Chalés do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/hero-foto-1992.jpg',
+    alt: 'Estrutura de lazer do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/hero-foto-2227.jpg',
+    alt: 'Natureza e lazer no Balneário Lessa',
+    position: 'center 50%',
+  },
+];
+
+const SLIDE_INTERVAL_MS = 5500;
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -26,21 +62,70 @@ const itemVariants = {
 const MotionButton = motion(Button);
 
 export function HeroSection() {
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const goPrev = () => {
+    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  };
+
+  const goNext = () => {
+    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+  };
+
+  const activeSlide = HERO_SLIDES[currentSlide];
+
   return (
-    <section id="inicio" className="relative min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden">
-      {/* Background Image with Parallax-like feel */}
-      <motion.div
-        initial={{ scale: 1.1 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 5, ease: "easeOut" }}
-        className="absolute inset-0 bg-cover bg-[center_35%] z-0"
-        style={{ backgroundImage: `url(/images/cachoeira-nova-larga.jpg)` }}
-      />
-      
-      {/* Multi-layer Gradient Overlay for Depth */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-transparent z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/40 via-transparent to-transparent z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/20 via-transparent to-emerald-950/20 z-[1]" />
+    <section id="inicio" className="relative min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-950">
+      {/* Carrossel de Imagens de Fundo com Crossfade + Ken Burns suave */}
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={activeSlide.src}
+          initial={{ opacity: 0, scale: 1.07 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{
+            opacity: { duration: 1.1, ease: 'easeInOut' },
+            scale: { duration: 6.5, ease: 'easeOut' },
+          }}
+          className="absolute inset-0 bg-cover z-0"
+          style={{
+            backgroundImage: `url(${activeSlide.src})`,
+            backgroundPosition: activeSlide.position,
+          }}
+          role="img"
+          aria-label={activeSlide.alt}
+        />
+      </AnimatePresence>
+
+      {/* Multi-layer Gradient Overlay para leitura nítida em todas as fotos */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/40 z-[1]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/50 via-transparent to-transparent z-[1]" />
+      <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/25 via-transparent to-emerald-950/25 z-[1]" />
+
+      {/* Setas discretas de navegação do carrossel */}
+      <button
+        type="button"
+        onClick={goPrev}
+        aria-label="Foto anterior"
+        className="hidden sm:flex items-center justify-center absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/65 text-white border border-white/20 backdrop-blur-sm transition-all cursor-pointer"
+      >
+        <ChevronLeft className="w-5 h-5" />
+      </button>
+      <button
+        type="button"
+        onClick={goNext}
+        aria-label="Próxima foto"
+        className="hidden sm:flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/65 text-white border border-white/20 backdrop-blur-sm transition-all cursor-pointer"
+      >
+        <ChevronRight className="w-5 h-5" />
+      </button>
 
       <motion.div 
         variants={containerVariants}
@@ -142,6 +227,23 @@ export function HeroSection() {
           </MotionButton>
         </motion.div>
       </motion.div>
+
+      {/* Indicadores (bolinhas) do carrossel */}
+      <div className="absolute bottom-14 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-black/35 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15">
+        {HERO_SLIDES.map((slide, idx) => (
+          <button
+            key={slide.src}
+            type="button"
+            onClick={() => setCurrentSlide(idx)}
+            aria-label={`Ver foto ${idx + 1}: ${slide.alt}`}
+            className={`h-2 rounded-full transition-all cursor-pointer ${
+              idx === currentSlide
+                ? 'w-6 bg-sun shadow-sm'
+                : 'w-2 bg-white/50 hover:bg-white/80'
+            }`}
+          />
+        ))}
+      </div>
 
       {/* Transitional Wave with improved color matching and smoothness */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-10">
