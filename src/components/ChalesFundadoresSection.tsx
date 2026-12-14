@@ -94,8 +94,8 @@ export function ChalesFundadoresSection() {
 
         {/* Grid Principal: Flyer à Esquerda + Oferta e Vantagens à Direita */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Coluna Esquerda: Flyer Oficial Clicável */}
-          <div className="lg:col-span-5 space-y-3">
+          {/* Coluna Esquerda: Flyer Oficial Clicável + Parceria + Bloco Airbnb (equilibra a altura com a coluna direita) */}
+          <div className="lg:col-span-5 space-y-4">
             <button
               type="button"
               onClick={() => setFlyerZoomOpen(true)}
@@ -119,6 +119,22 @@ export function ChalesFundadoresSection() {
               Parceria Oficial <strong className="text-amber-300">Balneário Lessa</strong> ×{' '}
               <strong className="text-amber-300">Grupo Made Ferro Chalés</strong>
             </div>
+
+            {/* Bloco Potencial de Renda / Airbnb posicionado abaixo do flyer para eliminar espaço vazio */}
+            <div className="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 p-4 sm:p-5 flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5 text-emerald-300" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-black text-emerald-200">
+                  Desfrute do seu patrimônio e gere renda
+                </h4>
+                <p className="text-xs text-emerald-50/85 leading-relaxed">
+                  Nos períodos em que não estiver utilizando seu chalé, disponibilize-o para{' '}
+                  <strong className="text-white">locação por temporada, inclusive pelo Airbnb</strong>, oferecendo aos seus hóspedes acesso às áreas de lazer incluídas no contrato.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Coluna Direita: Preço, Especificações, Vantagens e CTA */}
@@ -126,7 +142,7 @@ export function ChalesFundadoresSection() {
             {/* Card Destaque do Preço e Especificações */}
             <div className="rounded-2xl bg-gradient-to-r from-amber-500/15 via-amber-400/10 to-emerald-500/10 border-2 border-amber-400/50 p-5 sm:p-6 shadow-xl space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <span className="text-[11px] font-black uppercase tracking-widest text-amber-300 block">
                     Chalé Harmonia • Suíte para Casal
                   </span>
@@ -134,12 +150,12 @@ export function ChalesFundadoresSection() {
                     Valor exclusivo de lançamento (1º lote — apenas 5 unidades)
                   </div>
                 </div>
-                <div className="sm:text-right">
-                  <span className="text-[11px] uppercase font-bold text-amber-200/80 block">
+                <div className="sm:text-right shrink-0">
+                  <span className="text-[11px] uppercase font-bold text-amber-200/80 block whitespace-nowrap">
                     Valor de Lançamento
                   </span>
-                  <span className="font-display text-3xl sm:text-4xl font-black text-amber-300 tracking-tight">
-                    R$ 82.320,00
+                  <span className="font-display text-3xl sm:text-4xl font-black text-amber-300 tracking-tight whitespace-nowrap block">
+                    R$&nbsp;82.320,00
                   </span>
                 </div>
               </div>
@@ -171,10 +187,14 @@ export function ChalesFundadoresSection() {
                 Conheça as Vantagens de Ser Fundador
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {ADVANTAGES.map((item) => (
+                {ADVANTAGES.map((item, idx) => (
                   <div
                     key={item.title}
-                    className="flex items-start gap-2.5 rounded-xl bg-black/25 border border-white/10 p-3"
+                    className={`flex items-start gap-2.5 rounded-xl bg-black/25 border border-white/10 p-3 ${
+                      idx === ADVANTAGES.length - 1 && ADVANTAGES.length % 2 === 1
+                        ? 'sm:col-span-2'
+                        : ''
+                    }`}
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div className="text-xs leading-relaxed">
@@ -186,47 +206,31 @@ export function ChalesFundadoresSection() {
               </div>
             </div>
 
-            {/* Bloco Potencial de Renda / Airbnb */}
-            <div className="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 p-4 sm:p-5 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5 text-emerald-300" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-black text-emerald-200">
-                  Desfrute do seu patrimônio e tenha a possibilidade de gerar renda
-                </h4>
-                <p className="text-xs text-emerald-50/85 leading-relaxed">
-                  Nos períodos em que não estiver utilizando seu chalé, você poderá disponibilizá-lo para{' '}
-                  <strong className="text-white">locação por temporada, inclusive pelo Airbnb</strong>, oferecendo aos seus hóspedes a experiência de se hospedar dentro de um complexo turístico com acesso às áreas de lazer incluídas no contrato.
-                </p>
-              </div>
-            </div>
-
             {/* Chamada para Ação (CTA WhatsApp) */}
-            <div className="rounded-2xl bg-gradient-to-r from-amber-400/20 via-amber-500/15 to-amber-400/10 border border-amber-400/45 p-5 space-y-3">
+            <div className="rounded-2xl bg-gradient-to-r from-amber-400/20 via-amber-500/15 to-amber-400/10 border border-amber-400/45 p-5 space-y-3.5">
               <p className="text-xs sm:text-sm text-amber-50 font-medium leading-relaxed">
                 Venha conhecer pessoalmente o projeto hoje mesmo, assine o contrato, pegue a sua chave e aproveite{' '}
                 <strong className="text-amber-300">ainda nesta temporada de férias</strong> o seu próprio refúgio.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="space-y-2.5">
                 <a
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1"
+                  className="block w-full"
                 >
                   <Button
                     type="button"
                     className="w-full h-12 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4 mr-2" />
+                    <MessageCircle className="w-4 h-4 mr-2 shrink-0" />
                     Agendar Visita no WhatsApp — (69) 99262-6140
                   </Button>
                 </a>
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-amber-200/90 px-3">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-amber-200/90">
                   <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span>Balneário Lessa — Ariquemes/RO</span>
+                  <span className="whitespace-nowrap">Balneário Lessa — Ariquemes/RO</span>
                 </div>
               </div>
             </div>
