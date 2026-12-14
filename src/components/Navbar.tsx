@@ -24,7 +24,7 @@ const SECTION_LABELS: Array<{ id: string; label: string }> = [
 
 const links = [
   { label: 'Início', href: '/#inicio' },
-  { label: 'Chalés à Venda', href: '/#chales-fundadores' },
+  { label: 'Chalés', href: '/#chales-fundadores' },
   { label: 'Sobre', href: '/#sobre' },
   { label: 'Serviços', href: '/#servicos' },
   { label: 'Assinatura', href: '/assinatura' },
@@ -73,10 +73,10 @@ export function Navbar() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 w-full max-w-full overflow-x-clip bg-primary/95 backdrop-blur-md border-b border-primary-foreground/10">
-      <div className="container px-2 sm:px-4 flex items-center justify-between h-12 sm:h-16 relative">
-        <a href="/#inicio" className="flex items-center gap-1 sm:gap-3 min-w-0">
-          <img src={logo} alt="Balneário Lessa" className="h-7 sm:h-10 shrink-0" />
-          <span className="hidden sm:inline font-sans font-bold text-primary-foreground text-lg md:text-xl tracking-wide uppercase whitespace-nowrap">
+      <div className="container px-2 sm:px-4 flex items-center justify-between gap-3 h-12 sm:h-16 relative">
+        <a href="/#inicio" className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <img src={logo} alt="Balneário Lessa" className="h-7 sm:h-9 xl:h-10 shrink-0" />
+          <span className="hidden sm:inline font-sans font-bold text-primary-foreground text-base xl:text-lg tracking-wide uppercase whitespace-nowrap">
             Balneário Lessa
           </span>
         </a>
@@ -87,22 +87,22 @@ export function Navbar() {
         </span>
 
         {/* Desktop Nav */}
-        <div className="hidden lg:flex items-center gap-6">
-          <div className="flex items-center gap-5 mr-2">
+        <div className="hidden lg:flex items-center gap-3 xl:gap-5 min-w-0">
+          <div className="flex items-center gap-3 xl:gap-5">
             {links.map(l => (
               l.href.includes('#') ? (
-                <a key={l.href} href={l.href} className="text-sm font-bold text-primary-foreground/80 hover:text-sun transition-all hover:scale-105 active:scale-95">
+                <a key={l.href} href={l.href} className="text-xs xl:text-sm font-bold text-primary-foreground/85 hover:text-sun transition-all hover:scale-105 active:scale-95 whitespace-nowrap">
                   {l.label}
                 </a>
               ) : (
-                <Link key={l.href} to={l.href} className="text-sm font-bold text-primary-foreground/80 hover:text-sun transition-all hover:scale-105 active:scale-95">
+                <Link key={l.href} to={l.href} className="text-xs xl:text-sm font-bold text-primary-foreground/85 hover:text-sun transition-all hover:scale-105 active:scale-95 whitespace-nowrap">
                   {l.label}
                 </Link>
               )
             ))}
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 xl:gap-3 shrink-0">
             <Button asChild variant="outline" className="hidden xl:flex bg-white/5 text-primary-foreground hover:bg-white/10 hover:text-white border-white/20 font-bold px-4 h-10 rounded-xl transition-all">
               <Link to="/consultar" className="flex items-center gap-2">
                 <Search className="h-4 w-4" /> Consultar Reserva

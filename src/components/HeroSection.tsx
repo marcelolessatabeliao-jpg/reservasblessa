@@ -4,7 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-const HERO_SLIDES = [
+interface HeroSlide {
+  src: string;
+  mobileSrc?: string;
+  mobileOnly?: boolean;
+  alt: string;
+  position: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
   {
     src: '/images/cachoeira-nova-larga.jpg',
     alt: 'Cachoeira e piscinas naturais do Balneário Lessa',
@@ -27,7 +35,50 @@ const HERO_SLIDES = [
   },
   {
     src: '/images/hero/hero-chale-suite.jpg',
+    mobileSrc: '/images/hero/mobile-chale-suite.jpg',
     alt: 'Suíte dos Chalés do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/mobile-cachoeira-1.jpg',
+    mobileOnly: true,
+    alt: 'Cachoeira e banho natural no Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
+    src: '/images/hero/mobile-piscina-kids.jpg',
+    mobileOnly: true,
+    alt: 'Piscina infantil e área kids do Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
+    src: '/images/hero/mobile-toboagua.jpg',
+    mobileOnly: true,
+    alt: 'Toboágua e piscinas do Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
+    src: '/images/hero/mobile-restaurante-prato.jpg',
+    mobileOnly: true,
+    alt: 'Restaurante e gastronomia do Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
+    src: '/images/hero/mobile-pesca.jpg',
+    mobileOnly: true,
+    alt: 'Pesca esportiva no Balneário Lessa',
+    position: 'center 40%',
+  },
+  {
+    src: '/images/hero/mobile-quadriciclo-rio.jpg',
+    mobileOnly: true,
+    alt: 'Trilha de quadriciclo próxima à cachoeira do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/mobile-chale-colagem.jpg',
+    mobileOnly: true,
+    alt: 'Detalhes internos dos Chalés do Balneário Lessa',
     position: 'center 50%',
   },
   {
@@ -127,31 +178,47 @@ const itemVariants = {
 const MotionButton = motion(Button);
 
 export function HeroSection() {
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, SLIDE_INTERVAL_MS);
-    return () => clearInterval(timer);
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
   }, []);
 
+  const visibleSlides = HERO_SLIDES.filter((s) => isMobile || !s.mobileOnly);
+  const safeIdx = currentSlide % visibleSlides.length;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % visibleSlides.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [visibleSlides.length]);
+
   const goPrev = () => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev - 1 + visibleSlides.length) % visibleSlides.length);
   };
 
   const goNext = () => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev + 1) % visibleSlides.length);
   };
 
-  const activeSlide = HERO_SLIDES[currentSlide];
+  const activeSlide = visibleSlides[safeIdx];
+  const activeSrc = isMobile && activeSlide.mobileSrc ? activeSlide.mobileSrc : activeSlide.src;
 
   return (
     <section id="inicio" className="relative min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-950">
       {/* Carrossel de Imagens de Fundo com Crossfade + Ken Burns suave */}
       <AnimatePresence mode="sync">
         <motion.div
-          key={activeSlide.src}
+          key={activeSrc}
           initial={{ opacity: 0, scale: 1.07 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
@@ -161,7 +228,7 @@ export function HeroSection() {
           }}
           className="absolute inset-0 bg-cover z-0"
           style={{
-            backgroundImage: `url(${activeSlide.src})`,
+            backgroundImage: `url(${activeSrc})`,
             backgroundPosition: activeSlide.position,
           }}
           role="img"
@@ -296,18 +363,18 @@ export function HeroSection() {
         </div>
       </motion.div>
 
-      {/* Indicadores (bolinhas) do carrossel */}
-      <div className="absolute bottom-8 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 max-w-[92vw] overflow-x-auto">
-        {HERO_SLIDES.map((slide, idx) => (
+      {/* Indicadores (apenas bolinhas limpas, sem fundo cinza) */}
+      <div className="absolute bottom-8 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 max-w-[92vw] overflow-hidden">
+        {visibleSlides.map((slide, idx) => (
           <button
             key={slide.src}
             type="button"
             onClick={() => setCurrentSlide(idx)}
             aria-label={`Ver foto ${idx + 1}: ${slide.alt}`}
-            className={`h-1.5 sm:h-2 rounded-full transition-all shrink-0 cursor-pointer ${
-              idx === currentSlide
-                ? 'w-5 sm:w-6 bg-sun shadow-sm'
-                : 'w-1.5 sm:w-2 bg-white/50 hover:bg-white/80'
+            className={`h-1.5 sm:h-2 rounded-full transition-all shrink-0 cursor-pointer drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] ${
+              idx === safeIdx
+                ? 'w-5 sm:w-6 bg-sun'
+                : 'w-1.5 sm:w-2 bg-white/60 hover:bg-white'
             }`}
           />
         ))}
