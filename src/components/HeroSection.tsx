@@ -36,7 +36,7 @@ const HERO_SLIDES = [
     position: 'center 35%',
   },
   {
-    src: '/images/hero/hero-eventos-casamento.jpg',
+    src: '/images/hero/hero-0528.jpg',
     alt: 'Eventos e celebrações especiais no Balneário Lessa',
     position: 'center 45%',
   },
@@ -50,9 +50,59 @@ const HERO_SLIDES = [
     alt: 'Toboágua e piscinas do Balneário Lessa',
     position: 'center 45%',
   },
+  {
+    src: '/images/hero/hero-4297.jpg',
+    alt: 'Atrações e lazer no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/hero-4308.jpg',
+    alt: 'Natureza e áreas de lazer no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/hero-4560.jpg',
+    alt: 'Estrutura completa do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/hero-4568.jpg',
+    alt: 'Lazer em família no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/34e17e66-e0b7-4d71-8de6-e49e6bc62174.jpg',
+    alt: 'Momentos de lazer no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/5872061678185287060.jpg',
+    alt: 'Experiência no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/5872094036468895098.jpg',
+    alt: 'Paisagem e diversão no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/DJI_0020.JPG',
+    alt: 'Vista aérea de drone do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/dji_fly_20250724_120300_14_1753373380283_photo_optimized.jpg',
+    alt: 'Panorama aéreo do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/dji_fly_20250724_120958_21_1753373444912_photo_optimized.jpg',
+    alt: 'Vista aérea completa do Balneário Lessa',
+    position: 'center 50%',
+  },
 ];
 
-const SLIDE_INTERVAL_MS = 5500;
+const SLIDE_INTERVAL_MS = 4500;
 
 const containerVariants = {
   hidden: { opacity: 0 },
