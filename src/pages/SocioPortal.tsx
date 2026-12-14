@@ -380,15 +380,11 @@ const SocioPortal: React.FC = () => {
     try {
       const res = await lookupMemberByCpfForLinkRequest(linkCpfInput, subscription.id);
       setLinkLookupResult(res);
-      if (res.targetName) {
-        setLinkTargetNameInput(res.targetName);
-      } else {
-        setLinkTargetNameInput('');
-      }
+      setLinkTargetNameInput('');
       if (res.alreadyInThisSubscription) {
         toast({
           title: 'CPF já vinculado ao seu cadastro',
-          description: `${res.targetName || res.targetCpf} já faz parte deste cadastro.`,
+          description: `O CPF ${res.targetCpf} já faz parte deste cadastro.`,
         });
       }
     } catch (err: any) {
@@ -3357,20 +3353,23 @@ const SocioPortal: React.FC = () => {
                             {linkLookupResult.found ? (
                               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 space-y-1">
                                 <div className="font-black text-emerald-900 flex items-center gap-1.5">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Cadastro localizado no sistema!
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> CPF localizado no sistema!
                                 </div>
                                 <p>
-                                  Nome: <strong>{linkLookupResult.targetName}</strong> • CPF: <strong className="font-mono">{linkLookupResult.targetCpf}</strong>
+                                  CPF consultado: <strong className="font-mono">{linkLookupResult.targetCpf}</strong>
                                 </p>
-                                {linkLookupResult.sourceSubscriptionCode && (
-                                  <p className="text-[11px] text-emerald-800">
-                                    Atualmente vinculado ao cadastro <strong>#{linkLookupResult.sourceSubscriptionCode}</strong> ({linkLookupResult.sourceHolderName}). Ao enviar o pedido, a administração analisará e fará a transferência para o seu cadastro.
-                                  </p>
-                                )}
+                                <p className="text-[11px] text-emerald-800">
+                                  Por privacidade, os dados do cadastro atual não são exibidos. Informe o nome e o parentesco abaixo para enviar o pedido de vinculação à administração.
+                                </p>
                               </div>
                             ) : (
-                              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950">
-                                <strong>CPF não encontrado em outro cadastro.</strong> Você pode informar o nome completo abaixo e enviar o pedido mesmo assim para análise da administração.
+                              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 space-y-1">
+                                <p>
+                                  CPF consultado: <strong className="font-mono">{linkLookupResult.targetCpf}</strong>
+                                </p>
+                                <p className="text-[11px]">
+                                  CPF não localizado em outro cadastro. Informe o nome completo abaixo para enviar o pedido de vinculação para análise da administração.
+                                </p>
                               </div>
                             )}
 
@@ -3455,7 +3454,6 @@ const SocioPortal: React.FC = () => {
                                     </div>
                                     <div className="text-[11px] text-slate-500">
                                       {req.kinship || 'Dependente'}
-                                      {req.sourceSubscriptionCode ? ` • Origem: #${req.sourceSubscriptionCode}` : ''}
                                       {' • '}Solicitado em {new Date(req.requestedAt).toLocaleDateString('pt-BR')}
                                     </div>
                                     {req.reviewNote && (
