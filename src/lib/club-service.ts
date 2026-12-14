@@ -7193,7 +7193,7 @@ export const getMemberAccessMessage = (sub: ClubSubscription): { message: string
 
   const phone = cleanDigits(sub.holderPhone);
   const fullPhone = phone.startsWith('55') ? phone : `55${phone}`;
-  const whatsappUrl = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(message)}`;
 
   return { message, text: message, whatsappUrl, loginUser, login: loginUser, password };
 };

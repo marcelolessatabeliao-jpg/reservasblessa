@@ -12100,7 +12100,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             <Copy className="w-3.5 h-3.5 mr-1" /> Copiar
                           </Button>
                           <a
-                            href={`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`}
+                            href={`https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(msg)}`}
                             target="_blank"
                             rel="noreferrer"
                           >
@@ -18606,7 +18606,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           )}
 
                           <a
-                            href={`https://wa.me/55${selectedSubForDetail.holderPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                            href={`https://api.whatsapp.com/send?phone=55${selectedSubForDetail.holderPhone.replace(/\D/g, '')}&text=${encodeURIComponent(
                               `Olá ${selectedSubForDetail.holderName}! Segue o link/PIX da sua parcela ${selectedInvoiceForPixModal.installmentNumber}/${selectedInvoiceForPixModal.totalInstallments} (Vencimento: ${formatDateBR(selectedInvoiceForPixModal.dueDate)}) no valor de ${formatCurrency(selectedInvoiceForPixModal.amount)} do Balneário Lessa: ${selectedInvoiceForPixModal.invoiceUrl || selectedInvoiceForPixModal.pixPayload || 'Chave PIX CNPJ: 46.891.134/0001-40'}`
                             )}`}
                             target="_blank"
@@ -18921,7 +18921,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                 </Button>
                               </a>
                               <a
-                                href={`https://wa.me/55${selectedSubForDetail.holderPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                                href={`https://api.whatsapp.com/send?phone=55${selectedSubForDetail.holderPhone.replace(/\D/g, '')}&text=${encodeURIComponent(
                                   `Olá ${selectedSubForDetail.holderName}! Segue o link exclusivo para pagar seu plano do Balneário Lessa Club via Cartão de Crédito (${unifiedCardInstallments}x de ${formatCurrency(totalPendingVal / unifiedCardInstallments)} | Total: ${formatCurrency(totalPendingVal)}): ${unifiedCardUrl}`
                                 )}`}
                                 target="_blank"
@@ -19204,7 +19204,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                   </Button>
                                 </a>
                                 <a
-                                  href={`https://wa.me/${phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`}?text=${encodeURIComponent(
+                                  href={`https://api.whatsapp.com/send?phone=${phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`}&text=${encodeURIComponent(
                                     `Olá ${selectedSubForDetail.holderName}! Segue o link seguro do Asaas para ativar sua mensalidade recorrente do Balneário Lessa Club no Cartão de Crédito (${formatCurrency(parsedVal)}/mês${cardRecurrenceUnlimited ? '' : ` • ${parsedCount} mensalidades`}): ${cardRecurrenceResultUrl} — Basta informar seu cartão uma única vez e os próximos meses serão debitados automaticamente.`
                                   )}`}
                                   target="_blank"
@@ -23012,7 +23012,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
                         <div className="flex flex-wrap items-center gap-2">
                           <a
-                            href={`https://wa.me/55${phoneDigits}?text=${encodeURIComponent(
+                            href={`https://api.whatsapp.com/send?phone=55${phoneDigits}&text=${encodeURIComponent(
                               waText
                             )}`}
                             target="_blank"
@@ -23427,7 +23427,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <a
-                                href={`https://wa.me/${fullPhone}?text=${encodeURIComponent(currentMsg)}`}
+                                href={`https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(currentMsg)}`}
                                 target="_blank"
                                 rel="noreferrer"
                                 onClick={() => {
