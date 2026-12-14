@@ -1,9 +1,26 @@
-import { useState } from 'react';
-import { Menu, X, Calculator, Ticket, User, LogOut, Settings, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, X, Calculator, Ticket, Settings, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import logo from '@/assets/logo.png';
+
+const SECTION_LABELS: Array<{ id: string; label: string }> = [
+  { id: 'inicio', label: 'Início' },
+  { id: 'reservas', label: 'Reservas' },
+  { id: 'especiais', label: 'Lessa Club' },
+  { id: 'comparativo', label: 'Planos' },
+  { id: 'chales-fundadores', label: 'Chalés à Venda' },
+  { id: 'sobre', label: 'Sobre' },
+  { id: 'day-use-pricing', label: 'Day Use' },
+  { id: 'day-use-rules', label: 'Day Use' },
+  { id: 'planos-especiais', label: 'Planos Especiais' },
+  { id: 'servicos', label: 'Experiências' },
+  { id: 'feedbacks', label: 'Avaliações' },
+  { id: 'faq', label: 'Dúvidas' },
+  { id: 'contato', label: 'Contato' },
+  { id: 'localizacao', label: 'Localização' },
+];
 
 const links = [
   { label: 'Início', href: '/#inicio' },
@@ -17,6 +34,42 @@ const links = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const [activeSectionLabel, setActiveSectionLabel] = useState<string>('Início');
+
+  useEffect(() => {
+    if (pathname.startsWith('/assinatura') || pathname.startsWith('/clube')) {
+      setActiveSectionLabel('Assinatura');
+      return;
+    }
+    if (pathname.startsWith('/consultar')) {
+      setActiveSectionLabel('Consultar');
+      return;
+    }
+    if (pathname.startsWith('/planos') || pathname.startsWith('/aderir')) {
+      setActiveSectionLabel('Planos');
+      return;
+    }
+
+    const updateActiveSection = () => {
+      const scrollY = window.scrollY;
+      const offset = 130;
+      let current = 'Início';
+      for (const sec of SECTION_LABELS) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top + scrollY;
+        if (scrollY + offset >= top) {
+          current = sec.label;
+        }
+      }
+      setActiveSectionLabel(current);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    return () => window.removeEventListener('scroll', updateActiveSection);
+  }, [pathname]);
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 w-full max-w-full overflow-x-clip bg-primary/95 backdrop-blur-md border-b border-primary-foreground/10">
@@ -28,9 +81,9 @@ export function Navbar() {
           </span>
         </a>
 
-        {/* Center label for mobile */}
-        <span className="absolute left-1/2 -translate-x-1/2 sm:hidden font-display font-extrabold text-primary-foreground text-base tracking-wide uppercase whitespace-nowrap pointer-events-none opacity-80">
-          Reservas
+        {/* Center label for mobile — atualiza dinamicamente conforme o setor visível */}
+        <span className="absolute left-1/2 -translate-x-1/2 sm:hidden font-display font-extrabold text-primary-foreground text-sm tracking-wide uppercase whitespace-nowrap pointer-events-none opacity-90 transition-all">
+          {activeSectionLabel}
         </span>
 
         {/* Desktop Nav */}
