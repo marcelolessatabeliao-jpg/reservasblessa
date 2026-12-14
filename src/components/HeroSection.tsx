@@ -275,17 +275,17 @@ export function HeroSection() {
 
           <motion.p
             variants={itemVariants}
-            className="text-white/95 font-bold text-[12.5px] sm:text-lg md:text-xl max-w-[330px] sm:max-w-2xl mx-auto font-body px-1 sm:px-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] leading-snug italic"
+            className="text-white/95 font-bold text-[12.5px] sm:text-lg lg:text-xl max-w-[330px] sm:max-w-2xl lg:max-w-none lg:whitespace-nowrap mx-auto font-body px-1 sm:px-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] leading-snug italic"
           >
             Natureza, lazer e aventura para toda a família em um ambiente acolhedor, seguro e tranquilo.
           </motion.p>
         </div>
 
         {/* BASE: Botões + Vídeo + Horário próximos à barra de bolinhas do carrossel */}
-        <div className="w-full flex flex-col items-center gap-2.5 sm:gap-3 mt-auto pt-24 sm:pt-32">
+        <div className="w-full flex flex-col items-center gap-2.5 sm:gap-3 mt-auto pt-24 sm:pt-36">
           <motion.div
             variants={itemVariants}
-            className="inline-grid grid-cols-2 gap-2 sm:gap-3 justify-center items-center relative z-10 mx-auto"
+            className="inline-grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 justify-center items-center relative z-10 mx-auto"
           >
             {/* Linha 1 - Esquerda: Fazer Reserva */}
             <Button
@@ -340,26 +340,27 @@ export function HeroSection() {
             </MotionButton>
           </motion.div>
 
-          {/* Botão rápido para o vídeo tour completo do Balneário */}
-          <motion.div variants={itemVariants} className="flex justify-center relative z-10">
-            <a
-              href="#video-balneario"
-              className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/25 backdrop-blur-md text-[11px] sm:text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
-            >
-              <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 text-sun shrink-0" />
-              <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
-            </a>
-          </motion.div>
+          {/* Vídeo + Horário: empilhados no mobile e lado a lado no desktop */}
+          <div className="flex flex-col lg:flex-row items-center justify-center gap-2 lg:gap-3 relative z-10 max-w-full px-1">
+            <motion.div variants={itemVariants} className="flex justify-center">
+              <a
+                href="#video-balneario"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/25 backdrop-blur-md text-[11px] sm:text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
+              >
+                <PlayCircle className="w-4 h-4 text-sun shrink-0" />
+                <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
+              </a>
+            </motion.div>
 
-          {/* Horário de funcionamento bem próximo do vídeo e da barra de bolinhas */}
-          <motion.div variants={itemVariants} className="flex justify-center px-1">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2.5 bg-black/60 backdrop-blur-md px-2.5 sm:px-5 py-1 sm:py-1.5 rounded-full border border-white/15 shadow-xl max-w-full overflow-hidden">
-              <span className="text-xs sm:text-sm shrink-0">📍</span>
-              <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-[0.18em] opacity-95 whitespace-nowrap">
-                Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
-              </span>
-            </div>
-          </motion.div>
+            <motion.div variants={itemVariants} className="flex justify-center">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-black/60 backdrop-blur-md px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/15 shadow-xl max-w-full overflow-hidden">
+                <span className="text-xs sm:text-sm shrink-0">📍</span>
+                <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-wider opacity-95 whitespace-nowrap">
+                  Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+                </span>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </motion.div>
 
