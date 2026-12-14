@@ -127,16 +127,6 @@ const HERO_SLIDES: HeroSlide[] = [
     position: 'center 50%',
   },
   {
-    src: '/images/hero/5872061678185287060.jpg',
-    alt: 'Experiência no Balneário Lessa',
-    position: 'center 50%',
-  },
-  {
-    src: '/images/hero/5872094036468895098.jpg',
-    alt: 'Paisagem e diversão no Balneário Lessa',
-    position: 'center 50%',
-  },
-  {
     src: '/images/hero/DJI_0020.JPG',
     alt: 'Vista aérea de drone do Balneário Lessa',
     position: 'center 50%',
