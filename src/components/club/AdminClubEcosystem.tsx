@@ -18292,7 +18292,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         setAvulsaEmitAsaas(true);
                         setShowFaturaAvulsaForm(true);
                       }}
-                      className="bg-[#5bc0de] hover:bg-[#31b0d5] text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                      className="bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5" /> FATURA AVULSA
                     </button>
@@ -18342,7 +18342,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         );
                         setGerarCarneAsaasModalOpen(true);
                       }}
-                      className="bg-[#5bc0de] hover:bg-[#31b0d5] text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                      className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 transition-colors"
                     >
                       <Receipt className="w-3.5 h-3.5" /> GERAR CARNÊ
                     </button>
@@ -18375,7 +18375,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         setUnifiedCardUrl('');
                         setUnifiedCardModalOpen(true);
                       }}
-                      className="bg-[#5bc0de] hover:bg-[#31b0d5] text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                      className="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 transition-colors"
                     >
                       <CreditCard className="w-3.5 h-3.5" /> TODOS EM CARTÃO (Link único)
                     </button>
@@ -18414,7 +18414,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         setCardRecurrenceResultSubId('');
                         setCardRecurrenceModalOpen(true);
                       }}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                      className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 transition-colors"
                     >
                       <RefreshCw className="w-3.5 h-3.5" /> RECORRÊNCIA CARTÃO (Link)
                     </button>
@@ -18427,7 +18427,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           invoices: filteredInvoices,
                         })
                       }
-                      className="bg-[#5bc0de] hover:bg-[#31b0d5] text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                      className="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5 transition-colors"
                     >
                       <Printer className="w-3.5 h-3.5" /> CARNÊ SIMPLES
                     </button>
