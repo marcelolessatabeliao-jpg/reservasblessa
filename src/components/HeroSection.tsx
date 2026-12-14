@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard } from 'lucide-react';
+import { Sparkles, Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const HERO_SLIDES = [
@@ -21,19 +21,34 @@ const HERO_SLIDES = [
     position: 'center 45%',
   },
   {
+    src: '/images/hero/hero-piscina-natural.jpg',
+    alt: 'Piscinas naturais e área de banho do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
     src: '/images/hero/hero-chale-suite.jpg',
     alt: 'Suíte dos Chalés do Balneário Lessa',
     position: 'center 50%',
   },
   {
+    src: '/images/hero/hero-cachoeira-familia.jpg',
+    alt: 'Famílias aproveitando a cachoeira do Balneário Lessa',
+    position: 'center 35%',
+  },
+  {
+    src: '/images/hero/hero-eventos-casamento.jpg',
+    alt: 'Eventos e celebrações especiais no Balneário Lessa',
+    position: 'center 45%',
+  },
+  {
     src: '/images/hero/hero-foto-1992.jpg',
-    alt: 'Estrutura de lazer do Balneário Lessa',
-    position: 'center 50%',
+    alt: 'Cachoeira e momentos especiais no Balneário Lessa',
+    position: 'center 40%',
   },
   {
     src: '/images/hero/hero-foto-2227.jpg',
-    alt: 'Natureza e lazer no Balneário Lessa',
-    position: 'center 50%',
+    alt: 'Toboágua e piscinas do Balneário Lessa',
+    position: 'center 45%',
   },
 ];
 
@@ -225,6 +240,17 @@ export function HeroSection() {
               <span>Portal do Sócio</span>
             </Link>
           </MotionButton>
+        </motion.div>
+
+        {/* Botão rápido para o vídeo tour completo do Balneário */}
+        <motion.div variants={itemVariants} className="mt-4 sm:mt-6 flex justify-center relative z-10">
+          <a
+            href="#video-balneario"
+            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 backdrop-blur-md text-xs sm:text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
+          >
+            <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 text-sun shrink-0" />
+            <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
+          </a>
         </motion.div>
       </motion.div>
 

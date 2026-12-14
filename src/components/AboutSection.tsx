@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Star, ArrowRight } from 'lucide-react';
+import { Star, ArrowRight, PlayCircle } from 'lucide-react';
 
 export function AboutSection() {
   return (
@@ -9,37 +9,39 @@ export function AboutSection() {
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full -mr-48 -mt-48 blur-3xl opacity-50" />
       
       <div className="container px-4 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-stretch max-w-6xl mx-auto">
-          {/* Left Side: Image container matching full right-side height */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-start max-w-6xl mx-auto">
+          {/* Left Side: Vídeo Oficial "Conheça o Balneário em 1 Vídeo" (Desktop e Mobile) */}
           <motion.div
+            id="video-balneario"
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            className="hidden lg:block h-full"
+            className="scroll-mt-24 flex flex-col items-center"
           >
-            <div className="sticky top-24 h-full">
-              <img
-                src="/images/about-aerial.jpg"
-                alt="Vista aérea do Balneário Lessa"
-                className="rounded-[32px] shadow-2xl w-full object-cover h-[calc(100%-1rem)] border-2 border-primary/10"
-                loading="lazy"
-              />
-            </div>
-          </motion.div>
+            <div className="lg:sticky lg:top-24 w-full max-w-md mx-auto space-y-3">
+              <div className="flex items-center justify-center">
+                <span className="inline-flex items-center gap-2 bg-emerald-900 text-amber-300 font-black text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md border border-amber-400/30">
+                  <PlayCircle className="w-4 h-4 text-amber-300" /> Conheça o Balneário e Atrações em 1 Vídeo
+                </span>
+              </div>
 
-          {/* Mobile Image (Visible only on small screens) */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="lg:hidden mb-8"
-          >
-            <img
-              src="/images/about-aerial.jpg"
-              alt="Vista aérea do Balneário Lessa"
-              className="rounded-2xl shadow-lg w-full object-cover h-64 sm:h-80"
-              loading="lazy"
-            />
+              <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative">
+                <video
+                  src="/images/video-geral.mp4"
+                  poster="/images/about-aerial.jpg"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-h-[72vh] object-contain bg-black"
+                >
+                  Seu navegador não suporta a reprodução de vídeo.
+                </video>
+              </div>
+
+              <p className="text-center text-xs text-muted-foreground font-medium px-2">
+                Dê o play para fazer um tour completo pelas piscinas, cachoeiras, tirolesa, restaurante, quiosques, chalés e área kids!
+              </p>
+            </div>
           </motion.div>
 
           {/* Right Side: Content Column */}
