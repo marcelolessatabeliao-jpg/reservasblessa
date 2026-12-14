@@ -7,6 +7,7 @@ import { DayUsePricing, DayUseRules } from '@/components/DayUseInfoSection';
 import { PricingComparisonSection } from '@/components/PricingComparisonSection';
 import { SpecialPlansSection } from '@/components/SpecialPlansSection';
 import { SpecialPlansCards } from '@/components/SpecialPlansCards';
+import { ChalesFundadoresSection } from '@/components/ChalesFundadoresSection';
 import { ServicesSection } from '@/components/ServicesSection';
 import { TestimonialsSection } from '@/components/TestimonialsSection';
 import { BookingSection } from '@/components/BookingSection';
@@ -42,6 +43,7 @@ const Index = () => {
         <>
           <SpecialPlansSection />
           <PricingComparisonSection />
+          <ChalesFundadoresSection />
           <AboutSection />
           <DayUsePricing />
           <DayUseRules />

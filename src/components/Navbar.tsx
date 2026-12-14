@@ -7,6 +7,7 @@ import logo from '@/assets/logo.png';
 
 const links = [
   { label: 'Início', href: '/#inicio' },
+  { label: 'Chalés à Venda', href: '/#chales-fundadores' },
   { label: 'Sobre', href: '/#sobre' },
   { label: 'Serviços', href: '/#servicos' },
   { label: 'Assinatura', href: '/assinatura' },
