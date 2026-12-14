@@ -1935,8 +1935,47 @@ const SocioPortal: React.FC = () => {
               </div>
             </div>
 
-            {/* BANNER OFICIAL: AVISO DE VIGÊNCIA 2027 & OPORTUNIDADE DO PLANO ANUAL (oculto automaticamente em 2027) */}
-            {!is2027PricingActiveNow() && (
+            {/* BANNER OFICIAL: AVISO DE VIGÊNCIA 2027 & OPORTUNIDADE DO PLANO ANUAL (oculto em 2027 e em planos gratuitos/cortesia/PCD/TEA/Kids/Vitalício) */}
+            {!is2027PricingActiveNow() && (() => {
+              const FREE_MODALITY_CODES = new Set([
+                'PCD_TEA',
+                'INCLUSAO_PCD_TEA',
+                'PCD',
+                'TEA',
+                'KIDS',
+                'VITALICIO',
+                'VITALICIO_60',
+                'PUBLICIDADE',
+                'FAMILY_PUBLICIDADE',
+                'CORTESIA',
+                'COLABORADOR',
+                'FUNCIONARIO',
+                'STAFF',
+                'LESSA_STAFF',
+              ]);
+              const isFreeModalityText = (txt?: string) =>
+                /publicidade|cortesia|gratuit|\bpcd\b|\btea\b|\bpdc\b|\bkids\b|vital[ií]cio|colaborador|60\+/i.test(
+                  String(txt || '')
+                );
+              const holderMember =
+                (subscription.members || []).find((m) => m.role === 'TITULAR') ||
+                subscription.members?.[0];
+              const holderCode = String(holderMember?.modalityCode || '').toUpperCase();
+              const isFreeSubscription =
+                Number(subscription.monthlyEquivalent || 0) <= 0 ||
+                subscription.paymentMethod === 'COURTESY' ||
+                subscription.contractType === 'FAMILY_PUBLICIDADE' ||
+                FREE_MODALITY_CODES.has(holderCode) ||
+                isFreeModalityText(holderMember?.modalityName) ||
+                ((subscription.members || []).length > 0 &&
+                  (subscription.members || []).every(
+                    (m) =>
+                      Number(m.monthlyValue || 0) <= 0 ||
+                      FREE_MODALITY_CODES.has(String(m.modalityCode || '').toUpperCase()) ||
+                      isFreeModalityText(m.modalityName)
+                  ));
+              return !isFreeSubscription;
+            })() && (
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950 via-emerald-900 to-amber-950 text-white p-5 sm:p-6 border-2 border-amber-400/50 shadow-lg">
               <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
               <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
