@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
+import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const HERO_SLIDES = [
@@ -205,27 +205,20 @@ export function HeroSection() {
           Balneário <span className="text-sun drop-shadow-none">Lessa</span>
         </motion.h1>
 
-        <motion.div
-          variants={itemVariants}
-          className="inline-flex items-center gap-2 bg-sun text-slate-900 font-display font-black text-[10px] sm:text-xs px-5 sm:px-7 py-2 sm:py-2.5 rounded-full mb-5 sm:mb-7 shadow-2xl uppercase tracking-widest border border-white/20"
-        >
-          <Sparkles className="h-3 w-3 animate-pulse" /> 🌿 Parque Aquático e Lazer em Ariquemes
-        </motion.div>
-
         <motion.p
           variants={itemVariants}
-          className="text-white/95 font-bold text-[13px] sm:text-xl md:text-2xl max-w-[330px] sm:max-w-3xl mx-auto mb-6 sm:mb-10 font-body px-1 sm:px-4 drop-shadow-md leading-snug sm:leading-relaxed italic"
+          className="text-white/95 font-bold text-[13px] sm:text-xl md:text-2xl max-w-[330px] sm:max-w-3xl mx-auto mb-5 sm:mb-8 font-body px-1 sm:px-4 drop-shadow-md leading-snug sm:leading-relaxed italic"
         >
           Natureza, lazer e aventura para toda a família em um ambiente acolhedor, seguro e tranquilo.
         </motion.p>
 
         <motion.div
           variants={itemVariants}
-          className="flex justify-center mb-7 sm:mb-12"
+          className="flex justify-center mb-6 sm:mb-9 px-1"
         >
-          <div className="inline-flex items-center gap-2 sm:gap-3 bg-black/60 backdrop-blur-md px-3.5 sm:px-6 py-2 rounded-2xl border border-white/10 shadow-2xl">
-            <span className="text-base sm:text-xl shrink-0">📍</span>
-            <span className="text-white font-black text-[9.5px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] opacity-90">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2.5 bg-black/60 backdrop-blur-md px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full border border-white/15 shadow-2xl max-w-full overflow-hidden">
+            <span className="text-xs sm:text-base shrink-0">📍</span>
+            <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-[0.18em] opacity-95 whitespace-nowrap">
               Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
             </span>
           </div>
@@ -233,18 +226,17 @@ export function HeroSection() {
 
         <motion.div
           variants={itemVariants}
-          className="grid grid-cols-2 gap-2 sm:gap-4 justify-center items-center px-1 sm:px-0 relative z-10 max-w-sm sm:max-w-2xl mx-auto"
+          className="inline-grid grid-cols-2 gap-2 sm:gap-3 justify-center items-center relative z-10 mx-auto"
         >
           {/* Linha 1 - Esquerda: Fazer Reserva */}
           <Button
             asChild
-            size="lg"
-            className="relative group bg-sun hover:bg-sun-light text-slate-950 text-xs sm:text-lg px-2 sm:px-6 py-4 sm:py-7 font-display font-black shadow-[0_20px_50px_rgba(234,179,8,0.3)] w-full rounded-2xl sm:rounded-3xl transition-all duration-300 hover:-translate-y-1 active:scale-95 overflow-hidden whitespace-nowrap"
+            className="relative group bg-sun hover:bg-sun-light text-slate-950 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-black shadow-[0_12px_30px_rgba(234,179,8,0.3)] rounded-xl sm:rounded-2xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95 overflow-hidden whitespace-nowrap"
           >
-            <a href="#reservas" className="flex items-center justify-center gap-1 sm:gap-2">
-              <Ticket className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <a href="#reservas" className="flex items-center justify-center gap-1.5">
+              <Ticket className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>Fazer Reserva</span>
-              <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-1 transition-transform shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
               <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
             </a>
           </Button>
@@ -252,13 +244,12 @@ export function HeroSection() {
           {/* Linha 1 - Direita: Consultar Reserva */}
           <MotionButton 
             asChild 
-            size="lg" 
             variants={itemVariants}
             animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-blue-800/70 hover:bg-blue-700/80 text-white border-2 border-blue-400/30 text-xs sm:text-lg px-2 sm:px-6 py-4 sm:py-7 font-display font-bold w-full rounded-2xl sm:rounded-3xl shadow-xl transition-all hover:-translate-y-1 active:scale-95 whitespace-nowrap"
+            className="bg-blue-800/75 hover:bg-blue-700/85 text-white border-2 border-blue-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
           >
-            <Link to="/consultar" className="flex items-center justify-center gap-1.5 sm:gap-2.5">
-              <Search className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <Link to="/consultar" className="flex items-center justify-center gap-1.5 sm:gap-2">
+              <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>Consultar Reserva</span>
             </Link>
           </MotionButton>
@@ -266,13 +257,12 @@ export function HeroSection() {
           {/* Linha 2 - Esquerda: Se torne Associado (abaixo de Fazer Reserva) */}
           <MotionButton 
             asChild 
-            size="lg" 
             variants={itemVariants}
             animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-emerald-800/70 hover:bg-emerald-700/80 text-white border-2 border-emerald-400/30 text-xs sm:text-lg px-2 sm:px-6 py-4 sm:py-7 font-display font-bold w-full rounded-2xl sm:rounded-3xl shadow-xl transition-all hover:-translate-y-1 active:scale-95 whitespace-nowrap"
+            className="bg-emerald-800/75 hover:bg-emerald-700/85 text-white border-2 border-emerald-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
           >
-            <a href="#especiais" className="flex items-center justify-center gap-1.5 sm:gap-2.5">
-              <UserPlus className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-emerald-300" />
+            <a href="#especiais" className="flex items-center justify-center gap-1.5 sm:gap-2">
+              <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" />
               <span>Se torne Associado</span>
             </a>
           </MotionButton>
@@ -280,13 +270,12 @@ export function HeroSection() {
           {/* Linha 2 - Direita: Portal do Sócio (abaixo de Consultar Reserva) */}
           <MotionButton 
             asChild 
-            size="lg" 
             variants={itemVariants}
             animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 text-xs sm:text-lg px-2 sm:px-6 py-4 sm:py-7 font-display font-bold w-full rounded-2xl sm:rounded-3xl shadow-xl transition-all hover:-translate-y-1 active:scale-95 whitespace-nowrap"
+            className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
           >
-            <Link to="/socio" className="flex items-center justify-center gap-1.5 sm:gap-2.5">
-              <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-teal-300" />
+            <Link to="/socio" className="flex items-center justify-center gap-1.5 sm:gap-2">
+              <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-teal-300" />
               <span>Portal do Sócio</span>
             </Link>
           </MotionButton>
