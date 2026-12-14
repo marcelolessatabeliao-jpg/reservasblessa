@@ -5224,6 +5224,149 @@ export const emitCarneMonthlyChargesInAsaas = async (
   return { state: saved, generatedCount, failedCount, firstError };
 };
 
+export interface CreateCardRecurringSubscriptionParams {
+  subscriptionId: string;
+  monthlyValue: number;
+  nextDueDate: string; // YYYY-MM-DD
+  maxPayments?: number; // undefined = sem limite
+  description?: string;
+  cancelOpenInvoiceIds?: string[];
+}
+
+export const createCardRecurringSubscriptionInAsaas = async (
+  params: CreateCardRecurringSubscriptionParams
+): Promise<{
+  state: ClubDatabaseState;
+  asaasSubscriptionId: string;
+  firstPaymentId?: string;
+  firstPaymentUrl?: string;
+  cancelledCount: number;
+  skippedPaidCount: number;
+}> => {
+  const state = await fetchClubState();
+  const subIdx = state.subscriptions.findIndex((s) => s.id === params.subscriptionId);
+  if (subIdx < 0) {
+    throw new Error('Assinatura do associado não encontrada.');
+  }
+
+  const targetSub = state.subscriptions[subIdx];
+  const cleanCpf = cleanDigits(targetSub.holderCpf);
+  if (!cleanCpf) {
+    throw new Error('CPF do titular não preenchido no cadastro.');
+  }
+
+  const cancelLocalSet = new Set(params.cancelOpenInvoiceIds || []);
+  const cancelAsaasPaymentIds: string[] = [];
+  for (const inv of targetSub.invoices || []) {
+    if (!cancelLocalSet.has(inv.id)) continue;
+    if (inv.status === 'PAID') continue;
+    if (inv.asaasPaymentId) {
+      cancelAsaasPaymentIds.push(inv.asaasPaymentId);
+    }
+  }
+
+  const baseDesc =
+    params.description?.trim() ||
+    `Lessa Club (${targetSub.subscriptionCode}) - ${targetSub.planSummaryLabel || 'Mensalidade'}`;
+
+  const { data, error } = await invokeEdgeFunctionWithTimeout(
+    'create-payment',
+    {
+      body: {
+        action: 'create-recurring-subscription',
+        cpf: cleanCpf,
+        name: targetSub.holderName,
+        email: targetSub.holderEmail || 'socio@balneariolessa.com.br',
+        phone: cleanDigits(targetSub.holderPhone),
+        value: Number(params.monthlyValue.toFixed(2)),
+        nextDueDate: params.nextDueDate,
+        cycle: 'MONTHLY',
+        maxPayments:
+          params.maxPayments && params.maxPayments >= 1 ? Math.floor(params.maxPayments) : undefined,
+        description: baseDesc,
+        externalReference: targetSub.subscriptionCode,
+        cancelPaymentIds: cancelAsaasPaymentIds,
+      },
+    },
+    45000
+  );
+
+  if (error || !data?.success || !data?.subscription?.id) {
+    throw new Error(
+      data?.error || error?.message || 'Não foi possível criar a assinatura recorrente no Asaas.'
+    );
+  }
+
+  const skippedPaidSet = new Set<string>(Array.isArray(data.skippedPaidIds) ? data.skippedPaidIds : []);
+  const nowIso = new Date().toISOString();
+
+  // Remove apenas as faturas locais em aberto solicitadas para cancelamento (preservando sempre qualquer paga)
+  let cancelledLocalCount = 0;
+  const remainingInvoices = (targetSub.invoices || []).filter((inv) => {
+    if (!cancelLocalSet.has(inv.id)) return true;
+    if (inv.status === 'PAID') return true;
+    if (inv.asaasPaymentId && skippedPaidSet.has(inv.asaasPaymentId)) return true;
+    cancelledLocalCount++;
+    return false;
+  });
+
+  const existingGroups = remainingInvoices
+    .filter((i) => Number(i.carneGroup) !== 99)
+    .map((i) => Number(i.carneGroup) || 1);
+  const nextGroup = existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
+
+  const firstPayment = data.firstPayment;
+  if (firstPayment?.id) {
+    const dueStr = String(firstPayment.dueDate || params.nextDueDate);
+    const [yyyy, mm] = dueStr.split('-');
+    const alreadyExists = remainingInvoices.some((i) => i.asaasPaymentId === firstPayment.id);
+    if (!alreadyExists) {
+      const totalInst =
+        params.maxPayments && params.maxPayments >= 1 ? Math.floor(params.maxPayments) : 12;
+      remainingInvoices.push({
+        id: `inv_asaas_${firstPayment.id}`,
+        subscriptionId: targetSub.id,
+        subscriptionCode: targetSub.subscriptionCode,
+        holderName: targetSub.holderName,
+        holderCpf: targetSub.holderCpf,
+        holderPhone: targetSub.holderPhone,
+        installmentNumber: 1,
+        totalInstallments: totalInst,
+        referenceMonth: mm && yyyy ? `${mm}/${yyyy}` : dueStr,
+        amount: Number(firstPayment.value || params.monthlyValue),
+        dueDate: dueStr,
+        paymentMethod: 'CREDIT_CARD',
+        status: firstPayment.status === 'CONFIRMED' || firstPayment.status === 'RECEIVED' ? 'PAID' : 'PENDING',
+        description: `${baseDesc} (Recorrência Cartão 1/${totalInst})`,
+        carneGroup: nextGroup,
+        invoiceKind: 'MENSALIDADE',
+        asaasPaymentId: firstPayment.id,
+        invoiceUrl: firstPayment.invoiceUrl || undefined,
+        paymentUrl: firstPayment.invoiceUrl || undefined,
+        createdAt: nowIso,
+      });
+    }
+  }
+
+  const parsedDueDay = Number(String(params.nextDueDate).split('-')[2]) || targetSub.dueDay || 10;
+  targetSub.invoices = remainingInvoices;
+  targetSub.paymentMethod = 'CREDIT_CARD';
+  targetSub.dueDay = parsedDueDay;
+  targetSub.updatedAt = nowIso;
+
+  await saveMemberPermanentDocs(targetSub.subscriptionCode, targetSub, 'ADMIN_CREATE_CARD_RECURRENCE');
+  const saved = await saveClubState(state, { waitForCloud: true });
+
+  return {
+    state: saved,
+    asaasSubscriptionId: String(data.subscription.id),
+    firstPaymentId: firstPayment?.id,
+    firstPaymentUrl: firstPayment?.invoiceUrl || undefined,
+    cancelledCount: Math.max(cancelledLocalCount, Array.isArray(data.cancelledIds) ? data.cancelledIds.length : 0),
+    skippedPaidCount: skippedPaidSet.size,
+  };
+};
+
 export const processClubCreditCardPayment = async (
   subscription: ClubSubscription,
   invoice: ClubInvoice,

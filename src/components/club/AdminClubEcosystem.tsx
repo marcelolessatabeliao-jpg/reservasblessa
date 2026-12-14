@@ -137,6 +137,7 @@ import {
   generateAsaasChargeForClubInvoice,
   generateUnifiedPaymentLink,
   emitCarneMonthlyChargesInAsaas,
+  createCardRecurringSubscriptionInAsaas,
   getQrCodeImageUrl,
   renderSubscriptionContractHtml,
   renderSiteTermsHtml,
@@ -889,6 +890,20 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [unifiedCardUrl, setUnifiedCardUrl] = useState('');
   const [unifiedCardInstallments, setUnifiedCardInstallments] = useState<number>(12);
   const [unifiedCardCarneFilter, setUnifiedCardCarneFilter] = useState<string>('ALL');
+
+  // Modal para RECORRÊNCIA NO CARTÃO DE CRÉDITO (Assinatura mensal Asaas — cliente digita o cartão no link)
+  const [cardRecurrenceModalOpen, setCardRecurrenceModalOpen] = useState(false);
+  const [cardRecurrenceAmountInput, setCardRecurrenceAmountInput] = useState<string>('');
+  const [cardRecurrenceFirstDue, setCardRecurrenceFirstDue] = useState<string>(
+    () => new Date().toISOString().split('T')[0]
+  );
+  const [cardRecurrenceCountInput, setCardRecurrenceCountInput] = useState<string>('12');
+  const [cardRecurrenceUnlimited, setCardRecurrenceUnlimited] = useState<boolean>(false);
+  const [cardRecurrenceDescription, setCardRecurrenceDescription] = useState<string>('');
+  const [cardRecurrenceCancelOpen, setCardRecurrenceCancelOpen] = useState<boolean>(true);
+  const [cardRecurrenceLoading, setCardRecurrenceLoading] = useState<boolean>(false);
+  const [cardRecurrenceResultUrl, setCardRecurrenceResultUrl] = useState<string>('');
+  const [cardRecurrenceResultSubId, setCardRecurrenceResultSubId] = useState<string>('');
 
   // Modal para + ADD CARNÊ (Adicionar novo carnê baseado na soma dos planos)
   const [carneModalOpen, setCarneModalOpen] = useState(false);
@@ -18367,6 +18382,45 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
                     <button
                       type="button"
+                      onClick={() => {
+                        const openNonRes = (selectedSubForDetail.invoices || [])
+                          .filter(
+                            (i) =>
+                              !isClubInvoiceReservation(i) &&
+                              i.status !== 'PAID' &&
+                              i.status !== 'CANCELLED' &&
+                              i.amount > 0
+                          )
+                          .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+                        const todayStr = new Date().toISOString().split('T')[0];
+                        const firstOpenDue = openNonRes[0]?.dueDate || todayStr;
+                        const safeFirstDue = firstOpenDue < todayStr ? todayStr : firstOpenDue;
+                        const planMonthly = getSubscriptionPlanMonthlyTotal(selectedSubForDetail);
+                        const suggestedValue =
+                          planMonthly > 0
+                            ? planMonthly
+                            : openNonRes[0]?.amount || selectedSubForDetail.monthlyEquivalent || 25;
+                        const suggestedCount = openNonRes.length > 0 ? openNonRes.length : 12;
+
+                        setCardRecurrenceAmountInput(Number(suggestedValue).toFixed(2));
+                        setCardRecurrenceFirstDue(safeFirstDue);
+                        setCardRecurrenceCountInput(String(suggestedCount));
+                        setCardRecurrenceUnlimited(false);
+                        setCardRecurrenceDescription(
+                          `Lessa Club (${selectedSubForDetail.subscriptionCode}) - ${selectedSubForDetail.planSummaryLabel || 'Mensalidade'}`
+                        );
+                        setCardRecurrenceCancelOpen(openNonRes.length > 0);
+                        setCardRecurrenceResultUrl('');
+                        setCardRecurrenceResultSubId('');
+                        setCardRecurrenceModalOpen(true);
+                      }}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase px-4 py-2 rounded shadow-sm flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> RECORRÊNCIA CARTÃO (Link)
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() =>
                         handlePrintCarneSimples({
                           ...selectedSubForDetail,
@@ -18925,6 +18979,256 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             >
                               <Check className="w-3.5 h-3.5 mr-1" /> Dar Baixa em Todas
                             </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </DialogContent>
+              </Dialog>
+
+              {/* MODAL RECORRÊNCIA NO CARTÃO DE CRÉDITO (Assinatura Mensal Asaas — cliente digita o cartão no link) */}
+              <Dialog
+                open={cardRecurrenceModalOpen}
+                onOpenChange={(o) => !o && !cardRecurrenceLoading && setCardRecurrenceModalOpen(false)}
+              >
+                <DialogContent className="max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2 text-base font-black text-indigo-800">
+                      <RefreshCw className="w-5 h-5" /> Recorrência Mensal no Cartão de Crédito
+                    </DialogTitle>
+                    <DialogDescription className="text-xs">
+                      Cria uma assinatura recorrente no Asaas e gera o link seguro para o próprio associado digitar os dados do cartão dele. A partir da 1ª confirmação, o Asaas debita automaticamente todo mês sem comprometer o limite total do cartão.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  {selectedSubForDetail && (() => {
+                    const openNonRes = (selectedSubForDetail.invoices || [])
+                      .filter(
+                        (i) =>
+                          !isClubInvoiceReservation(i) &&
+                          i.status !== 'PAID' &&
+                          i.status !== 'CANCELLED' &&
+                          i.amount > 0
+                      )
+                      .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+                    const parsedVal = Number(cardRecurrenceAmountInput.replace(',', '.')) || 0;
+                    const parsedCount = Math.max(1, parseInt(cardRecurrenceCountInput || '0', 10) || 0);
+                    const canSubmit =
+                      !cardRecurrenceLoading &&
+                      parsedVal >= 5 &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(cardRecurrenceFirstDue) &&
+                      (cardRecurrenceUnlimited || parsedCount >= 1);
+                    const phoneDigits = String(selectedSubForDetail.holderPhone || '').replace(/\D/g, '');
+
+                    return (
+                      <div className="space-y-3.5">
+                        {!cardRecurrenceResultUrl ? (
+                          <>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-slate-700">Valor Mensal (R$)</Label>
+                                <Input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={cardRecurrenceAmountInput}
+                                  onChange={(e) => setCardRecurrenceAmountInput(e.target.value)}
+                                  placeholder="25.00"
+                                  className="h-9 text-xs bg-white font-bold"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-slate-700">1º Vencimento (Cobrança Inicial)</Label>
+                                <Input
+                                  type="date"
+                                  value={cardRecurrenceFirstDue}
+                                  onChange={(e) => setCardRecurrenceFirstDue(e.target.value)}
+                                  className="h-9 text-xs bg-white font-bold"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-slate-700">
+                                  Quantidade de Mensalidades
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={60}
+                                  disabled={cardRecurrenceUnlimited}
+                                  value={cardRecurrenceUnlimited ? '' : cardRecurrenceCountInput}
+                                  onChange={(e) => setCardRecurrenceCountInput(e.target.value)}
+                                  placeholder={cardRecurrenceUnlimited ? 'Sem limite' : 'Ex: 10'}
+                                  className="h-9 text-xs bg-white font-bold"
+                                />
+                              </div>
+                              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 h-9 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={cardRecurrenceUnlimited}
+                                  onChange={(e) => setCardRecurrenceUnlimited(e.target.checked)}
+                                  className="rounded border-slate-300"
+                                />
+                                Recorrência contínua (sem data fim)
+                              </label>
+                            </div>
+
+                            <div className="space-y-1">
+                              <Label className="text-xs font-bold text-slate-700">Descrição no Asaas</Label>
+                              <Input
+                                value={cardRecurrenceDescription}
+                                onChange={(e) => setCardRecurrenceDescription(e.target.value)}
+                                className="h-9 text-xs bg-white"
+                              />
+                            </div>
+
+                            {openNonRes.length > 0 && (
+                              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-200 bg-amber-50/70 text-xs text-amber-950 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={cardRecurrenceCancelOpen}
+                                  onChange={(e) => setCardRecurrenceCancelOpen(e.target.checked)}
+                                  className="mt-0.5 rounded border-amber-400"
+                                />
+                                <span>
+                                  <strong>Cancelar {openNonRes.length} fatura(s) avulsa(s) em aberto</strong> no Asaas e no Lessa Club ao gerar a recorrência (evita cobrança duplicada; faturas já pagas nunca são alteradas).
+                                </span>
+                              </label>
+                            )}
+
+                            <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900">
+                              🔒 <strong>Seguro para o cliente:</strong> você não precisa pedir os dados do cartão. O link gerado abre a fatura oficial do Asaas onde o próprio associado informa o cartão uma única vez.
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={cardRecurrenceLoading}
+                                onClick={() => setCardRecurrenceModalOpen(false)}
+                                className="text-xs font-bold h-9"
+                              >
+                                Cancelar
+                              </Button>
+                              <Button
+                                type="button"
+                                disabled={!canSubmit}
+                                onClick={async () => {
+                                  if (!canSubmit) return;
+                                  setCardRecurrenceLoading(true);
+                                  try {
+                                    const res = await createCardRecurringSubscriptionInAsaas({
+                                      subscriptionId: selectedSubForDetail.id,
+                                      monthlyValue: parsedVal,
+                                      nextDueDate: cardRecurrenceFirstDue,
+                                      maxPayments: cardRecurrenceUnlimited ? undefined : parsedCount,
+                                      description: cardRecurrenceDescription,
+                                      cancelOpenInvoiceIds: cardRecurrenceCancelOpen
+                                        ? openNonRes.map((i) => i.id)
+                                        : [],
+                                    });
+                                    setState(res.state);
+                                    const updated = res.state.subscriptions.find(
+                                      (s) => s.id === selectedSubForDetail.id
+                                    );
+                                    if (updated) {
+                                      setSelectedSubForDetail(updated);
+                                    }
+                                    setCardRecurrenceResultSubId(res.asaasSubscriptionId);
+                                    setCardRecurrenceResultUrl(res.firstPaymentUrl || '');
+                                    toast({
+                                      title: 'Assinatura recorrente criada no Asaas!',
+                                      description: `Valor ${formatCurrency(parsedVal)}/mês${res.cancelledCount > 0 ? ` • ${res.cancelledCount} fatura(s) avulsa(s) cancelada(s)` : ''}. Envie o link para o associado cadastrar o cartão.`,
+                                    });
+                                  } catch (err: any) {
+                                    toast({
+                                      title: 'Erro ao gerar recorrência no cartão',
+                                      description: err?.message || 'Verifique os dados do associado e tente novamente.',
+                                      variant: 'destructive',
+                                    });
+                                  } finally {
+                                    setCardRecurrenceLoading(false);
+                                  }
+                                }}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9"
+                              >
+                                {cardRecurrenceLoading
+                                  ? 'Gerando no Asaas...'
+                                  : 'Gerar Recorrência e Link'}
+                              </Button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 space-y-2">
+                              <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-xs">
+                                <CheckCircle2 className="w-4 h-4" /> Assinatura Recorrente Criada ({cardRecurrenceResultSubId})
+                              </div>
+                              <p className="text-[11px] text-emerald-900">
+                                Envie o link abaixo para <strong>{selectedSubForDetail.holderName}</strong>. Ao pagar esta 1ª parcela de <strong>{formatCurrency(parsedVal)}</strong> com o cartão de crédito, o Asaas salva o cartão e debita automaticamente todos os meses.
+                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  readOnly
+                                  value={cardRecurrenceResultUrl}
+                                  className="h-8 text-xs bg-white font-mono"
+                                />
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(cardRecurrenceResultUrl);
+                                    toast({ title: 'Link copiado!' });
+                                  }}
+                                  className="h-8 text-xs font-bold shrink-0"
+                                >
+                                  <Copy className="w-3.5 h-3.5 mr-1" /> Copiar
+                                </Button>
+                              </div>
+                              <div className="flex gap-2 pt-1">
+                                <a
+                                  href={cardRecurrenceResultUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex-1"
+                                >
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full text-xs font-bold bg-white text-slate-800 hover:bg-slate-100 h-9"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> Abrir Link
+                                  </Button>
+                                </a>
+                                <a
+                                  href={`https://wa.me/${phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`}?text=${encodeURIComponent(
+                                    `Olá ${selectedSubForDetail.holderName}! Segue o link seguro do Asaas para ativar sua mensalidade recorrente do Balneário Lessa Club no Cartão de Crédito (${formatCurrency(parsedVal)}/mês${cardRecurrenceUnlimited ? '' : ` • ${parsedCount} mensalidades`}): ${cardRecurrenceResultUrl} — Basta informar seu cartão uma única vez e os próximos meses serão debitados automaticamente.`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex-1"
+                                >
+                                  <Button
+                                    type="button"
+                                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold h-9"
+                                  >
+                                    <MessageSquare className="w-3.5 h-3.5 mr-1.5" /> Enviar WhatsApp
+                                  </Button>
+                                </a>
+                              </div>
+                            </div>
+                            <div className="flex justify-end">
+                              <Button
+                                type="button"
+                                onClick={() => setCardRecurrenceModalOpen(false)}
+                                className="text-xs font-bold h-9"
+                              >
+                                Concluir
+                              </Button>
+                            </div>
                           </div>
                         )}
                       </div>

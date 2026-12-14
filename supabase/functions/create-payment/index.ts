@@ -337,6 +337,195 @@ Deno.serve(async (req) => {
       }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
     }
 
+    // Criar Assinatura Recorrente no Cartão de Crédito (cliente preenche o cartão no link da 1ª fatura)
+    if (action === 'create-recurring-subscription') {
+      const cleanRecCpf = cpf ? String(cpf).replace(/\D/g, '') : '';
+      if (!cleanRecCpf) {
+        throw new Error('O CPF do titular é obrigatório para gerar assinatura recorrente no Asaas.');
+      }
+      const recValue = Number(value || 0);
+      if (!Number.isFinite(recValue) || recValue < 5) {
+        throw new Error('O valor mensal da assinatura deve ser de no mínimo R$ 5,00.');
+      }
+      const nextDueDate = String(body.nextDueDate || dueDate || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)) {
+        throw new Error('Data do 1º vencimento inválida (use YYYY-MM-DD).');
+      }
+
+      let recName = String(name || '').trim();
+      if (recName && !recName.includes(' ')) recName = `${recName} Associado`;
+      if (!recName) recName = 'Associado Lessa Club';
+
+      let recPhone = phone ? String(phone).replace(/\D/g, '') : '';
+      if ((recPhone.length === 12 || recPhone.length === 13) && recPhone.startsWith('55')) {
+        recPhone = recPhone.slice(2);
+      }
+      const hasValidRecPhone = recPhone.length === 10 || recPhone.length === 11;
+
+      // 1. Encontrar ou criar cliente no Asaas
+      let targetCustId: string | null = body.customerId ? String(body.customerId).trim() : null;
+      if (!targetCustId) {
+        const custRes = await fetch(`${ASAAS_URL}/customers?cpfCnpj=${cleanRecCpf}`, {
+          headers: { access_token: ASAAS_API_KEY },
+        });
+        if (custRes.ok) {
+          const custJson = await custRes.json().catch(() => ({}));
+          if (Array.isArray(custJson?.data) && custJson.data.length > 0) {
+            targetCustId = custJson.data[0].id;
+          }
+        }
+      }
+
+      if (!targetCustId) {
+        const createCustPayload: Record<string, any> = {
+          name: recName,
+          cpfCnpj: cleanRecCpf,
+          email: email || 'cliente@balneariolessa.com.br',
+          notificationDisabled: !hasValidRecPhone,
+        };
+        if (hasValidRecPhone) createCustPayload.mobilePhone = recPhone;
+
+        const createCustRes = await fetch(`${ASAAS_URL}/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', access_token: ASAAS_API_KEY },
+          body: JSON.stringify(createCustPayload),
+        });
+        const createCustData = await createCustRes.json().catch(() => ({}));
+        if (!createCustRes.ok || !createCustData?.id) {
+          throw new Error(
+            `Asaas (Cliente): ${createCustData?.errors?.[0]?.description || 'Não foi possível criar/localizar o cliente.'}`
+          );
+        }
+        targetCustId = createCustData.id;
+      }
+
+      // 2. Criar Assinatura Recorrente em Cartão de Crédito (sem dados de cartão -> cliente digita no link da 1ª fatura)
+      const subPayload: Record<string, any> = {
+        customer: targetCustId,
+        billingType: 'CREDIT_CARD',
+        value: Number(recValue.toFixed(2)),
+        nextDueDate,
+        cycle: String(body.cycle || 'MONTHLY').toUpperCase(),
+        description: String(description || 'Mensalidade Lessa Club').slice(0, 500),
+      };
+      if (body.maxPayments && Number(body.maxPayments) >= 1) {
+        subPayload.maxPayments = Math.floor(Number(body.maxPayments));
+      }
+      if (body.endDate && /^\d{4}-\d{2}-\d{2}$/.test(String(body.endDate))) {
+        subPayload.endDate = String(body.endDate);
+      }
+      if (body.externalReference || orderId) {
+        subPayload.externalReference = String(body.externalReference || orderId).slice(0, 100);
+      }
+
+      const subRes = await fetch(`${ASAAS_URL}/subscriptions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', access_token: ASAAS_API_KEY },
+        body: JSON.stringify(subPayload),
+      });
+      const subData = await subRes.json().catch(() => ({}));
+      if (!subRes.ok || !subData?.id) {
+        throw new Error(
+          `Asaas (Assinatura): ${subData?.errors?.[0]?.description || subData?.message || 'Erro ao criar assinatura recorrente.'}`
+        );
+      }
+
+      // 3. Buscar a 1ª cobrança gerada pela assinatura (para obter o link seguro de pagamento/cadastro do cartão)
+      let firstPayment: any = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        const subPaysRes = await fetch(`${ASAAS_URL}/subscriptions/${subData.id}/payments?limit=5`, {
+          headers: { access_token: ASAAS_API_KEY },
+        });
+        if (subPaysRes.ok) {
+          const subPaysJson = await subPaysRes.json().catch(() => ({}));
+          const list = Array.isArray(subPaysJson?.data)
+            ? subPaysJson.data.filter((p: any) => !p.deleted)
+            : [];
+          if (list.length > 0) {
+            list.sort((a: any, b: any) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+            firstPayment = list[0];
+            break;
+          }
+        }
+      }
+
+      // 4. Cancelar cobranças avulsas em aberto solicitadas (apenas se NÃO estiverem pagas)
+      const cancelPaymentIds: string[] = Array.isArray(body.cancelPaymentIds)
+        ? body.cancelPaymentIds.map((id: any) => String(id || '').trim()).filter(Boolean)
+        : [];
+      const cancelledIds: string[] = [];
+      const skippedPaidIds: string[] = [];
+
+      for (const oldPayId of cancelPaymentIds) {
+        if (firstPayment?.id && oldPayId === firstPayment.id) continue;
+        try {
+          const checkRes = await fetch(`${ASAAS_URL}/payments/${oldPayId}`, {
+            headers: { access_token: ASAAS_API_KEY },
+          });
+          if (checkRes.status === 404) {
+            cancelledIds.push(oldPayId);
+            continue;
+          }
+          if (checkRes.ok) {
+            const existingPay = await checkRes.json().catch(() => ({}));
+            const st = String(existingPay?.status || '').toUpperCase();
+            if (st === 'RECEIVED' || st === 'CONFIRMED' || st === 'RECEIVED_IN_CASH') {
+              skippedPaidIds.push(oldPayId);
+              continue;
+            }
+            if (existingPay?.deleted) {
+              cancelledIds.push(oldPayId);
+              continue;
+            }
+          }
+          const delRes = await fetch(`${ASAAS_URL}/payments/${oldPayId}`, {
+            method: 'DELETE',
+            headers: { access_token: ASAAS_API_KEY },
+          });
+          if (delRes.ok || delRes.status === 404) {
+            cancelledIds.push(oldPayId);
+          }
+        } catch (cancelErr) {
+          console.warn(`[create-payment] Falha ao cancelar cobrança avulsa ${oldPayId}:`, cancelErr);
+        }
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          subscription: {
+            id: subData.id,
+            customer: targetCustId,
+            value: Number(subData.value || recValue),
+            nextDueDate: subData.nextDueDate || nextDueDate,
+            cycle: subData.cycle || 'MONTHLY',
+            maxPayments: subData.maxPayments || subPayload.maxPayments || null,
+            endDate: subData.endDate || subPayload.endDate || null,
+            status: subData.status || 'ACTIVE',
+            billingType: subData.billingType || 'CREDIT_CARD',
+            description: subData.description || subPayload.description,
+          },
+          firstPayment: firstPayment
+            ? {
+                id: firstPayment.id,
+                value: Number(firstPayment.value || recValue),
+                dueDate: firstPayment.dueDate || nextDueDate,
+                status: firstPayment.status || 'PENDING',
+                billingType: firstPayment.billingType || 'CREDIT_CARD',
+                invoiceUrl: firstPayment.invoiceUrl || '',
+                description: firstPayment.description || subPayload.description,
+              }
+            : null,
+          cancelledIds,
+          skippedPaidIds,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
     // 2. Limpeza e Validação de Dados
     const cleanCpf = cpf ? cpf.replace(/\D/g, '') : '';
     if (!cleanCpf) throw new Error('Para cobranças reais em produção, o CPF é obrigatório.');
