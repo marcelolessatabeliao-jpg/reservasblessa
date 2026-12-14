@@ -169,10 +169,9 @@ export function HeroSection() {
         />
       </AnimatePresence>
 
-      {/* Multi-layer Gradient Overlay para leitura nítida em todas as fotos */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/40 z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/50 via-transparent to-transparent z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/25 via-transparent to-emerald-950/25 z-[1]" />
+      {/* Multi-layer Gradient Overlay: topo e base escuros para leitura, centro mais limpo para valorizar as fotos */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/15 to-black/70 z-[1]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/35 via-transparent to-transparent z-[1]" />
 
       {/* Setas discretas de navegação do carrossel */}
       <button
@@ -196,101 +195,105 @@ export function HeroSection() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="relative z-10 container text-center px-3 sm:px-4 pt-16 pb-16 sm:pt-24 sm:pb-24"
+        className="relative z-10 container text-center px-3 sm:px-4 min-h-[76vh] sm:min-h-[86vh] pt-16 pb-16 sm:pt-20 sm:pb-24 flex flex-col justify-between items-center"
       >
-        <motion.h1
-          variants={itemVariants}
-          className="font-display font-black text-[2.6rem] leading-[1] sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl text-white mb-4 sm:mb-6 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)] px-2"
-        >
-          Balneário <span className="text-sun drop-shadow-none">Lessa</span>
-        </motion.h1>
-
-        <motion.p
-          variants={itemVariants}
-          className="text-white/95 font-bold text-[13px] sm:text-xl md:text-2xl max-w-[330px] sm:max-w-3xl mx-auto mb-5 sm:mb-8 font-body px-1 sm:px-4 drop-shadow-md leading-snug sm:leading-relaxed italic"
-        >
-          Natureza, lazer e aventura para toda a família em um ambiente acolhedor, seguro e tranquilo.
-        </motion.p>
-
-        <motion.div
-          variants={itemVariants}
-          className="flex justify-center mb-6 sm:mb-9 px-1"
-        >
-          <div className="inline-flex items-center gap-1.5 sm:gap-2.5 bg-black/60 backdrop-blur-md px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full border border-white/15 shadow-2xl max-w-full overflow-hidden">
-            <span className="text-xs sm:text-base shrink-0">📍</span>
-            <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-[0.18em] opacity-95 whitespace-nowrap">
-              Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
-            </span>
-          </div>
-        </motion.div>
-
-        <motion.div
-          variants={itemVariants}
-          className="inline-grid grid-cols-2 gap-2 sm:gap-3 justify-center items-center relative z-10 mx-auto"
-        >
-          {/* Linha 1 - Esquerda: Fazer Reserva */}
-          <Button
-            asChild
-            className="relative group bg-sun hover:bg-sun-light text-slate-950 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-black shadow-[0_12px_30px_rgba(234,179,8,0.3)] rounded-xl sm:rounded-2xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95 overflow-hidden whitespace-nowrap"
+        {/* TOPO: Nome Balneário Lessa + Subtítulo (deixando o centro da foto limpo) */}
+        <div className="w-full pt-1 sm:pt-2">
+          <motion.h1
+            variants={itemVariants}
+            className="font-display font-black text-[2.6rem] leading-[1] sm:text-6xl md:text-7xl lg:text-8xl text-white mb-2 sm:mb-3 drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)] px-2"
           >
-            <a href="#reservas" className="flex items-center justify-center gap-1.5">
-              <Ticket className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span>Fazer Reserva</span>
-              <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+            Balneário <span className="text-sun drop-shadow-none">Lessa</span>
+          </motion.h1>
+
+          <motion.p
+            variants={itemVariants}
+            className="text-white/95 font-bold text-[12.5px] sm:text-lg md:text-xl max-w-[330px] sm:max-w-2xl mx-auto font-body px-1 sm:px-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] leading-snug italic"
+          >
+            Natureza, lazer e aventura para toda a família em um ambiente acolhedor, seguro e tranquilo.
+          </motion.p>
+        </div>
+
+        {/* BASE: Botões + Vídeo + Horário próximos à barra de bolinhas do carrossel */}
+        <div className="w-full flex flex-col items-center gap-2.5 sm:gap-3 mt-auto pt-24 sm:pt-32">
+          <motion.div
+            variants={itemVariants}
+            className="inline-grid grid-cols-2 gap-2 sm:gap-3 justify-center items-center relative z-10 mx-auto"
+          >
+            {/* Linha 1 - Esquerda: Fazer Reserva */}
+            <Button
+              asChild
+              className="relative group bg-sun hover:bg-sun-light text-slate-950 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-black shadow-[0_12px_30px_rgba(234,179,8,0.3)] rounded-xl sm:rounded-2xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95 overflow-hidden whitespace-nowrap"
+            >
+              <a href="#reservas" className="flex items-center justify-center gap-1.5">
+                <Ticket className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Fazer Reserva</span>
+                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+              </a>
+            </Button>
+
+            {/* Linha 1 - Direita: Consultar Reserva */}
+            <MotionButton 
+              asChild 
+              variants={itemVariants}
+              animate={{ backdropFilter: "blur(12px)" }}
+              className="bg-blue-800/75 hover:bg-blue-700/85 text-white border-2 border-blue-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            >
+              <Link to="/consultar" className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Consultar Reserva</span>
+              </Link>
+            </MotionButton>
+
+            {/* Linha 2 - Esquerda: Se torne Associado (abaixo de Fazer Reserva) */}
+            <MotionButton 
+              asChild 
+              variants={itemVariants}
+              animate={{ backdropFilter: "blur(12px)" }}
+              className="bg-emerald-800/75 hover:bg-emerald-700/85 text-white border-2 border-emerald-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            >
+              <a href="#especiais" className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" />
+                <span>Se torne Associado</span>
+              </a>
+            </MotionButton>
+
+            {/* Linha 2 - Direita: Portal do Sócio (abaixo de Consultar Reserva) */}
+            <MotionButton 
+              asChild 
+              variants={itemVariants}
+              animate={{ backdropFilter: "blur(12px)" }}
+              className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            >
+              <Link to="/socio" className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-teal-300" />
+                <span>Portal do Sócio</span>
+              </Link>
+            </MotionButton>
+          </motion.div>
+
+          {/* Botão rápido para o vídeo tour completo do Balneário */}
+          <motion.div variants={itemVariants} className="flex justify-center relative z-10">
+            <a
+              href="#video-balneario"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/25 backdrop-blur-md text-[11px] sm:text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
+            >
+              <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 text-sun shrink-0" />
+              <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
             </a>
-          </Button>
+          </motion.div>
 
-          {/* Linha 1 - Direita: Consultar Reserva */}
-          <MotionButton 
-            asChild 
-            variants={itemVariants}
-            animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-blue-800/75 hover:bg-blue-700/85 text-white border-2 border-blue-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
-          >
-            <Link to="/consultar" className="flex items-center justify-center gap-1.5 sm:gap-2">
-              <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span>Consultar Reserva</span>
-            </Link>
-          </MotionButton>
-
-          {/* Linha 2 - Esquerda: Se torne Associado (abaixo de Fazer Reserva) */}
-          <MotionButton 
-            asChild 
-            variants={itemVariants}
-            animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-emerald-800/75 hover:bg-emerald-700/85 text-white border-2 border-emerald-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
-          >
-            <a href="#especiais" className="flex items-center justify-center gap-1.5 sm:gap-2">
-              <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" />
-              <span>Se torne Associado</span>
-            </a>
-          </MotionButton>
-
-          {/* Linha 2 - Direita: Portal do Sócio (abaixo de Consultar Reserva) */}
-          <MotionButton 
-            asChild 
-            variants={itemVariants}
-            animate={{ backdropFilter: "blur(12px)" }}
-            className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
-          >
-            <Link to="/socio" className="flex items-center justify-center gap-1.5 sm:gap-2">
-              <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-teal-300" />
-              <span>Portal do Sócio</span>
-            </Link>
-          </MotionButton>
-        </motion.div>
-
-        {/* Botão rápido para o vídeo tour completo do Balneário */}
-        <motion.div variants={itemVariants} className="mt-4 sm:mt-6 flex justify-center relative z-10">
-          <a
-            href="#video-balneario"
-            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 backdrop-blur-md text-xs sm:text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
-          >
-            <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 text-sun shrink-0" />
-            <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
-          </a>
-        </motion.div>
+          {/* Horário de funcionamento bem próximo do vídeo e da barra de bolinhas */}
+          <motion.div variants={itemVariants} className="flex justify-center px-1">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2.5 bg-black/60 backdrop-blur-md px-2.5 sm:px-5 py-1 sm:py-1.5 rounded-full border border-white/15 shadow-xl max-w-full overflow-hidden">
+              <span className="text-xs sm:text-sm shrink-0">📍</span>
+              <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-[0.18em] opacity-95 whitespace-nowrap">
+                Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+              </span>
+            </div>
+          </motion.div>
+        </div>
       </motion.div>
 
       {/* Indicadores (bolinhas) do carrossel */}
