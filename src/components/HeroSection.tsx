@@ -127,6 +127,26 @@ const HERO_SLIDES: HeroSlide[] = [
     position: 'center 50%',
   },
   {
+    src: '/images/hero/5871811234347289757.jpg',
+    alt: 'Redário, palmeiras e área verde do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/5871957289005157650.jpg',
+    alt: 'Chafariz nas pedras e jardins do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/5872061678185287060.jpg',
+    alt: 'Cachoeira natural nas pedras do Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
+    src: '/images/hero/5872094036468895098.jpg',
+    alt: 'Riacho, natureza e trilha no Balneário Lessa',
+    position: 'center 50%',
+  },
+  {
     src: '/images/hero/DJI_0020.JPG',
     alt: 'Vista aérea de drone do Balneário Lessa',
     position: 'center 50%',
