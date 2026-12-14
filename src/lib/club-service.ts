@@ -36,6 +36,7 @@ import {
   type ClubAdditionalService,
   type ClubAttachment,
   type ClubTrashItem,
+  type DependentLinkRequest,
 } from './club-types';
 
 const STORAGE_KEY = 'lessa_club_ecosystem_v1';
@@ -8657,6 +8658,575 @@ export const saveSocioDependentSlot = async (
     state: savedState,
     subscription: updatedSub,
     member: updatedMember,
+  };
+};
+
+// ============================================================================
+// DESVINCULAÇÃO DE DEPENDENTE PELO TITULAR + PRÉ-ADIÇÃO VIA CPF P/ ANÁLISE DO ADM
+// ============================================================================
+
+/**
+ * Permite ao titular (no Portal do Sócio) desvincular um dependente que esteja
+ * vinculado por engano ao seu cadastro.
+ * - Nunca permite desvincular o titular.
+ * - Preserva os dados/foto/documentos do dependente criando um cadastro individual
+ *   avulso (PENDING_TRANSFER) se ele não existir em nenhum outro cadastro, permitindo
+ *   que o titular correto encontre o CPF ao pré-adicionar.
+ */
+export const unlinkDependentFromSocioPortal = async (
+  subscriptionId: string,
+  memberId: string,
+  reason?: string
+): Promise<{
+  state: ClubDatabaseState;
+  subscription: ClubSubscription;
+  unlinkedMember: ClubMember;
+}> => {
+  const currentState = await fetchClubState();
+  const sub = currentState.subscriptions.find((s) => s.id === subscriptionId);
+  if (!sub) {
+    throw new Error('Assinatura não encontrada.');
+  }
+
+  const memberIdx = (sub.members || []).findIndex((m) => m.id === memberId);
+  if (memberIdx <= 0) {
+    throw new Error('Não é possível desvincular o titular da assinatura.');
+  }
+
+  const targetMember = sub.members[memberIdx];
+  if (targetMember.role !== 'DEPENDENTE') {
+    throw new Error('Apenas dependentes podem ser desvinculados pelo portal.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const remainingMembers = sub.members.filter((m) => m.id !== memberId);
+  const auditEntry = {
+    event: `Dependente desvinculado pelo titular: ${targetMember.fullName}${targetMember.cpf ? ` (${targetMember.cpf})` : ''}${reason ? ` — ${reason}` : ''}`,
+    dateIso: nowIso,
+    dateDisplay: new Date(nowIso).toLocaleString('pt-BR'),
+    responsible: sub.holderName,
+    source: 'SOCIO_PORTAL',
+  };
+
+  const updatedSub: ClubSubscription = {
+    ...sub,
+    members: remainingMembers,
+    auditLogs: [...(sub.auditLogs || []), auditEntry],
+    isModifiedFromSeed: true,
+    updatedAt: nowIso,
+  };
+  updatedSub.contractContentHtml = renderSubscriptionContractHtml(
+    updatedSub,
+    currentState.contractTemplates
+  );
+
+  let nextSubscriptions = currentState.subscriptions.map((s) =>
+    s.id === updatedSub.id ? updatedSub : s
+  );
+
+  // Preserva os dados da pessoa desvinculada como cadastro individual PENDING_TRANSFER
+  // caso o CPF dela não exista em nenhum outro cadastro (para o titular correto poder puxar via CPF)
+  const depCpfDigits = cleanDigits(targetMember.cpf || '');
+  const existsElsewhere =
+    depCpfDigits.length === 11 &&
+    nextSubscriptions.some(
+      (s) =>
+        s.id !== updatedSub.id &&
+        (cleanDigits(s.holderCpf) === depCpfDigits ||
+          (s.members || []).some((m) => cleanDigits(m.cpf) === depCpfDigits))
+    );
+
+  let detachedSub: ClubSubscription | null = null;
+  if (!existsElsewhere && targetMember.fullName) {
+    const detachedCode =
+      (targetMember.cardNumber || '').trim() &&
+      !nextSubscriptions.some((s) => s.subscriptionCode === targetMember.cardNumber)
+        ? targetMember.cardNumber
+        : `DESV-${Date.now().toString().slice(-6)}`;
+    const detachedId = `sub-detached-${detachedCode}`;
+    const detachedMember: ClubMember = {
+      ...targetMember,
+      id: targetMember.id || `mem-${detachedCode}`,
+      subscriptionId: detachedId,
+      role: 'TITULAR',
+      cardNumber: detachedCode,
+      holderCardNumber: detachedCode,
+      status: 'INACTIVE',
+    };
+    detachedSub = {
+      id: detachedId,
+      subscriptionCode: detachedCode,
+      personType: 'PF',
+      holderName: targetMember.fullName,
+      holderCpf: targetMember.cpf || '',
+      holderPhone: targetMember.phone || '',
+      holderEmail: '',
+      holderBirthDate: targetMember.birthDate || '',
+      billingCycle: 'MONTHLY',
+      paymentMethod: 'COURTESY',
+      installments: 1,
+      monthlyEquivalent: 0,
+      totalContractValue: 0,
+      dueDay: sub.dueDay || 10,
+      status: 'PENDING_TRANSFER',
+      origin: 'ADMIN',
+      planSummaryLabel: `${targetMember.modalityName || 'Sem Plano'} (Desvinculado)`,
+      notes: `Desvinculado pelo titular ${sub.holderName} (#${sub.subscriptionCode}) no Portal do Sócio em ${new Date(nowIso).toLocaleDateString('pt-BR')}${reason ? ` — Motivo: ${reason}` : ''}`,
+      contractType: 'ADESAO_PF',
+      contractAccepted: false,
+      contractSignedAt: nowIso,
+      startDate: nowIso.split('T')[0],
+      endDate: sub.endDate || nowIso.split('T')[0],
+      members: [detachedMember],
+      invoices: [],
+      attachments: targetMember.attachments ? [...targetMember.attachments] : [],
+      isModifiedFromSeed: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    nextSubscriptions = [...nextSubscriptions, detachedSub];
+  }
+
+  await saveMemberPermanentDocs(updatedSub.subscriptionCode, updatedSub, 'SOCIO_UNLINK_DEPENDENT');
+  if (detachedSub) {
+    await saveMemberPermanentDocs(detachedSub.subscriptionCode, detachedSub, 'SOCIO_DETACHED_DEPENDENT');
+  }
+
+  const savedState = await saveClubState(
+    {
+      ...currentState,
+      subscriptions: nextSubscriptions,
+    },
+    { waitForCloud: true }
+  );
+
+  return {
+    state: savedState,
+    subscription: updatedSub,
+    unlinkedMember: targetMember,
+  };
+};
+
+export interface LookupCpfForLinkResult {
+  found: boolean;
+  alreadyInThisSubscription: boolean;
+  targetName?: string;
+  targetCpf: string;
+  sourceSubscriptionId?: string;
+  sourceSubscriptionCode?: string;
+  sourceHolderName?: string;
+  sourceMemberId?: string;
+  sourceMemberRole?: 'TITULAR' | 'DEPENDENTE';
+  sourceCardNumber?: string;
+  sourceModalityCode?: string;
+  sourceModalityName?: string;
+}
+
+/**
+ * Busca um CPF na base do Lessa Club para pré-adição de dependente pelo Portal do Sócio.
+ */
+export const lookupMemberByCpfForLinkRequest = async (
+  cpf: string,
+  requesterSubscriptionId: string
+): Promise<LookupCpfForLinkResult> => {
+  const digits = cleanDigits(cpf);
+  if (digits.length !== 11 || !isValidCpf(digits)) {
+    throw new Error('Informe um CPF válido (11 dígitos).');
+  }
+  const formattedCpf = formatCpf(digits);
+  const currentState = await fetchClubState();
+
+  const requesterSub = currentState.subscriptions.find((s) => s.id === requesterSubscriptionId);
+  if (requesterSub) {
+    const alreadyHere =
+      cleanDigits(requesterSub.holderCpf) === digits ||
+      (requesterSub.members || []).some((m) => cleanDigits(m.cpf) === digits);
+    if (alreadyHere) {
+      return {
+        found: true,
+        alreadyInThisSubscription: true,
+        targetCpf: formattedCpf,
+        targetName:
+          (requesterSub.members || []).find((m) => cleanDigits(m.cpf) === digits)?.fullName ||
+          requesterSub.holderName,
+      };
+    }
+  }
+
+  for (const sub of currentState.subscriptions) {
+    if (sub.id === requesterSubscriptionId) continue;
+    const matchedMember = (sub.members || []).find((m) => cleanDigits(m.cpf) === digits);
+    if (matchedMember) {
+      return {
+        found: true,
+        alreadyInThisSubscription: false,
+        targetCpf: formattedCpf,
+        targetName: matchedMember.fullName,
+        sourceSubscriptionId: sub.id,
+        sourceSubscriptionCode: sub.subscriptionCode,
+        sourceHolderName: sub.holderName,
+        sourceMemberId: matchedMember.id,
+        sourceMemberRole: matchedMember.role,
+        sourceCardNumber: matchedMember.cardNumber,
+        sourceModalityCode: matchedMember.modalityCode,
+        sourceModalityName: matchedMember.modalityName,
+      };
+    }
+    if (cleanDigits(sub.holderCpf) === digits) {
+      const holderMember = sub.members?.[0];
+      return {
+        found: true,
+        alreadyInThisSubscription: false,
+        targetCpf: formattedCpf,
+        targetName: sub.holderName,
+        sourceSubscriptionId: sub.id,
+        sourceSubscriptionCode: sub.subscriptionCode,
+        sourceHolderName: sub.holderName,
+        sourceMemberId: holderMember?.id,
+        sourceMemberRole: 'TITULAR',
+        sourceCardNumber: holderMember?.cardNumber || sub.subscriptionCode,
+        sourceModalityCode: holderMember?.modalityCode,
+        sourceModalityName: holderMember?.modalityName || sub.planSummaryLabel,
+      };
+    }
+  }
+
+  return {
+    found: false,
+    alreadyInThisSubscription: false,
+    targetCpf: formattedCpf,
+  };
+};
+
+/**
+ * Cria um pedido de pré-vinculação de dependente via CPF (status PENDING) para análise do ADM.
+ */
+export const createDependentLinkRequest = async (params: {
+  subscriptionId: string;
+  targetCpf: string;
+  targetName?: string;
+  kinship?: string;
+  notes?: string;
+}): Promise<{
+  state: ClubDatabaseState;
+  subscription: ClubSubscription;
+  request: DependentLinkRequest;
+}> => {
+  const digits = cleanDigits(params.targetCpf);
+  if (digits.length !== 11 || !isValidCpf(digits)) {
+    throw new Error('Informe um CPF válido (11 dígitos).');
+  }
+  const formattedCpf = formatCpf(digits);
+  const currentState = await fetchClubState();
+  const sub = currentState.subscriptions.find((s) => s.id === params.subscriptionId);
+  if (!sub) {
+    throw new Error('Assinatura não encontrada.');
+  }
+
+  const alreadyMember =
+    cleanDigits(sub.holderCpf) === digits ||
+    (sub.members || []).some((m) => cleanDigits(m.cpf) === digits);
+  if (alreadyMember) {
+    throw new Error('Este CPF já faz parte do seu cadastro.');
+  }
+
+  const existingPending = (sub.dependentLinkRequests || []).find(
+    (r) => r.status === 'PENDING' && cleanDigits(r.targetCpf) === digits
+  );
+  if (existingPending) {
+    throw new Error('Já existe um pedido pendente de análise para este CPF.');
+  }
+
+  // Localiza eventual cadastro de origem do CPF
+  let sourceSub: ClubSubscription | undefined;
+  let sourceMember: ClubMember | undefined;
+  for (const s of currentState.subscriptions) {
+    if (s.id === sub.id) continue;
+    const m = (s.members || []).find((mem) => cleanDigits(mem.cpf) === digits);
+    if (m) {
+      sourceSub = s;
+      sourceMember = m;
+      break;
+    }
+    if (cleanDigits(s.holderCpf) === digits) {
+      sourceSub = s;
+      sourceMember = s.members?.[0];
+      break;
+    }
+  }
+
+  const resolvedName = (params.targetName || sourceMember?.fullName || sourceSub?.holderName || '').trim();
+  if (!resolvedName) {
+    throw new Error('Informe o nome completo do dependente.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const newReq: DependentLinkRequest = {
+    id: `dlr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    targetCpf: formattedCpf,
+    targetName: resolvedName,
+    kinship: (params.kinship || 'Dependente').trim(),
+    notes: params.notes?.trim() || undefined,
+    sourceSubscriptionId: sourceSub?.id,
+    sourceSubscriptionCode: sourceSub?.subscriptionCode,
+    sourceHolderName: sourceSub?.holderName,
+    sourceMemberId: sourceMember?.id,
+    sourceMemberRole: sourceMember?.role || (sourceSub ? 'TITULAR' : undefined),
+    sourceCardNumber: sourceMember?.cardNumber || sourceSub?.subscriptionCode,
+    sourceModalityCode: sourceMember?.modalityCode,
+    sourceModalityName: sourceMember?.modalityName || sourceSub?.planSummaryLabel,
+    status: 'PENDING',
+    requestedAt: nowIso,
+    requestedBy: sub.holderName,
+  };
+
+  const updatedSub: ClubSubscription = {
+    ...sub,
+    dependentLinkRequests: [...(sub.dependentLinkRequests || []), newReq],
+    isModifiedFromSeed: true,
+    updatedAt: nowIso,
+  };
+
+  await saveMemberPermanentDocs(updatedSub.subscriptionCode, updatedSub, 'SOCIO_REQUEST_DEPENDENT_LINK');
+
+  const savedState = await saveClubState(
+    {
+      ...currentState,
+      subscriptions: currentState.subscriptions.map((s) =>
+        s.id === updatedSub.id ? updatedSub : s
+      ),
+    },
+    { waitForCloud: true }
+  );
+
+  return {
+    state: savedState,
+    subscription: updatedSub,
+    request: newReq,
+  };
+};
+
+/**
+ * Permite ao ADM aprovar ou recusar um pedido de vinculação de dependente via CPF.
+ * Ao aprovar:
+ * - Se o CPF estiver como DEPENDENTE em outro cadastro, remove do cadastro antigo;
+ * - Se o CPF estiver como TITULAR de um cadastro avulso sem outros dependentes, inativa o avulso e preserva histórico/faturas;
+ * - Adiciona o dependente no cadastro do titular solicitante herdando foto, documentos e dados cadastrais.
+ */
+export const reviewDependentLinkRequest = async (params: {
+  subscriptionId: string;
+  requestId: string;
+  decision: 'APPROVE' | 'REJECT';
+  reviewerName?: string;
+  reviewNote?: string;
+}): Promise<{
+  state: ClubDatabaseState;
+  subscription: ClubSubscription;
+  request: DependentLinkRequest;
+}> => {
+  const currentState = await fetchClubState();
+  const targetSub = currentState.subscriptions.find((s) => s.id === params.subscriptionId);
+  if (!targetSub) {
+    throw new Error('Assinatura solicitante não encontrada.');
+  }
+
+  const req = (targetSub.dependentLinkRequests || []).find((r) => r.id === params.requestId);
+  if (!req) {
+    throw new Error('Pedido de vinculação não encontrado.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const reviewer = (params.reviewerName || 'Administrador').trim();
+  const updatedReq: DependentLinkRequest = {
+    ...req,
+    status: params.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+    reviewedAt: nowIso,
+    reviewedBy: reviewer,
+    reviewNote: params.reviewNote?.trim() || undefined,
+  };
+
+  let nextSubscriptions = [...currentState.subscriptions];
+  let nextSeq = currentState.lastCardSequence || 3015;
+  let updatedTargetSub: ClubSubscription = {
+    ...targetSub,
+    dependentLinkRequests: (targetSub.dependentLinkRequests || []).map((r) =>
+      r.id === req.id ? updatedReq : r
+    ),
+    isModifiedFromSeed: true,
+    updatedAt: nowIso,
+  };
+
+  let modifiedSourceSub: ClubSubscription | null = null;
+
+  if (params.decision === 'APPROVE') {
+    const targetCpfDigits = cleanDigits(req.targetCpf);
+    const alreadyInTarget = (targetSub.members || []).some(
+      (m) => cleanDigits(m.cpf) === targetCpfDigits
+    );
+
+    if (!alreadyInTarget) {
+      // Localiza o cadastro de origem mais recente pelo ID ou pelo CPF
+      let sourceSub = req.sourceSubscriptionId
+        ? nextSubscriptions.find((s) => s.id === req.sourceSubscriptionId && s.id !== targetSub.id)
+        : undefined;
+      if (!sourceSub) {
+        sourceSub = nextSubscriptions.find(
+          (s) =>
+            s.id !== targetSub.id &&
+            (cleanDigits(s.holderCpf) === targetCpfDigits ||
+              (s.members || []).some((m) => cleanDigits(m.cpf) === targetCpfDigits))
+        );
+      }
+
+      let sourceMember: ClubMember | undefined;
+      if (sourceSub) {
+        sourceMember =
+          (sourceSub.members || []).find(
+            (m) => (req.sourceMemberId && m.id === req.sourceMemberId) || cleanDigits(m.cpf) === targetCpfDigits
+          ) || (cleanDigits(sourceSub.holderCpf) === targetCpfDigits ? sourceSub.members?.[0] : undefined);
+
+        if (sourceMember && sourceMember.role === 'DEPENDENTE') {
+          // Remove do cadastro errado onde estava como dependente
+          modifiedSourceSub = {
+            ...sourceSub,
+            members: (sourceSub.members || []).filter((m) => m.id !== sourceMember!.id),
+            auditLogs: [
+              ...(sourceSub.auditLogs || []),
+              {
+                event: `Dependente ${sourceMember.fullName} transferido para #${targetSub.subscriptionCode} (${targetSub.holderName}) pelo ADM`,
+                dateIso: nowIso,
+                dateDisplay: new Date(nowIso).toLocaleString('pt-BR'),
+                responsible: reviewer,
+                source: 'ADMIN_LINK_APPROVAL',
+              },
+            ],
+            isModifiedFromSeed: true,
+            updatedAt: nowIso,
+          };
+          nextSubscriptions = nextSubscriptions.map((s) =>
+            s.id === modifiedSourceSub!.id ? modifiedSourceSub! : s
+          );
+        } else if (sourceMember && sourceMember.role === 'TITULAR' && (sourceSub.members || []).length <= 1) {
+          // Cadastro avulso / individual sem dependentes: marca como inativo/transferido preservando faturas e histórico
+          modifiedSourceSub = {
+            ...sourceSub,
+            status: 'INACTIVE',
+            manualStatusOverride: true,
+            inactivityReason: 'ADMINISTRATIVO',
+            notes: `${sourceSub.notes ? `${sourceSub.notes} | ` : ''}Transferido como dependente para #${targetSub.subscriptionCode} (${targetSub.holderName}) em ${new Date(nowIso).toLocaleDateString('pt-BR')} por ${reviewer}`,
+            isModifiedFromSeed: true,
+            updatedAt: nowIso,
+          };
+          nextSubscriptions = nextSubscriptions.map((s) =>
+            s.id === modifiedSourceSub!.id ? modifiedSourceSub! : s
+          );
+        }
+      }
+
+      // Determina modalidade compatível com o plano do titular
+      const holderMember = targetSub.members?.[0];
+      const isPublicidade =
+        targetSub.contractType === 'FAMILY_PUBLICIDADE' ||
+        /publicidade/i.test(targetSub.planSummaryLabel || '') ||
+        String(holderMember?.modalityCode || '').toUpperCase() === 'PUBLICIDADE';
+
+      const fallbackMod = isPublicidade
+        ? DEFAULT_CLUB_MODALITIES.find((m) => m.code === 'PUBLICIDADE') || DEFAULT_CLUB_MODALITIES[0]
+        : DEFAULT_CLUB_MODALITIES.find((m) => m.code === (sourceMember?.modalityCode || holderMember?.modalityCode)) ||
+          DEFAULT_CLUB_MODALITIES[0];
+
+      let cardNumber = sourceMember?.cardNumber || '';
+      if (!cardNumber || cardNumber.startsWith('DESV-') || cardNumber === targetSub.subscriptionCode) {
+        nextSeq++;
+        cardNumber = `121225${nextSeq}`;
+      }
+
+      const newDependent: ClubMember = {
+        id: sourceMember?.id && !sourceMember.id.startsWith('mem-') ? sourceMember.id : `dep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        subscriptionId: targetSub.id,
+        role: 'DEPENDENTE',
+        fullName: (sourceMember?.fullName || req.targetName).trim(),
+        cpf: req.targetCpf,
+        rg: sourceMember?.rg || '',
+        birthDate: sourceMember?.birthDate || '',
+        phone: sourceMember?.phone || targetSub.holderPhone || '',
+        kinship: req.kinship || sourceMember?.kinship || 'Dependente',
+        modalityCode: isPublicidade ? 'PUBLICIDADE' : sourceMember?.modalityCode || fallbackMod.code,
+        modalityName: isPublicidade
+          ? 'Lessa Family Publicidade'
+          : sourceMember?.modalityName || fallbackMod.name,
+        monthlyValue: isPublicidade ? 0 : sourceMember?.monthlyValue ?? 0,
+        cardNumber,
+        holderCardNumber: targetSub.subscriptionCode,
+        qrToken: `LC-${cardNumber}`,
+        frontCardUrl: isPublicidade
+          ? holderMember?.frontCardUrl || fallbackMod.dependentFrontCardUrl || fallbackMod.frontCardUrl
+          : sourceMember?.frontCardUrl || fallbackMod.dependentFrontCardUrl || fallbackMod.frontCardUrl,
+        backCardUrl: isPublicidade
+          ? holderMember?.backCardUrl || fallbackMod.dependentBackCardUrl || fallbackMod.backCardUrl
+          : sourceMember?.backCardUrl || fallbackMod.dependentBackCardUrl || fallbackMod.backCardUrl,
+        photoUrl: sourceMember?.photoUrl || '',
+        documentProofUrl: sourceMember?.documentProofUrl,
+        documentProofName: sourceMember?.documentProofName,
+        documentVerified: sourceMember?.documentVerified ?? false,
+        documentStatus: sourceMember?.documentStatus,
+        attachments: sourceMember?.attachments ? [...sourceMember.attachments] : [],
+        status: targetSub.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE',
+        validityLabel: targetSub.validityLabel,
+        createdAt: sourceMember?.createdAt || nowIso,
+      };
+
+      updatedTargetSub = {
+        ...updatedTargetSub,
+        members: [...(targetSub.members || []), newDependent],
+        auditLogs: [
+          ...(targetSub.auditLogs || []),
+          {
+            event: `Dependente ${newDependent.fullName} (${newDependent.cpf}) vinculado via aprovação de pedido por CPF`,
+            dateIso: nowIso,
+            dateDisplay: new Date(nowIso).toLocaleString('pt-BR'),
+            responsible: reviewer,
+            source: 'ADMIN_LINK_APPROVAL',
+          },
+        ],
+      };
+      updatedTargetSub.contractContentHtml = renderSubscriptionContractHtml(
+        updatedTargetSub,
+        currentState.contractTemplates
+      );
+    }
+  }
+
+  nextSubscriptions = nextSubscriptions.map((s) =>
+    s.id === updatedTargetSub.id ? updatedTargetSub : s
+  );
+
+  await saveMemberPermanentDocs(
+    updatedTargetSub.subscriptionCode,
+    updatedTargetSub,
+    params.decision === 'APPROVE' ? 'ADMIN_APPROVE_DEPENDENT_LINK' : 'ADMIN_REJECT_DEPENDENT_LINK'
+  );
+  if (modifiedSourceSub) {
+    await saveMemberPermanentDocs(
+      modifiedSourceSub.subscriptionCode,
+      modifiedSourceSub,
+      'ADMIN_APPROVE_DEPENDENT_TRANSFER_OUT'
+    );
+  }
+
+  const savedState = await saveClubState(
+    {
+      ...currentState,
+      lastCardSequence: nextSeq,
+      subscriptions: nextSubscriptions,
+    },
+    { waitForCloud: true }
+  );
+
+  return {
+    state: savedState,
+    subscription: updatedTargetSub,
+    request: updatedReq,
   };
 };
 

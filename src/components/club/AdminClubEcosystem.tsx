@@ -138,6 +138,7 @@ import {
   generateUnifiedPaymentLink,
   emitCarneMonthlyChargesInAsaas,
   createCardRecurringSubscriptionInAsaas,
+  reviewDependentLinkRequest,
   getQrCodeImageUrl,
   renderSubscriptionContractHtml,
   renderSiteTermsHtml,
@@ -904,6 +905,71 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [cardRecurrenceLoading, setCardRecurrenceLoading] = useState<boolean>(false);
   const [cardRecurrenceResultUrl, setCardRecurrenceResultUrl] = useState<string>('');
   const [cardRecurrenceResultSubId, setCardRecurrenceResultSubId] = useState<string>('');
+
+  // Modal de Análise de Pedidos de Vinculação de Dependentes (enviados pelos sócios via CPF)
+  const [linkRequestsModalOpen, setLinkRequestsModalOpen] = useState(false);
+  const [reviewingLinkRequestId, setReviewingLinkRequestId] = useState<string | null>(null);
+  const [linkReviewNotes, setLinkReviewNotes] = useState<Record<string, string>>({});
+
+  const allDependentLinkRequests = useMemo(() => {
+    const subs = state?.subscriptions || [];
+    const items: Array<{
+      subscription: ClubSubscription;
+      request: NonNullable<ClubSubscription['dependentLinkRequests']>[number];
+    }> = [];
+    for (const s of subs) {
+      for (const req of s.dependentLinkRequests || []) {
+        items.push({ subscription: s, request: req });
+      }
+    }
+    return items.sort((a, b) =>
+      String(b.request.requestedAt || '').localeCompare(String(a.request.requestedAt || ''))
+    );
+  }, [state]);
+
+  const pendingDependentLinkRequests = useMemo(
+    () => allDependentLinkRequests.filter((x) => x.request.status === 'PENDING'),
+    [allDependentLinkRequests]
+  );
+
+  const handleReviewDependentLinkRequest = async (
+    subscriptionId: string,
+    requestId: string,
+    decision: 'APPROVE' | 'REJECT'
+  ) => {
+    setReviewingLinkRequestId(requestId);
+    try {
+      const res = await reviewDependentLinkRequest({
+        subscriptionId,
+        requestId,
+        decision,
+        reviewerName: 'Administrador',
+        reviewNote: linkReviewNotes[requestId] || undefined,
+      });
+      setState(res.state);
+      if (selectedSubForDetail && selectedSubForDetail.id === res.subscription.id) {
+        setSelectedSubForDetail(res.subscription);
+      }
+      toast({
+        title:
+          decision === 'APPROVE'
+            ? 'Dependente vinculado com sucesso!'
+            : 'Pedido de vinculação recusado',
+        description:
+          decision === 'APPROVE'
+            ? `${res.request.targetName} (${res.request.targetCpf}) agora faz parte do cadastro #${res.subscription.subscriptionCode}.`
+            : `O pedido para ${res.request.targetName} foi marcado como recusado.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao processar pedido de vinculação',
+        description: err?.message || 'Tente novamente.',
+        variant: 'destructive',
+      });
+    } finally {
+      setReviewingLinkRequestId(null);
+    }
+  };
 
   // Modal para + ADD CARNÊ (Adicionar novo carnê baseado na soma dos planos)
   const [carneModalOpen, setCarneModalOpen] = useState(false);
@@ -7760,6 +7826,25 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                   title="Gerar link de cadastro passo a passo sem pedido de pagamento no final (para planos já pagos pessoalmente)"
                 >
                   <Link2 className="w-4 h-4 mr-1.5 text-emerald-600" /> Link de Cadastro (Já Pago)
+                </Button>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onClick={() => setLinkRequestsModalOpen(true)}
+                  className={
+                    pendingDependentLinkRequests.length > 0
+                      ? 'border-indigo-600 text-white bg-indigo-700 hover:bg-indigo-800 font-bold w-full sm:w-auto cursor-pointer shadow-sm'
+                      : 'border-indigo-400 text-indigo-900 bg-indigo-50 hover:bg-indigo-100 font-bold w-full sm:w-auto cursor-pointer'
+                  }
+                  title="Analisar pedidos de vinculação de dependentes enviados pelos titulares via CPF"
+                >
+                  <Users className="w-4 h-4 mr-1.5" /> Pedidos de Vínculo
+                  {pendingDependentLinkRequests.length > 0 && (
+                    <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-400 text-slate-950 font-black text-[11px] px-1.5 min-w-[20px] h-5">
+                      {pendingDependentLinkRequests.length}
+                    </span>
+                  )}
                 </Button>
                 <Button
                   size="sm"
@@ -27461,6 +27546,162 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
           <DialogFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setHistoryModalOpen(false)}>
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL: ANÁLISE DE PEDIDOS DE VINCULAÇÃO DE DEPENDENTES POR CPF */}
+      <Dialog
+        open={linkRequestsModalOpen}
+        onOpenChange={(o) => !o && !reviewingLinkRequestId && setLinkRequestsModalOpen(false)}
+      >
+        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-black text-indigo-900">
+              <Users className="w-5 h-5 text-indigo-700" />
+              Pedidos de Vinculação de Dependentes ({pendingDependentLinkRequests.length} pendente{pendingDependentLinkRequests.length === 1 ? '' : 's'})
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Analise os pedidos enviados pelos titulares no Portal do Sócio para vincular dependentes via CPF. Ao aprovar, o sistema transfere automaticamente a pessoa do cadastro antigo (se houver) para o cadastro do titular solicitante.
+            </DialogDescription>
+          </DialogHeader>
+
+          {allDependentLinkRequests.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
+              Nenhum pedido de vinculação de dependente registrado até o momento.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {allDependentLinkRequests.map(({ subscription: sub, request: req }) => {
+                const isPending = req.status === 'PENDING';
+                const isBusy = reviewingLinkRequestId === req.id;
+                const currentDepsCount = Math.max(0, (sub.members || []).length - 1);
+
+                return (
+                  <div
+                    key={req.id}
+                    className={`rounded-xl border-2 p-4 space-y-3 ${
+                      isPending
+                        ? 'border-indigo-300 bg-indigo-50/30'
+                        : req.status === 'APPROVED'
+                          ? 'border-emerald-200 bg-emerald-50/20'
+                          : 'border-rose-200 bg-rose-50/20'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-black text-slate-900">
+                          Titular Solicitante: {sub.holderName}{' '}
+                          <span className="font-mono text-indigo-700">#{sub.subscriptionCode}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          Plano: <strong>{sub.planSummaryLabel}</strong> • Dependentes atuais: <strong>{currentDepsCount}</strong> • Solicitado em {new Date(req.requestedAt).toLocaleString('pt-BR')}
+                        </div>
+                      </div>
+                      <Badge
+                        className={
+                          isPending
+                            ? 'bg-amber-500 text-slate-950 font-black text-[11px]'
+                            : req.status === 'APPROVED'
+                              ? 'bg-emerald-600 text-white font-bold text-[11px]'
+                              : 'bg-rose-600 text-white font-bold text-[11px]'
+                        }
+                      >
+                        {isPending ? '⏳ Pendente' : req.status === 'APPROVED' ? '✅ Aprovado' : '❌ Recusado'}
+                      </Badge>
+                    </div>
+
+                    <div className="rounded-lg bg-white border border-slate-200 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Dependente Solicitado</span>
+                        <div className="font-black text-slate-900">{req.targetName}</div>
+                        <div className="font-mono text-[11px] text-slate-600">
+                          CPF: {req.targetCpf} • {req.kinship || 'Dependente'}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Cadastro de Origem</span>
+                        {req.sourceSubscriptionCode ? (
+                          <>
+                            <div className="font-bold text-amber-800">
+                              Cartão #{req.sourceSubscriptionCode} ({req.sourceMemberRole === 'DEPENDENTE' ? 'Dependente' : 'Titular Avulso'})
+                            </div>
+                            <div className="text-[11px] text-slate-600">
+                              Titular atual: {req.sourceHolderName || '—'}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-[11px] text-slate-500">
+                            Não encontrado em outro cadastro (será incluído como novo dependente)
+                          </div>
+                        )}
+                      </div>
+                      {req.notes && (
+                        <div className="sm:col-span-2 pt-1 border-t border-slate-100 text-[11px] text-slate-700">
+                          <strong>Obs. do titular:</strong> {req.notes}
+                        </div>
+                      )}
+                      {req.reviewNote && !isPending && (
+                        <div className="sm:col-span-2 pt-1 border-t border-slate-100 text-[11px] text-slate-600 italic">
+                          <strong>Nota do ADM ({req.reviewedBy}):</strong> {req.reviewNote}
+                        </div>
+                      )}
+                    </div>
+
+                    {isPending && (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                        <Input
+                          value={linkReviewNotes[req.id] || ''}
+                          onChange={(e) =>
+                            setLinkReviewNotes((prev) => ({ ...prev, [req.id]: e.target.value }))
+                          }
+                          placeholder="Observação / motivo (opcional)..."
+                          className="h-9 text-xs bg-white flex-1"
+                        />
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedSubForDetail(sub);
+                              setLinkRequestsModalOpen(false);
+                            }}
+                            className="h-9 text-xs font-bold"
+                          >
+                            Ver Cadastro
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => handleReviewDependentLinkRequest(sub.id, req.id, 'REJECT')}
+                            className="h-9 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs"
+                          >
+                            Recusar
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => handleReviewDependentLinkRequest(sub.id, req.id, 'APPROVE')}
+                            className="h-9 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs"
+                          >
+                            {isBusy ? 'Processando...' : '✅ Aprovar e Vincular'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setLinkRequestsModalOpen(false)}>
               Fechar
             </Button>
           </DialogFooter>

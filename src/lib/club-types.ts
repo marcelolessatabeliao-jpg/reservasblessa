@@ -196,6 +196,28 @@ export interface ClubAuditLogEntry {
   source: 'LABCARD_LOG' | 'SITE_PORTAL' | 'ASAAS_FIRST_CHARGE';
 }
 
+export interface DependentLinkRequest {
+  id: string;
+  targetCpf: string;
+  targetName: string;
+  kinship?: string;
+  notes?: string;
+  sourceSubscriptionId?: string;
+  sourceSubscriptionCode?: string;
+  sourceHolderName?: string;
+  sourceMemberId?: string;
+  sourceMemberRole?: 'TITULAR' | 'DEPENDENTE';
+  sourceCardNumber?: string;
+  sourceModalityCode?: string;
+  sourceModalityName?: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
+  requestedBy: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNote?: string;
+}
+
 export interface ClubSubscription {
   id: string;
   subscriptionCode: string;
@@ -271,6 +293,8 @@ export interface ClubSubscription {
   endDate: string; // YYYY-MM-DD
   validityLabel?: string; // Ex: 10/2027
   members: ClubMember[];
+  /** Pedidos feitos pelo titular no Portal do Sócio para vincular um dependente via CPF (aguardando análise do ADM) */
+  dependentLinkRequests?: DependentLinkRequest[];
   invoices: ClubInvoice[];
   attachments?: ClubAttachment[];
   visits?: ClubVisitRecord[];

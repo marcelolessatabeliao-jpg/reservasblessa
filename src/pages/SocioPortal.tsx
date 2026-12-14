@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Users,
   UserPlus,
+  UserMinus,
   Eye,
   EyeOff,
   Camera,
@@ -104,6 +105,10 @@ import {
   saveSocioDependentSlot,
   doesSubscriptionAllowDependents,
   addSocioDependentWithProof,
+  unlinkDependentFromSocioPortal,
+  lookupMemberByCpfForLinkRequest,
+  createDependentLinkRequest,
+  type LookupCpfForLinkResult,
   isClubInvoiceReservation,
   formatCpf,
   formatPhone,
@@ -329,6 +334,105 @@ const SocioPortal: React.FC = () => {
   const [depSlotPhotoPreviews, setDepSlotPhotoPreviews] = useState<Record<number, string>>({});
   const [depSlotDocFiles, setDepSlotDocFiles] = useState<Record<number, File | null>>({});
   const [savingDepSlotIdx, setSavingDepSlotIdx] = useState<number | null>(null);
+
+  // Desvinculação de dependente errado pelo titular + Pré-adição via CPF para análise do ADM
+  const [unlinkConfirmMember, setUnlinkConfirmMember] = useState<ClubMember | null>(null);
+  const [unlinkingMemberLoading, setUnlinkingMemberLoading] = useState(false);
+  const [linkCpfInput, setLinkCpfInput] = useState('');
+  const [linkCpfSearching, setLinkCpfSearching] = useState(false);
+  const [linkLookupResult, setLinkLookupResult] = useState<LookupCpfForLinkResult | null>(null);
+  const [linkTargetNameInput, setLinkTargetNameInput] = useState('');
+  const [linkKinshipInput, setLinkKinshipInput] = useState('Filho(a)');
+  const [linkNotesInput, setLinkNotesInput] = useState('');
+  const [linkSubmitting, setLinkSubmitting] = useState(false);
+
+  const handleConfirmUnlinkDependent = async () => {
+    if (!subscription || !unlinkConfirmMember) return;
+    setUnlinkingMemberLoading(true);
+    try {
+      const res = await unlinkDependentFromSocioPortal(
+        subscription.id,
+        unlinkConfirmMember.id,
+        'Informado pelo titular no Portal do Sócio que não pertence a este cadastro'
+      );
+      setState(res.state);
+      setSubscription(res.subscription);
+      setUnlinkConfirmMember(null);
+      toast({
+        title: 'Dependente desvinculado com sucesso!',
+        description: `${res.unlinkedMember.fullName} foi removido(a) do seu cadastro e seus dados foram preservados para o titular correto.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível desvincular',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUnlinkingMemberLoading(false);
+    }
+  };
+
+  const handleLookupCpfForLink = async () => {
+    if (!subscription) return;
+    setLinkCpfSearching(true);
+    setLinkLookupResult(null);
+    try {
+      const res = await lookupMemberByCpfForLinkRequest(linkCpfInput, subscription.id);
+      setLinkLookupResult(res);
+      if (res.targetName) {
+        setLinkTargetNameInput(res.targetName);
+      } else {
+        setLinkTargetNameInput('');
+      }
+      if (res.alreadyInThisSubscription) {
+        toast({
+          title: 'CPF já vinculado ao seu cadastro',
+          description: `${res.targetName || res.targetCpf} já faz parte deste cadastro.`,
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: 'CPF inválido',
+        description: err?.message || 'Verifique os 11 dígitos do CPF.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLinkCpfSearching(false);
+    }
+  };
+
+  const handleSubmitDependentLinkRequest = async () => {
+    if (!subscription) return;
+    setLinkSubmitting(true);
+    try {
+      const res = await createDependentLinkRequest({
+        subscriptionId: subscription.id,
+        targetCpf: linkCpfInput,
+        targetName: linkTargetNameInput.trim() || linkLookupResult?.targetName,
+        kinship: linkKinshipInput,
+        notes: linkNotesInput,
+      });
+      setState(res.state);
+      setSubscription(res.subscription);
+      setLinkCpfInput('');
+      setLinkLookupResult(null);
+      setLinkTargetNameInput('');
+      setLinkNotesInput('');
+      toast({
+        title: 'Pedido de vinculação enviado para análise!',
+        description: `A administração irá analisar e aprovar a inclusão de ${res.request.targetName} no seu cadastro.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao enviar pedido de vinculação',
+        description: err?.message || 'Verifique os dados informados.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLinkSubmitting(false);
+    }
+  };
 
   // Inclusão de dependente gratuito com comprovação (PCD/TEA, Kids até 11 anos, Vitalício 60+) nos planos pagos
   const [showAddFreeDepForm, setShowAddFreeDepForm] = useState(false);
@@ -3162,8 +3266,21 @@ const SocioPortal: React.FC = () => {
                                 </div>
                               </div>
 
-                              {/* Botão Salvar do slot */}
-                              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/80">
+                              {/* Botão Salvar do slot + Desvincular dependente errado */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                                {existing ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={isSavingThis || unlinkingMemberLoading}
+                                    onClick={() => setUnlinkConfirmMember(existing)}
+                                    className="border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-bold text-xs h-10 px-3.5 rounded-xl cursor-pointer"
+                                  >
+                                    <UserMinus className="w-4 h-4 mr-1.5" /> Não é meu dependente (Desvincular)
+                                  </Button>
+                                ) : (
+                                  <div />
+                                )}
                                 <Button
                                   type="button"
                                   disabled={isSavingThis}
@@ -3188,6 +3305,185 @@ const SocioPortal: React.FC = () => {
                             </div>
                           );
                         })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SEÇÃO: PRÉ-ADICIONAR DEPENDENTE POR CPF (SOLICITAR VÍNCULO / TRANSFERÊNCIA AO ADM) */}
+                  {doesSubscriptionAllowDependents(subscription) && (
+                    <div className="pt-4 border-t border-slate-200 space-y-4">
+                      <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-4">
+                        <div className="space-y-1">
+                          <h4 className="text-sm sm:text-base font-black text-indigo-950 flex items-center gap-2">
+                            <Search className="w-4 h-4 text-indigo-700" />
+                            Pré-adicionar Dependente por CPF (Solicitar Vínculo ao ADM)
+                          </h4>
+                          <p className="text-xs text-slate-600">
+                            Seu dependente já está cadastrado em outro cadastro (ou foi desvinculado)? Digite o <strong>CPF</strong> dele abaixo para enviar um <strong>pedido de vinculação</strong>. A administração irá analisar e liberar para ele passar a fazer parte do seu cadastro.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <Input
+                            value={linkCpfInput}
+                            onChange={(e) => {
+                              setLinkCpfInput(formatCpf(e.target.value));
+                              setLinkLookupResult(null);
+                            }}
+                            placeholder="000.000.000-00"
+                            maxLength={14}
+                            className="h-10 bg-white font-mono font-bold text-sm sm:max-w-xs"
+                          />
+                          <Button
+                            type="button"
+                            disabled={linkCpfSearching || cleanDigits(linkCpfInput).length < 11}
+                            onClick={handleLookupCpfForLink}
+                            className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs h-10 px-4 rounded-xl cursor-pointer"
+                          >
+                            {linkCpfSearching ? (
+                              <>
+                                <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Buscando CPF...
+                              </>
+                            ) : (
+                              <>
+                                <Search className="w-3.5 h-3.5 mr-1.5" /> Buscar CPF
+                              </>
+                            )}
+                          </Button>
+                        </div>
+
+                        {linkLookupResult && !linkLookupResult.alreadyInThisSubscription && (
+                          <div className="rounded-xl bg-white border border-indigo-200 p-4 space-y-3 shadow-xs">
+                            {linkLookupResult.found ? (
+                              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 space-y-1">
+                                <div className="font-black text-emerald-900 flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Cadastro localizado no sistema!
+                                </div>
+                                <p>
+                                  Nome: <strong>{linkLookupResult.targetName}</strong> • CPF: <strong className="font-mono">{linkLookupResult.targetCpf}</strong>
+                                </p>
+                                {linkLookupResult.sourceSubscriptionCode && (
+                                  <p className="text-[11px] text-emerald-800">
+                                    Atualmente vinculado ao cadastro <strong>#{linkLookupResult.sourceSubscriptionCode}</strong> ({linkLookupResult.sourceHolderName}). Ao enviar o pedido, a administração analisará e fará a transferência para o seu cadastro.
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950">
+                                <strong>CPF não encontrado em outro cadastro.</strong> Você pode informar o nome completo abaixo e enviar o pedido mesmo assim para análise da administração.
+                              </div>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <div className="sm:col-span-2 space-y-1">
+                                <label className="text-[11px] font-bold text-slate-700 block">
+                                  Nome Completo do Dependente *
+                                </label>
+                                <Input
+                                  value={linkTargetNameInput}
+                                  onChange={(e) => setLinkTargetNameInput(e.target.value)}
+                                  placeholder="Nome completo do dependente"
+                                  className="h-9 text-xs bg-white font-semibold"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-bold text-slate-700 block">
+                                  Parentesco
+                                </label>
+                                <select
+                                  value={linkKinshipInput}
+                                  onChange={(e) => setLinkKinshipInput(e.target.value)}
+                                  className="w-full h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800"
+                                >
+                                  <option value="Filho(a)">Filho(a)</option>
+                                  <option value="Cônjuge / Companheiro(a)">Cônjuge / Companheiro(a)</option>
+                                  <option value="Enteado(a)">Enteado(a)</option>
+                                  <option value="Pai/Mãe">Pai/Mãe</option>
+                                  <option value="Outro Familiar">Outro Familiar</option>
+                                </select>
+                              </div>
+                              <div className="sm:col-span-3 space-y-1">
+                                <label className="text-[11px] font-bold text-slate-700 block">
+                                  Observação para a Administração (opcional)
+                                </label>
+                                <Input
+                                  value={linkNotesInput}
+                                  onChange={(e) => setLinkNotesInput(e.target.value)}
+                                  placeholder="Ex: É meu filho, estava cadastrado no cartão do meu cônjuge"
+                                  className="h-9 text-xs bg-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex justify-end">
+                              <Button
+                                type="button"
+                                disabled={linkSubmitting || !linkTargetNameInput.trim()}
+                                onClick={handleSubmitDependentLinkRequest}
+                                className="bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs h-10 px-5 rounded-xl cursor-pointer"
+                              >
+                                {linkSubmitting ? (
+                                  <>
+                                    <RefreshCw className="w-4 h-4 mr-1.5 animate-spin" /> Enviando pedido...
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="w-4 h-4 mr-1.5" /> Enviar Pedido de Vinculação para Análise do ADM
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Lista de pedidos já enviados por este titular */}
+                        {(subscription.dependentLinkRequests || []).length > 0 && (
+                          <div className="space-y-2 pt-2 border-t border-indigo-200/80">
+                            <div className="text-[11px] font-black uppercase text-indigo-900 tracking-wider">
+                              Seus Pedidos de Vinculação ({subscription.dependentLinkRequests!.length})
+                            </div>
+                            <div className="space-y-2">
+                              {[...(subscription.dependentLinkRequests || [])].reverse().map((req) => (
+                                <div
+                                  key={req.id}
+                                  className="rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="space-y-0.5">
+                                    <div className="font-black text-slate-900">
+                                      {req.targetName}{' '}
+                                      <span className="font-mono font-semibold text-slate-500">({req.targetCpf})</span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500">
+                                      {req.kinship || 'Dependente'}
+                                      {req.sourceSubscriptionCode ? ` • Origem: #${req.sourceSubscriptionCode}` : ''}
+                                      {' • '}Solicitado em {new Date(req.requestedAt).toLocaleDateString('pt-BR')}
+                                    </div>
+                                    {req.reviewNote && (
+                                      <div className="text-[11px] text-slate-600 italic">
+                                        Resposta do ADM: {req.reviewNote}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <Badge
+                                    className={
+                                      req.status === 'APPROVED'
+                                        ? 'bg-emerald-600 text-white font-bold text-[11px] shrink-0'
+                                        : req.status === 'REJECTED'
+                                          ? 'bg-rose-600 text-white font-bold text-[11px] shrink-0'
+                                          : 'bg-amber-500 text-slate-950 font-bold text-[11px] shrink-0'
+                                    }
+                                  >
+                                    {req.status === 'APPROVED'
+                                      ? '✅ Aprovado e Vinculado'
+                                      : req.status === 'REJECTED'
+                                        ? '❌ Recusado'
+                                        : '⏳ Aguardando Análise do ADM'}
+                                  </Badge>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -5169,6 +5465,59 @@ const SocioPortal: React.FC = () => {
         <MessageCircle className="w-5 h-5 text-white animate-bounce" />
         <span className="hidden sm:inline">Dúvidas? Fale no WhatsApp</span>
       </a>
+
+      {/* MODAL CONFIRMAÇÃO DE DESVINCULAÇÃO DE DEPENDENTE ERRADO */}
+      <Dialog
+        open={Boolean(unlinkConfirmMember)}
+        onOpenChange={(o) => !o && !unlinkingMemberLoading && setUnlinkConfirmMember(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-black text-rose-700">
+              <UserMinus className="w-5 h-5" /> Desvincular Dependente do Cadastro
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Confirme se esta pessoa não faz parte da sua família/cadastro.
+            </DialogDescription>
+          </DialogHeader>
+          {unlinkConfirmMember && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-950 space-y-1">
+                <p>
+                  Dependente: <strong>{unlinkConfirmMember.fullName}</strong>
+                </p>
+                {unlinkConfirmMember.cpf && (
+                  <p>
+                    CPF: <strong className="font-mono">{unlinkConfirmMember.cpf}</strong>
+                  </p>
+                )}
+                <p className="text-[11px] text-rose-800 pt-1">
+                  Ao desvincular, esta pessoa será removida do seu cadastro imediatamente e seus dados ficarão preservados para que o titular correto possa vinculá-la pelo CPF.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={unlinkingMemberLoading}
+                  onClick={() => setUnlinkConfirmMember(null)}
+                  className="text-xs font-bold h-9"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  disabled={unlinkingMemberLoading}
+                  onClick={handleConfirmUnlinkDependent}
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs h-9"
+                >
+                  {unlinkingMemberLoading ? 'Desvinculando...' : 'Sim, Desvincular Agora'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
