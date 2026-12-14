@@ -650,7 +650,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   };
 
   return (
-    <section id="reservas" className="relative pt-6 pb-12 sm:pt-32 sm:pb-28 bg-transparent min-h-screen overflow-x-clip">
+    <section id="reservas" className="relative pt-3 pb-10 sm:pt-10 sm:pb-20 bg-gradient-to-r from-[#d7faea] via-[#ecfdf5] to-[#d4faf3] min-h-screen overflow-x-clip">
       {/* Background decoration */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-40 hidden sm:block">
         <div className="absolute top-[10%] left-[5%] w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
@@ -660,15 +660,15 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
       <div className="container px-2 sm:px-4 relative z-10">
         <div className="max-w-4xl mx-auto">
           
-          <div className="text-center mb-6 sm:mb-8 px-2">
-            <h2 className="font-sans font-black text-3xl sm:text-5xl md:text-6xl mb-3 text-emerald-950 drop-shadow-xl leading-tight text-balance italic">
+          <div className="text-center mb-4 sm:mb-6 px-1">
+            <h2 className="font-sans font-black text-3xl sm:text-5xl md:text-6xl mb-2.5 text-emerald-950 drop-shadow-xl leading-tight text-balance italic">
               Agende sua Experiência
             </h2>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-4 py-1.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-widest border border-emerald-200/50 shadow-md">
-                <Sparkles className="h-3 w-3 animate-pulse text-sun" /> Reservas em menos de 1 minuto
+            <div className="flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2.5 max-w-full overflow-x-auto">
+              <div className="inline-flex items-center gap-1 sm:gap-1.5 bg-emerald-100 text-emerald-800 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[8.5px] min-[380px]:text-[9.5px] sm:text-xs font-black uppercase tracking-normal sm:tracking-wider border border-emerald-200/70 shadow-sm whitespace-nowrap shrink-0">
+                <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3 animate-pulse text-sun shrink-0" /> Reservas em menos de 1 minuto
               </div>
-              <div className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 px-4 py-1.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-widest border border-amber-300 shadow-md">
+              <div className="inline-flex items-center gap-1 sm:gap-1.5 bg-amber-100 text-amber-900 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[8.5px] min-[380px]:text-[9.5px] sm:text-xs font-black uppercase tracking-normal sm:tracking-wider border border-amber-300 shadow-sm whitespace-nowrap shrink-0">
                 🏷️ 10% de Desconto Online
               </div>
             </div>

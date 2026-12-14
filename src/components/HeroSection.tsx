@@ -196,7 +196,7 @@ export function HeroSection() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="relative z-10 container text-center px-3 sm:px-4 py-20 sm:py-32"
+        className="relative z-10 container text-center px-3 sm:px-4 pt-16 pb-16 sm:pt-24 sm:pb-24"
       >
         <motion.h1
           variants={itemVariants}
@@ -294,38 +294,39 @@ export function HeroSection() {
       </motion.div>
 
       {/* Indicadores (bolinhas) do carrossel */}
-      <div className="absolute bottom-14 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-black/35 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15">
+      <div className="absolute bottom-8 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 max-w-[92vw] overflow-x-auto">
         {HERO_SLIDES.map((slide, idx) => (
           <button
             key={slide.src}
             type="button"
             onClick={() => setCurrentSlide(idx)}
             aria-label={`Ver foto ${idx + 1}: ${slide.alt}`}
-            className={`h-2 rounded-full transition-all cursor-pointer ${
+            className={`h-1.5 sm:h-2 rounded-full transition-all shrink-0 cursor-pointer ${
               idx === currentSlide
-                ? 'w-6 bg-sun shadow-sm'
-                : 'w-2 bg-white/50 hover:bg-white/80'
+                ? 'w-5 sm:w-6 bg-sun shadow-sm'
+                : 'w-1.5 sm:w-2 bg-white/50 hover:bg-white/80'
             }`}
           />
         ))}
       </div>
 
-      {/* Transitional Wave with improved color matching and smoothness */}
-      <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-10">
+      {/* Transição ondulada compacta com o mesmo degradê horizontal do fundo da página */}
+      <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
         <svg 
-          className="relative block w-[calc(150%+1.3px)] h-[70px] sm:h-[120px]" 
+          className="relative block w-full h-[26px] sm:h-[46px]" 
           viewBox="0 0 1200 120" 
           preserveAspectRatio="none"
         >
-          {/* Layer 1: Soft Blur Shadow Wave */}
+          <defs>
+            <linearGradient id="heroWaveMatch" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#d7faea" />
+              <stop offset="50%" stopColor="#ecfdf5" />
+              <stop offset="100%" stopColor="#d4faf3" />
+            </linearGradient>
+          </defs>
           <path 
             d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" 
-            className="fill-emerald-900/10 blur-xl"
-          ></path>
-          {/* Layer 2: Solid Base Wave */}
-          <path 
-            d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" 
-            className="fill-emerald-50"
+            fill="url(#heroWaveMatch)"
           ></path>
         </svg>
       </div>
