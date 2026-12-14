@@ -84,10 +84,11 @@ export function ChalesFundadoresSection() {
             </span>
           </h2>
 
-          <p className="text-sm sm:text-base text-amber-50/90 max-w-3xl mx-auto leading-relaxed">
-            Um refúgio particular cercado pela natureza para descansar, aproveitar as férias e viver momentos especiais —{' '}
+          <p className="text-sm sm:text-base text-amber-50/90 max-w-5xl mx-auto leading-relaxed">
+            Um refúgio particular cercado pela natureza para descansar, aproveitar as férias e viver momentos especiais.
+            <br className="hidden md:inline" />{' '}
             <strong className="text-amber-300">
-              você conhece o seu chalé mobiliado e já sai com a chave e o contrato em mãos para começar a usar imediatamente.
+              Você conhece o seu chalé mobiliado e já sai com a chave e o contrato em mãos para usar imediatamente.
             </strong>
           </p>
         </div>
@@ -146,8 +147,9 @@ export function ChalesFundadoresSection() {
                   <span className="text-[11px] font-black uppercase tracking-widest text-amber-300 block">
                     Chalé Harmonia • Suíte para Casal
                   </span>
-                  <div className="text-xs text-amber-50/85">
-                    Valor exclusivo de lançamento (1º lote — apenas 5 unidades)
+                  <div className="text-xs text-amber-50/85 leading-snug">
+                    <span>Valor exclusivo de lançamento</span>
+                    <span className="block text-amber-200/90 font-semibold">(1º lote — apenas 5 unidades)</span>
                   </div>
                 </div>
                 <div className="sm:text-right shrink-0">
@@ -205,35 +207,35 @@ export function ChalesFundadoresSection() {
                 ))}
               </div>
             </div>
+          </div>
 
-            {/* Chamada para Ação (CTA WhatsApp) */}
-            <div className="rounded-2xl bg-gradient-to-r from-amber-400/20 via-amber-500/15 to-amber-400/10 border border-amber-400/45 p-5 space-y-3.5">
-              <p className="text-xs sm:text-sm text-amber-50 font-medium leading-relaxed">
+          {/* Chamada para Ação (CTA WhatsApp) em largura total das duas colunas */}
+          <div className="lg:col-span-12 rounded-2xl bg-gradient-to-r from-amber-400/20 via-amber-500/15 to-amber-400/10 border border-amber-400/45 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-sm sm:text-base text-amber-50 font-medium leading-relaxed">
                 Venha conhecer pessoalmente o projeto hoje mesmo, assine o contrato, pegue a sua chave e aproveite{' '}
                 <strong className="text-amber-300">ainda nesta temporada de férias</strong> o seu próprio refúgio.
               </p>
-
-              <div className="space-y-2.5">
-                <a
-                  href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block w-full"
-                >
-                  <Button
-                    type="button"
-                    className="w-full h-12 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2 shrink-0" />
-                    Agendar Visita no WhatsApp — (69) 99262-6140
-                  </Button>
-                </a>
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-amber-200/90">
-                  <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span className="whitespace-nowrap">Balneário Lessa — Ariquemes/RO</span>
-                </div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200/90">
+                <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="whitespace-nowrap">Balneário Lessa — Ariquemes/RO</span>
               </div>
             </div>
+
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0 w-full lg:w-auto"
+            >
+              <Button
+                type="button"
+                className="w-full lg:w-auto h-12 px-6 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 mr-2 shrink-0" />
+                Agendar Visita no WhatsApp — (69) 99262-6140
+              </Button>
+            </a>
           </div>
         </div>
 
