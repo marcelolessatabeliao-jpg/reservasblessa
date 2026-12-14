@@ -1359,14 +1359,18 @@ const SocioPortal: React.FC = () => {
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 w-full max-w-full overflow-x-clip">
         <div className="container mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <Link
-              to="/assinatura"
-              className="text-slate-300 hover:text-white flex items-center gap-1 text-xs sm:text-sm font-medium shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Voltar</span>
-            </Link>
-            <div className="h-4 w-px bg-slate-700 shrink-0" />
+            {!(subscription || loggedConsultant) && (
+              <>
+                <Link
+                  to="/assinatura"
+                  className="text-slate-300 hover:text-white flex items-center gap-1 text-xs sm:text-sm font-medium shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                  <span className="hidden xs:inline sm:inline">Voltar</span>
+                </Link>
+                <div className="h-4 w-px bg-slate-700 shrink-0" />
+              </>
+            )}
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
               <span className="font-black tracking-tight text-xs sm:text-sm md:text-base truncate">
