@@ -10,7 +10,7 @@ export function DayUsePricing() {
   const fullStr = formatCurrency(entryPrices.full);
   const halfStr = formatCurrency(entryPrices.half);
   return (
-    <section id="day-use-pricing" className="py-12 sm:py-16 bg-transparent">
+    <section id="day-use-pricing" className="py-7 sm:py-10 bg-transparent">
       <div className="container px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -157,7 +157,7 @@ export function DayUsePricing() {
 
 export function DayUseRules() {
   return (
-    <section id="day-use-rules" className="py-12 bg-transparent">
+    <section id="day-use-rules" className="py-6 sm:py-10 bg-transparent">
       <div className="container px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

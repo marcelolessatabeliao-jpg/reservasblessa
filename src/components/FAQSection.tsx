@@ -34,7 +34,7 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <section id="faq" className="py-12 sm:py-16 bg-transparent">
+    <section id="faq" className="py-8 sm:py-12 bg-transparent">
       <div className="container px-4">
         <div className="max-w-3xl mx-auto">
           <motion.div

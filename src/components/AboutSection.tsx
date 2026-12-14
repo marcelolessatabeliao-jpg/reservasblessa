@@ -4,7 +4,7 @@ import { Star, ArrowRight, PlayCircle } from 'lucide-react';
 
 export function AboutSection() {
   return (
-    <section id="sobre" className="py-12 sm:py-24 bg-transparent relative overflow-hidden">
+    <section id="sobre" className="py-8 sm:py-14 bg-transparent relative overflow-hidden">
       {/* Decorative background element */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full -mr-48 -mt-48 blur-3xl opacity-50" />
       

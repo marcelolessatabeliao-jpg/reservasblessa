@@ -55,7 +55,7 @@ export function ChalesFundadoresSection() {
   return (
     <section
       id="chales-fundadores"
-      className="relative py-16 sm:py-24 px-4 overflow-hidden bg-gradient-to-br from-[#1b120a] via-[#102218] to-[#1d140b] text-white border-y border-amber-400/25"
+      className="relative py-10 sm:py-14 px-4 overflow-hidden bg-gradient-to-br from-[#1b120a] via-[#102218] to-[#1d140b] text-white border-y border-amber-400/25"
     >
       {/* Brilhos decorativos sutis */}
       <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl" />
@@ -230,10 +230,10 @@ export function ChalesFundadoresSection() {
             >
               <Button
                 type="button"
-                className="w-full lg:w-auto h-12 px-6 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer"
+                className="w-full lg:w-auto h-auto min-h-12 py-3 px-4 sm:px-6 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer whitespace-normal text-center leading-snug"
               >
-                <MessageCircle className="w-4 h-4 mr-2 shrink-0" />
-                Agendar Visita no WhatsApp — (69) 99262-6140
+                <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
+                <span>Agendar Visita no WhatsApp — (69) 99262-6140</span>
               </Button>
             </a>
           </div>

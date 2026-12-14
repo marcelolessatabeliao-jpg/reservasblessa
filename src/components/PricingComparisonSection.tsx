@@ -16,7 +16,7 @@ export function PricingComparisonSection() {
   const savings = visitorCost - associateCost;
 
   return (
-    <section id="comparativo" className="relative py-12 sm:py-16 bg-transparent overflow-hidden">
+    <section id="comparativo" className="relative py-6 sm:py-10 bg-transparent overflow-hidden">
       <div className="container px-4">
         <div className="flex flex-col lg:flex-row gap-12 items-center">
           <div className="flex-1 space-y-6">

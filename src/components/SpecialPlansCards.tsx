@@ -65,19 +65,19 @@ const specialPlans = [
 
 export function SpecialPlansCards() {
   return (
-    <section id="planos-especiais" className="py-12 sm:py-16 bg-transparent">
-      <div className="container px-4">
+    <section id="planos-especiais" className="py-8 sm:py-12 bg-transparent">
+      <div className="container px-3 sm:px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-12 sm:mb-16 max-w-3xl mx-auto"
+          className="text-center mb-6 sm:mb-10 max-w-3xl mx-auto"
         >
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-4 leading-tight">
-            Planos Especiais & <br className="hidden sm:block" /> <span className="text-sun-dark">Parcerias Estratégicas</span>
+          <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground mb-2 leading-tight">
+            Planos Especiais & <span className="text-sun-dark">Parcerias Estratégicas</span>
           </h2>
-          <p className="text-muted-foreground text-lg">
-            Temos condições exclusivas para diferentes públicos e objetivos sociais. Encontre a que melhor se adapta a você.
+          <p className="text-muted-foreground text-sm sm:text-base">
+            Condições exclusivas para diferentes públicos e objetivos sociais.
           </p>
         </motion.div>
 
@@ -94,61 +94,59 @@ export function SpecialPlansCards() {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
         >
-          {specialPlans.map((plan, i) => (
+          {specialPlans.map((plan) => (
             <motion.div
               key={plan.title}
               variants={{
-                hidden: { opacity: 0, y: 30 },
+                hidden: { opacity: 0, y: 20 },
                 show: { opacity: 1, y: 0, transition: { type: "spring", damping: 20, stiffness: 100 } }
               }}
-              whileTap={{ scale: 0.97 }}
-              className={`flex flex-col p-6 rounded-2xl border ${plan.color} h-full group hover:shadow-2xl transition-all duration-500 relative overflow-hidden text-left`}
+              whileTap={{ scale: 0.98 }}
+              className={`flex flex-col p-4 rounded-2xl border ${plan.color} h-full group hover:shadow-xl transition-all duration-300 relative overflow-hidden text-left`}
             >
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-150 transition-transform duration-700">
-                <plan.icon className="h-24 w-24" />
+              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-125 transition-transform duration-500">
+                <plan.icon className="h-16 w-16" />
               </div>
-              
-              <div className="bg-white/20 w-12 h-12 rounded-xl flex items-center justify-center mb-6 backdrop-blur-sm group-hover:rotate-12 transition-transform">
-                <plan.icon className="h-6 w-6 text-current" />
+
+              <div className="flex items-center gap-2.5 mb-2.5">
+                <div className="bg-white/20 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 backdrop-blur-sm">
+                  <plan.icon className="h-4 w-4 text-current" />
+                </div>
+                <h3 className="font-display font-black text-lg sm:text-xl text-current leading-tight">{plan.title}</h3>
               </div>
-              
-              <h3 className="font-display font-black text-2xl sm:text-3xl mb-1 text-current leading-tight">{plan.title}</h3>
-              {!(plan as any).hideTopPrice && (
-                <div className="mb-4 text-left">
-                  <p className="text-current font-black text-3xl">R$ {plan.price}</p>
-                  <p className="text-[10px] opacity-80 font-bold uppercase tracking-widest">{plan.priceNote}</p>
+
+              {!(plan as any).hideTopPrice ? (
+                <div className="mb-2 text-left flex items-baseline gap-1.5">
+                  <p className="text-current font-black text-2xl">R$ {plan.price}</p>
+                  <p className="text-[9px] opacity-85 font-bold uppercase tracking-wider">{plan.priceNote}</p>
                 </div>
+              ) : (
+                <p className="text-[9px] opacity-85 font-bold uppercase tracking-wider mb-2">{plan.priceNote}</p>
               )}
-              
-              {(plan as any).hideTopPrice && (
-                <div className="mb-4 text-left">
-                  <p className="text-[10px] opacity-80 font-bold uppercase tracking-widest mt-2">{plan.priceNote}</p>
-                </div>
-              )}
-              
-              <p className="text-sm opacity-90 mb-6 flex-1 italic leading-relaxed font-medium">
+
+              <p className="text-xs opacity-90 mb-3 italic leading-snug font-medium">
                 "{plan.description}"
               </p>
-              
-              <ul className="space-y-3 mb-8">
+
+              <ul className="space-y-1.5 mb-4">
                 {plan.benefits.map((b, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs font-bold opacity-95">
-                    <CheckIcon className="h-4 w-4 shrink-0 mt-0.5 text-current" /> {b}
+                  <li key={idx} className="flex items-start gap-1.5 text-[11px] font-bold opacity-95 leading-snug">
+                    <CheckIcon className="h-3.5 w-3.5 shrink-0 mt-0.5 text-current" /> {b}
                   </li>
                 ))}
               </ul>
-              
-              <div className="flex flex-col gap-2 w-full mt-auto">
+
+              <div className="flex flex-col gap-1.5 w-full mt-auto">
                 {plan.buttons.map((btn, bidx) => (
-                  <Button key={bidx} asChild className="w-full bg-white text-foreground hover:bg-sun hover:text-foreground border-none font-black text-[10px] uppercase tracking-widest py-6 rounded-xl shadow-lg transition-all relative">
-                    <a href={btn.link} target="_blank" rel="noopener noreferrer">
-                      {btn.label}
+                  <Button key={bidx} asChild className="w-full bg-white text-foreground hover:bg-sun hover:text-foreground border-none font-black text-[10px] uppercase tracking-wider h-auto py-2.5 px-3 rounded-xl shadow-md transition-all relative">
+                    <a href={btn.link} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center leading-tight">
+                      <span>{btn.label}</span>
                       {btn.label.includes('ANUAL') && (
                         <>
-                          <span className="block text-[8px] opacity-60 mt-0.5">ou R$ {halfAnnualTotalStr} à vista</span>
-                          <span className="absolute -top-2 -right-2 bg-emerald-600 text-white text-[9px] px-2 py-0.5 rounded-full shadow-md border border-white">
+                          <span className="block text-[8px] opacity-65 mt-0.5">ou R$ {halfAnnualTotalStr} à vista</span>
+                          <span className="absolute -top-2 -right-1.5 bg-emerald-600 text-white text-[8px] px-1.5 py-0.5 rounded-full shadow-md border border-white">
                             -10% OFF
                           </span>
                         </>

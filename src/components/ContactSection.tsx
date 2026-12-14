@@ -5,7 +5,7 @@ import { WHATSAPP_NUMBER } from '@/lib/booking-types';
 
 export function ContactSection() {
   return (
-    <section id="contato" className="py-16 sm:py-24 bg-transparent relative overflow-hidden">
+    <section id="contato" className="py-8 sm:py-14 bg-transparent relative overflow-hidden">
       {/* Decorative background elements */}
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(239,184,16,0.05),transparent_70%)] pointer-events-none" />
       <div className="absolute -top-24 -left-24 w-64 h-64 bg-sun/5 rounded-full blur-3xl pointer-events-none" />

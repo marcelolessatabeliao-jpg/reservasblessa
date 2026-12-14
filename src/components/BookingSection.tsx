@@ -650,7 +650,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   };
 
   return (
-    <section id="reservas" className="relative pt-3 pb-10 sm:pt-10 sm:pb-20 bg-gradient-to-r from-[#d7faea] via-[#ecfdf5] to-[#d4faf3] min-h-screen overflow-x-clip">
+    <section id="reservas" className="relative pt-3 pb-6 sm:pt-8 sm:pb-12 bg-gradient-to-r from-[#d7faea] via-[#ecfdf5] to-[#d4faf3] overflow-x-clip">
       {/* Background decoration */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-40 hidden sm:block">
         <div className="absolute top-[10%] left-[5%] w-64 h-64 bg-primary/10 rounded-full blur-3xl" />

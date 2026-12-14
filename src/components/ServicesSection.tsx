@@ -90,15 +90,15 @@ const services = [
 
 export function ServicesSection() {
   return (
-    <section id="servicos" className="py-12 sm:py-16 bg-transparent">
-      <div className="container px-4">
+    <section id="servicos" className="py-8 sm:py-12 bg-transparent">
+      <div className="container px-3 sm:px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-8 sm:mb-12"
+          className="text-center mb-5 sm:mb-8"
         >
-          <h2 className="font-display font-bold text-2xl sm:text-3xl md:text-4xl text-foreground mb-4">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl md:text-4xl text-foreground">
             Experiências para toda a família
           </h2>
         </motion.div>
@@ -116,7 +116,7 @@ export function ServicesSection() {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 max-w-6xl mx-auto"
+          className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 max-w-6xl mx-auto"
         >
           {services.map((service) => (
             <motion.div
@@ -128,10 +128,10 @@ export function ServicesSection() {
               whileTap={{ scale: 0.97 }}
               className="bg-card rounded-xl border shadow-card hover:shadow-elevated transition-shadow group overflow-hidden flex flex-col h-full"
             >
-              <div className="h-40 sm:h-48 overflow-hidden relative shrink-0">
+              <div className="h-28 sm:h-44 overflow-hidden relative shrink-0">
                 {service.badge && (
-                  <div className="absolute top-2 right-2 z-10">
-                    <div className="bg-sun text-foreground font-black text-[9px] px-2.5 py-1 rounded-lg shadow-lg transform rotate-2 border border-white/40 whitespace-nowrap uppercase tracking-tight">
+                  <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
+                    <div className="bg-sun text-foreground font-black text-[8px] sm:text-[9px] px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg shadow-lg transform rotate-2 border border-white/40 whitespace-nowrap uppercase tracking-tight">
                       {service.badge}
                     </div>
                   </div>
@@ -143,18 +143,18 @@ export function ServicesSection() {
                   loading="lazy"
                 />
               </div>
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+              <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-display font-bold text-base sm:text-lg mb-1.5 sm:mb-2">{service.title}</h3>
-                  <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4 leading-relaxed">{service.description}</p>
+                  <h3 className="font-display font-bold text-xs sm:text-base mb-1 leading-tight">{service.title}</h3>
+                  <p className="text-[11px] sm:text-sm text-muted-foreground mb-2.5 sm:mb-3 leading-snug line-clamp-3">{service.description}</p>
                 </div>
-                <div className="flex items-center justify-between gap-2 mt-auto pt-3 border-t border-border/30">
-                  <span className="text-primary font-black text-xs sm:text-sm">{service.price}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mt-auto pt-2 border-t border-border/30">
+                  <span className="text-primary font-black text-[11px] sm:text-sm leading-tight">{service.price}</span>
                   {!(service as any).noButton && (
                     <Button 
                       asChild={(service as any).link ? true : false}
                       size="sm" 
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-display font-bold text-xs sm:text-sm shrink-0 cursor-pointer shadow-sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-display font-bold text-[11px] sm:text-xs h-7 sm:h-8 px-2.5 sm:px-3 w-full sm:w-auto shrink-0 cursor-pointer shadow-sm"
                       onClick={() => {
                         if (!(service as any).link) {
                           let tab = 'entrada';

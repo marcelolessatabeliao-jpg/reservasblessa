@@ -71,7 +71,7 @@ export function SpecialPlansSection() {
   };
 
   return (
-    <section id="especiais" className="py-12 sm:py-20 bg-transparent">
+    <section id="especiais" className="py-6 sm:py-12 bg-transparent">
       <div className="container max-w-7xl px-4">
         {/* Cabeçalho da Seção */}
         <div className="text-center space-y-3 max-w-3xl mx-auto mb-10">

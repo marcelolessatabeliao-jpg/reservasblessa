@@ -5,7 +5,7 @@ import { WHATSAPP_NUMBER, OPERATING_HOURS, OPERATING_DAYS } from '@/lib/booking-
 
 export function LocationSection() {
   return (
-    <section id="localizacao" className="py-12 sm:py-16 bg-transparent">
+    <section id="localizacao" className="py-8 sm:py-12 bg-transparent">
       <div className="container px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
