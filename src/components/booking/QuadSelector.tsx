@@ -235,7 +235,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
       </div>
 
       {/* Banner de Retomada Oficial dos Quadriciclos */}
-      <div className="bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 border-2 border-amber-400 p-4 sm:p-5 rounded-3xl mb-4 text-white shadow-xl space-y-3">
+      <div className="bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 border-2 border-amber-400 p-3 sm:p-5 rounded-3xl mb-4 text-white shadow-xl space-y-3">
         <div className="flex flex-col items-center justify-center text-center gap-2 border-b border-emerald-800/80 pb-3">
           <div className="flex items-center justify-center gap-2">
             <span className="p-1.5 sm:p-2 bg-amber-400 text-slate-950 rounded-xl font-black shrink-0">
@@ -260,20 +260,20 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
-            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
-            <span className="text-white font-bold text-[10.5px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
+          <div className="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
+            <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="text-white font-bold text-[11px] min-[380px]:text-xs tracking-tight sm:tracking-normal whitespace-nowrap">
               Agendamentos das <strong>8h às 16h</strong> (última volta às 16h40)
             </span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
-            <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+          <div className="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
+            <Tag className="w-4 h-4 text-amber-400 shrink-0" />
             {QUAD_BLACK_FRIDAY_ACTIVE ? (
-              <span className="text-amber-300 font-bold text-[9px] min-[380px]:text-[10px] min-[420px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
+              <span className="text-amber-300 font-bold text-[10px] min-[380px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
                 Individual: <span className="line-through text-emerald-200/70">{formatCurrency(indGrossPrice)}</span> <strong>{formatCurrency(indFinalPrice)}</strong> • Dupla: <span className="line-through text-emerald-200/70">{formatCurrency(dupGrossPrice)}</span> <strong>{formatCurrency(dupFinalPrice)}</strong>
               </span>
             ) : (
-              <span className="text-amber-300 font-bold text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
+              <span className="text-amber-300 font-bold text-[11px] min-[380px]:text-xs tracking-tight sm:tracking-normal whitespace-nowrap">
                 Individual: <strong>{formatCurrency(indFinalPrice)}</strong> • De Dupla: <strong>{formatCurrency(dupFinalPrice)}</strong> (10% OFF)
               </span>
             )}
@@ -282,15 +282,15 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
 
         {/* AVISOS OFICIAIS DE FAIXA ETÁRIA */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
-            <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
-            <span className="font-bold text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
+          <div className="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-bold text-[11px] min-[380px]:text-xs tracking-tight sm:tracking-normal whitespace-nowrap">
               Passeio válido apenas para crianças <strong>a partir de 7 anos</strong>
             </span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
-            <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
-            <span className="font-bold text-[10.5px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
+          <div className="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-bold text-[11.5px] min-[380px]:text-xs tracking-tight sm:tracking-normal whitespace-nowrap">
               Para pilotar apenas <strong>a partir de 16 anos</strong>
             </span>
           </div>
