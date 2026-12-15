@@ -236,19 +236,17 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
 
       {/* Banner de Retomada Oficial dos Quadriciclos */}
       <div className="bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 border-2 border-amber-400 p-4 sm:p-5 rounded-3xl mb-4 text-white shadow-xl space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-800/80 pb-3">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 bg-amber-400 text-slate-950 rounded-xl font-black">
-              <Bike className="w-5 h-5" />
+        <div className="flex flex-col items-center justify-center text-center gap-2 border-b border-emerald-800/80 pb-3">
+          <div className="flex items-center justify-center gap-2">
+            <span className="p-1.5 sm:p-2 bg-amber-400 text-slate-950 rounded-xl font-black shrink-0">
+              <Bike className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
-            <div>
-              <h4 className="font-sans font-black text-sm sm:text-base text-amber-400 uppercase tracking-wide">
-                🔥 INCRÍVEIS PASSEIOS DE QUADRICICLOS EM MEIO À NATUREZA
-              </h4>
-            </div>
+            <h4 className="font-sans font-black text-xs sm:text-base text-amber-400 uppercase tracking-wide leading-tight">
+              🔥 INCRÍVEIS PASSEIOS DE QUADRICICLOS EM MEIO À NATUREZA
+            </h4>
           </div>
           <span className={cn(
-            "self-start sm:self-auto font-black text-[10px] uppercase px-3 py-1 rounded-full shadow-sm",
+            "font-black text-[10px] uppercase px-3 py-1 rounded-full shadow-sm",
             QUAD_BLACK_FRIDAY_ACTIVE
               ? "bg-amber-400 text-slate-950 ring-2 ring-amber-300/60"
               : "bg-amber-400 text-slate-950"
@@ -257,25 +255,25 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
           </span>
         </div>
 
-        <p className="text-xs sm:text-sm text-emerald-100 font-medium leading-relaxed">
+        <p className="text-xs sm:text-sm text-emerald-100 font-medium leading-relaxed text-center sm:text-left">
           Venha viver <strong>40 minutos de aventura e natureza</strong> no Balneário Lessa. Escolha seu horário e venha aproveitar a natureza de um jeito diferente!
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
-          <div className="flex items-center gap-2 bg-emerald-900/60 border border-emerald-700/60 p-2.5 rounded-xl">
-            <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="text-white font-bold">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
+            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+            <span className="text-white font-bold text-[10.5px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
               Agendamentos das <strong>8h às 16h</strong> (última volta às 16h40)
             </span>
           </div>
-          <div className="flex items-center gap-2 bg-emerald-900/60 border border-emerald-700/60 p-2.5 rounded-xl">
-            <Tag className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
+            <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
             {QUAD_BLACK_FRIDAY_ACTIVE ? (
-              <span className="text-amber-300 font-bold">
+              <span className="text-amber-300 font-bold text-[9px] min-[380px]:text-[10px] min-[420px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
                 Individual: <span className="line-through text-emerald-200/70">{formatCurrency(indGrossPrice)}</span> <strong>{formatCurrency(indFinalPrice)}</strong> • Dupla: <span className="line-through text-emerald-200/70">{formatCurrency(dupGrossPrice)}</span> <strong>{formatCurrency(dupFinalPrice)}</strong>
               </span>
             ) : (
-              <span className="text-amber-300 font-bold">
+              <span className="text-amber-300 font-bold text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
                 Individual: <strong>{formatCurrency(indFinalPrice)}</strong> • De Dupla: <strong>{formatCurrency(dupFinalPrice)}</strong> (10% OFF)
               </span>
             )}
@@ -283,16 +281,16 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
         </div>
 
         {/* AVISOS OFICIAIS DE FAIXA ETÁRIA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
-          <div className="flex items-center gap-2 bg-amber-400/15 border border-amber-400/30 p-2.5 rounded-xl text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="font-bold">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
+            <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+            <span className="font-bold text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
               Passeio válido apenas para crianças <strong>a partir de 7 anos</strong>
             </span>
           </div>
-          <div className="flex items-center gap-2 bg-amber-400/15 border border-amber-400/30 p-2.5 rounded-xl text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="font-bold">
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-amber-400/15 border border-amber-400/30 px-2.5 py-2 sm:p-2.5 rounded-xl text-amber-200 overflow-hidden">
+            <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+            <span className="font-bold text-[10.5px] min-[390px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
               Para pilotar apenas <strong>a partir de 16 anos</strong>
             </span>
           </div>
@@ -302,13 +300,13 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
       {/* SELETOR INTERATIVO POR HORÁRIO: CLIQUE NO HORÁRIO PARA EXPANDIR E CONFIGURAR */}
       {checkDate ? (
         <div className="bg-slate-50 border-2 border-emerald-200 rounded-3xl p-4 sm:p-5 space-y-4 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-2.5 gap-2">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-emerald-800" />
-              <span className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-2.5 gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-800 shrink-0" />
+              <span className="text-[9.5px] min-[380px]:text-[10.5px] sm:text-sm font-black text-slate-900 uppercase tracking-tighter sm:tracking-tight whitespace-nowrap">
                 Clique no horário desejado para escolher o passeio:
               </span>
-              {isFetchingAvailability && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />}
+              {isFetchingAvailability && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400 shrink-0" />}
             </div>
             <span className="text-[10px] font-bold text-slate-500 uppercase">
               Data: {format(checkDate, "dd/MM/yyyy (EEEE)", { locale: ptBR })}
@@ -741,9 +739,11 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
 
       {/* Info cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs sm:text-sm space-y-1">
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs sm:text-sm space-y-1 overflow-hidden">
           <p className="font-black text-primary flex items-center gap-1">🏷️ Descontos:</p>
-          <p className="text-muted-foreground">• Todas as reservas online com <strong>10% de desconto</strong> já calculados.</p>
+          <p className="text-muted-foreground text-[10px] min-[390px]:text-[11px] sm:text-sm tracking-tighter sm:tracking-normal whitespace-nowrap">
+            • Todas as reservas online com <strong>10% de desconto</strong> já calculados.
+          </p>
         </div>
 
         <div className="bg-destructive/5 border border-destructive/20 rounded-xl p-3 text-[10px] sm:text-xs flex flex-col justify-center">
