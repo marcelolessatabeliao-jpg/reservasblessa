@@ -397,7 +397,6 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
 
         const totalSelectedAdult = Object.values(wizardQuantities).reduce((sum, q) => sum + q, 0);
         const hasProofCategorySelected = ['professor', 'estudante', 'servidor', 'aniversariante'].some((id) => (wizardQuantities[id] || 0) > 0);
-        const hasBalcaoSelected = (wizardQuantities['balcao'] || 0) > 0;
         const associadoQty = wizardQuantities['associado'] || 0;
         const balcaoQty = wizardQuantities['balcao'] || 0;
 
@@ -588,14 +587,9 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               })}
             </div>
 
-            {(hasProofCategorySelected || hasBalcaoSelected) && (
+            {hasProofCategorySelected && (
               <div className="mx-0.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[10px] text-amber-950 font-bold leading-snug text-center">
-                {hasProofCategorySelected && (
-                  <span>⚠️ Meia/Aniversariante exige comprovação na entrada. </span>
-                )}
-                {hasBalcaoSelected && (
-                  <span>💵 Pagamento no balcão sem desconto de 10% online.</span>
-                )}
+                ⚠️ Para o benefício de meia-entrada para professores, servidores, estudante e aniversariante exigem comprovação na entrada.
               </div>
             )}
 
@@ -1825,10 +1819,12 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               </DialogTitle>
             </div>
             {wizardType === 'adult' && wizardStep === 3 && (
-              <div className="mx-0.5 mt-1 mb-0 bg-blue-50/90 border border-blue-200/80 rounded-xl px-2 py-1 flex items-center justify-center gap-1.5 text-center shadow-xs">
-                <span className="text-xs shrink-0">💡</span>
-                <p className="text-[10px] text-blue-900 font-bold leading-tight">
-                  <span className="font-black text-blue-950">10% OFF no site</span> em todas as entradas. <span className="font-black text-amber-900">Pagar no Balcão não tem desconto</span>.
+              <div className="mx-0.5 mt-1 mb-0 bg-blue-50/90 border border-blue-200/80 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center gap-0.5 text-center shadow-xs">
+                <p className="text-[10.5px] text-blue-900 font-bold leading-tight">
+                  💡 <span className="font-black text-blue-950">10% OFF no site</span> em todas as entradas.
+                </p>
+                <p className="text-[10.5px] font-black text-red-600 leading-tight">
+                  Pagar no Balcão não tem desconto.
                 </p>
               </div>
             )}
