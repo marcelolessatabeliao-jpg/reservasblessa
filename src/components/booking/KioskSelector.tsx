@@ -454,14 +454,14 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
         <button
           type="button"
           onClick={() => setShowKioskRules(prev => !prev)}
-          className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/80 text-white transition-all cursor-pointer text-left"
+          className="w-full flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-2.5 sm:gap-3 px-4 py-3.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/80 text-white transition-all cursor-pointer text-center sm:text-left"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
             <span className="p-2 rounded-xl bg-amber-400 text-slate-950 shrink-0 shadow-xs">
               <AlertTriangle className="w-5 h-5 stroke-[2.5]" />
             </span>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-col items-center sm:items-start">
+              <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
                 <span className="font-sans font-black text-xs sm:text-sm uppercase tracking-wider text-amber-300">
                   ⚠️ Regras, Condições e O que inclui nos Quiosques
                 </span>
@@ -469,13 +469,13 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
                   Importante • Leia antes de reservar
                 </span>
               </div>
-              <p className="text-[11px] text-emerald-200 font-bold mt-0.5">
+              <p className="text-[11px] text-emerald-200 font-bold mt-1 sm:mt-0.5">
                 Veja itens inclusos (churrasqueira, grelha, mesas) e avisos sobre bebidas, alimentos e regras de reserva.
               </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center justify-center gap-1.5 bg-amber-400 text-slate-950 font-black text-[11px] uppercase px-3.5 py-2 rounded-xl shrink-0 self-end sm:self-center shadow-xs">
+          <span className="inline-flex items-center justify-center gap-1.5 bg-amber-400 text-slate-950 font-black text-[11px] uppercase px-3.5 py-2 rounded-xl shrink-0 self-center shadow-xs">
             {showKioskRules ? 'Fechar Informações' : 'Ver Regras e O que Inclui'}
             {showKioskRules ? <ChevronUp className="w-4 h-4 stroke-[3]" /> : <ChevronDown className="w-4 h-4 stroke-[3]" />}
           </span>
