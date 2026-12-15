@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Ticket,
   Plus,
+  Minus,
   UserPlus,
   Baby,
   CalendarIcon,
@@ -91,6 +92,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
   const [wizardType, setWizardType] = useState<WizardType>(null);
   const [wizardStep, setWizardStep] = useState<number>(1);
   const [wizardData, setWizardData] = useState<any>({ age: null, category: 'inteira', takeDonation: false, isPCD: false });
+  const [wizardQuantities, setWizardQuantities] = useState<Record<string, number>>({});
+  const [singleWizardQty, setSingleWizardQty] = useState<number>(1);
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
   const [isHospedagemPricesOpen, setIsHospedagemPricesOpen] = useState(false);
   const [hospedagemZoom, setHospedagemZoom] = useState(1);
@@ -105,6 +108,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
     setWizardType(null);
     setWizardStep(1);
     setWizardData({ age: null, category: 'inteira', takeDonation: false, isPCD: false, isMember: false });
+    setWizardQuantities({});
+    setSingleWizardQty(1);
   };
 
   const handleStartWizard = (type: WizardType) => {
@@ -142,7 +147,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
     }
   };
 
-  const handleFinishWizard = (categoryOverride?: string, takeDonationOverride?: boolean) => {
+  const handleFinishWizard = (categoryOverride?: string, takeDonationOverride?: boolean, qtyOverride?: number) => {
+    const qtyToAdd = Math.max(1, qtyOverride ?? 1);
     const { age, isPCD } = wizardData;
     const category = categoryOverride ?? wizardData.category;
     const isNoSolidarioDay = isDateIn2027OrLater(entry.visitDate)
@@ -152,7 +158,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
     const takeDonation = isNoSolidarioDay ? false : (takeDonationOverride ?? wizardData.takeDonation);
     const flags: any = {
       age: age || (wizardType === 'child' ? 5 : 30),
-      quantity: 1,
+      quantity: qtyToAdd,
       isPCD: isPCD || category === 'pcd',
       isTeacher: category === 'professor',
       isStudent: category === 'estudante',
@@ -179,19 +185,84 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
     if (wizardType === 'child' || (flags.age && flags.age <= 11)) {
       const existingIdx = entry.children.findIndex(c => isSamePerson(c, flags));
       if (existingIdx >= 0) {
-        onUpdateChild(existingIdx, { quantity: (entry.children[existingIdx].quantity || 1) + 1 });
+        onUpdateChild(existingIdx, { quantity: (entry.children[existingIdx].quantity || 1) + qtyToAdd });
       } else {
         onUpdateEntry({ children: [...entry.children, flags] });
       }
     } else {
       const existingIdx = entry.adults.findIndex(a => isSamePerson(a, flags));
       if (existingIdx >= 0) {
-        onUpdateAdult(existingIdx, { quantity: (entry.adults[existingIdx].quantity || 1) + 1 });
+        onUpdateAdult(existingIdx, { quantity: (entry.adults[existingIdx].quantity || 1) + qtyToAdd });
       } else {
         onUpdateEntry({ adults: [...entry.adults, flags] });
       }
     }
 
+    setIsWizardOpen(false);
+    resetWizard();
+  };
+
+  const handleAdjustWizardQty = (catId: string, delta: number) => {
+    setWizardQuantities((prev) => {
+      const next = Math.max(0, (prev[catId] || 0) + delta);
+      if (next === 0) {
+        const { [catId]: _, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [catId]: next };
+    });
+  };
+
+  const handleFinishAdultBatch = () => {
+    const selectedEntries = Object.entries(wizardQuantities).filter(([, qty]) => qty > 0);
+    if (selectedEntries.length === 0) return;
+
+    const isNoSolidarioDay = isDateIn2027OrLater(entry.visitDate)
+      ? isSolidariaBlockedForDate(entry.visitDate)
+      : (entry.dayOfWeek === 'domingo' || isSundayOrHoliday(entry.visitDate));
+
+    const isSamePerson = (p1: any, p2: any) =>
+      p1.age === p2.age &&
+      p1.isPCD === p2.isPCD &&
+      p1.isTeacher === p2.isTeacher &&
+      p1.isStudent === p2.isStudent &&
+      p1.isServer === p2.isServer &&
+      p1.isBloodDonor === p2.isBloodDonor &&
+      p1.isBirthday === p2.isBirthday &&
+      p1.takeDonation === p2.takeDonation &&
+      p1.isMember === p2.isMember &&
+      p1.isCounterPayment === p2.isCounterPayment;
+
+    const nextAdults = [...entry.adults];
+
+    selectedEntries.forEach(([catId, qty]) => {
+      const isSolidaria = catId === 'solidaria';
+      const flags: any = {
+        age: 30,
+        quantity: qty,
+        isPCD: false,
+        isTeacher: catId === 'professor',
+        isStudent: catId === 'estudante',
+        isServer: catId === 'servidor',
+        isBloodDonor: catId === 'doador',
+        isBirthday: catId === 'aniversariante',
+        isMember: catId === 'associado' || catId === 'assinante',
+        isCounterPayment: catId === 'balcao',
+        takeDonation: isSolidaria && !isNoSolidarioDay,
+      };
+
+      const existingIdx = nextAdults.findIndex((a) => isSamePerson(a, flags));
+      if (existingIdx >= 0) {
+        nextAdults[existingIdx] = {
+          ...nextAdults[existingIdx],
+          quantity: (nextAdults[existingIdx].quantity || 1) + qty,
+        };
+      } else {
+        nextAdults.push(flags);
+      }
+    });
+
+    onUpdateEntry({ adults: nextAdults });
     setIsWizardOpen(false);
     resetWizard();
   };
@@ -324,119 +395,229 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           { id: 'aniversariante', label: 'Aniversariante', sublabel: 'Do dia com comprovação', price: 'GRÁTIS', emoji: '🎂', bg: 'bg-amber-50', border: 'border-amber-100', selectedBg: 'bg-amber-100', selectedBorder: 'border-amber-500', priceColor: 'text-amber-700', labelColor: 'text-amber-900' },
         ];
 
+        const totalSelectedAdult = Object.values(wizardQuantities).reduce((sum, q) => sum + q, 0);
+        const hasProofCategorySelected = ['professor', 'estudante', 'servidor', 'aniversariante'].some((id) => (wizardQuantities[id] || 0) > 0);
+        const hasBalcaoSelected = (wizardQuantities['balcao'] || 0) > 0;
+        const associadoQty = wizardQuantities['associado'] || 0;
+        const balcaoQty = wizardQuantities['balcao'] || 0;
+
         return (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-2 pt-1 pb-0 overflow-hidden no-scrollbar">
-            <div className="grid grid-cols-2 gap-2 px-1">
-              <button 
-                className={cn(
-                  "py-2 px-2 flex items-center justify-center rounded-xl border-2 transition-all duration-200 active:scale-[0.98] relative overflow-hidden bg-gold-metallic",
-                  (wizardData.category === 'assinante' || wizardData.category === 'associado')
-                    ? "border-[#8a6d3b] text-[#332200] shadow-[0_12px_30px_rgba(184,134,11,0.5)] scale-[1.01]" 
-                    : "border-[#bf953f]/50 text-[#332200] shadow-sm hover:border-[#bf953f]"
-                )}
+            <div className="grid grid-cols-2 gap-1.5 px-0.5">
+              {/* Já sou Associado */}
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => {
-                   setWizardData({ ...wizardData, category: 'associado' });
-                   handleFinishWizard('associado', false);
+                  if (associadoQty === 0) handleAdjustWizardQty('associado', 1);
                 }}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && associadoQty === 0) {
+                    e.preventDefault();
+                    handleAdjustWizardQty('associado', 1);
+                  }
+                }}
+                className={cn(
+                  "py-1.5 px-2 flex flex-col items-center justify-center rounded-xl border-2 transition-all duration-200 relative overflow-hidden bg-gold-metallic cursor-pointer select-none",
+                  associadoQty > 0
+                    ? "border-[#8a6d3b] text-[#332200] shadow-md ring-2 ring-amber-400/60"
+                    : "border-[#bf953f]/50 text-[#332200] shadow-xs hover:border-[#bf953f]"
+                )}
               >
-                <div className="flex items-center gap-1.5 relative z-10 text-center">
-                  <motion.span 
-                    animate={{ rotate: [0, 8, -8, 0] }}
-                    transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                    className="text-base filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
-                  >
-                    👑
-                  </motion.span>
-                  <span className="font-black text-[11px] uppercase tracking-tight leading-tight">
+                <div className="flex items-center gap-1 relative z-10 text-center">
+                  <span className="text-sm leading-none">👑</span>
+                  <span className="font-black text-[10px] uppercase tracking-tight leading-tight">
                     Já sou Associado
                   </span>
                 </div>
-              </button>
+                {associadoQty > 0 && (
+                  <div
+                    className="flex items-center gap-2 mt-1.5 bg-white/90 rounded-full px-1.5 py-0.5 shadow-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustWizardQty('associado', -1)}
+                      className="w-5 h-5 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 flex items-center justify-center cursor-pointer"
+                      aria-label="Diminuir Associado"
+                    >
+                      <Minus className="w-3 h-3 stroke-[3]" />
+                    </button>
+                    <span className="text-xs font-black text-slate-950 min-w-[14px] text-center">{associadoQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustWizardQty('associado', 1)}
+                      className="w-5 h-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center cursor-pointer"
+                      aria-label="Aumentar Associado"
+                    >
+                      <Plus className="w-3 h-3 stroke-[3]" />
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              <button 
+              {/* Pagar no Balcão */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (balcaoQty === 0) handleAdjustWizardQty('balcao', 1);
+                }}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && balcaoQty === 0) {
+                    e.preventDefault();
+                    handleAdjustWizardQty('balcao', 1);
+                  }
+                }}
                 className={cn(
-                  "py-2 px-2 flex items-center justify-center rounded-xl border-2 transition-all duration-200 active:scale-[0.98] relative overflow-hidden",
-                  wizardData.category === 'balcao'
-                    ? "bg-emerald-600 border-emerald-700 text-white shadow-md scale-[1.01]" 
+                  "py-1.5 px-2 flex flex-col items-center justify-center rounded-xl border-2 transition-all duration-200 relative overflow-hidden cursor-pointer select-none",
+                  balcaoQty > 0
+                    ? "bg-emerald-600 border-emerald-700 text-white shadow-md ring-2 ring-emerald-400/50"
                     : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 shadow-xs"
                 )}
-                onClick={() => {
-                   setWizardData({ ...wizardData, category: 'balcao' });
-                   setWizardStep(8);
-                }}
               >
                 <div className="flex flex-col items-center gap-0.5 relative z-10 text-center">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base">💵</span>
-                    <span className="font-black text-[11px] uppercase tracking-tight leading-tight">
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm leading-none">💵</span>
+                    <span className="font-black text-[10px] uppercase tracking-tight leading-tight">
                       Pagar no Balcão
                     </span>
                   </div>
                   <span className={cn(
                     "text-[8px] font-bold uppercase tracking-tight",
-                    wizardData.category === 'balcao' ? "text-emerald-100" : "text-amber-800"
+                    balcaoQty > 0 ? "text-emerald-100" : "text-amber-800"
                   )}>
                     Sem desconto online
                   </span>
                 </div>
-              </button>
+                {balcaoQty > 0 && (
+                  <div
+                    className="flex items-center gap-2 mt-1.5 bg-white/95 rounded-full px-1.5 py-0.5 shadow-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustWizardQty('balcao', -1)}
+                      className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 flex items-center justify-center cursor-pointer"
+                      aria-label="Diminuir Balcão"
+                    >
+                      <Minus className="w-3 h-3 stroke-[3]" />
+                    </button>
+                    <span className="text-xs font-black text-slate-950 min-w-[14px] text-center">{balcaoQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustWizardQty('balcao', 1)}
+                      className="w-5 h-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center cursor-pointer"
+                      aria-label="Aumentar Balcão"
+                    >
+                      <Plus className="w-3 h-3 stroke-[3]" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 px-1">
+            <div className="grid grid-cols-2 gap-1.5 px-0.5">
               {categories.map((cat) => {
-                const isSelected = wizardData.category === cat.id;
+                const qty = wizardQuantities[cat.id] || 0;
+                const isSelected = qty > 0;
                 const isSundayBlocked = isBlockedForSolidario && cat.id === 'solidaria';
                 return (
-                  <button
+                  <div
                     key={cat.id}
-                    disabled={isSundayBlocked}
+                    role="button"
+                    tabIndex={isSundayBlocked ? -1 : 0}
+                    aria-disabled={isSundayBlocked}
                     className={cn(
-                      "flex flex-col items-center justify-center py-1.5 px-1.5 rounded-xl border-2 transition-all text-center select-none relative overflow-hidden active:scale-[0.98]",
-                      isSundayBlocked 
-                        ? "opacity-50 grayscale cursor-not-allowed bg-slate-50 border-slate-100" 
-                        : (isSelected 
-                            ? `${cat.selectedBg} ${cat.selectedBorder} shadow-md scale-[1.02]` 
-                            : `${cat.bg} ${cat.border} hover:border-primary/20 hover:scale-[1.01] shadow-xs`)
+                      "flex flex-col items-center justify-center py-1.5 px-1.5 rounded-xl border-2 transition-all text-center select-none relative overflow-hidden",
+                      isSundayBlocked
+                        ? "opacity-50 grayscale cursor-not-allowed bg-slate-50 border-slate-100"
+                        : (isSelected
+                            ? `${cat.selectedBg} ${cat.selectedBorder} shadow-md ring-2 ring-emerald-500/30 cursor-pointer`
+                            : `${cat.bg} ${cat.border} hover:border-primary/25 shadow-xs cursor-pointer`)
                     )}
                     onClick={() => {
-                      setWizardData({ ...wizardData, category: cat.id });
-                      if (cat.id === 'inteira') {
-                        handleFinishWizard('inteira', false);
-                      } else if (cat.id === 'solidaria') {
-                        handleFinishWizard('inteira', true);
-                      } else {
-                         // Specialty categories (Professor/Student/Server/Birthday) go to Case 5: Proof Required
-                         setWizardStep(5);
+                      if (isSundayBlocked) return;
+                      if (qty === 0) handleAdjustWizardQty(cat.id, 1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (isSundayBlocked) return;
+                      if ((e.key === 'Enter' || e.key === ' ') && qty === 0) {
+                        e.preventDefault();
+                        handleAdjustWizardQty(cat.id, 1);
                       }
                     }}
                   >
                     {isSundayBlocked && (
                       <span className="absolute top-0 left-0 w-full text-[8px] bg-orange-500 text-white font-black py-0.5 uppercase">Indisponível</span>
                     )}
-                    <span className="text-lg leading-none">{cat.emoji}</span>
+                    <span className="text-base leading-none">{cat.emoji}</span>
                     <div className="flex flex-col items-center mt-0.5">
                       <span className={cn("text-[11px] font-black leading-tight", cat.labelColor)}>{cat.label}</span>
-                      {cat.sublabel ? (
-                        <span className="text-[9px] font-bold text-muted-foreground leading-tight hidden sm:block whitespace-normal px-1 line-clamp-1">{cat.sublabel}</span>
-                      ) : null}
                     </div>
-                    <span className={cn("mt-1 text-[10px] px-2 py-0.5 rounded-full font-black", cat.priceColor, "bg-white/95 shadow-xs")}>
-                      {cat.price === 'GRÁTIS' ? cat.price : (cat.price.startsWith('R$') ? cat.price : `R$ ${cat.price}`)}
-                    </span>
-                  </button>
+                    {!isSelected ? (
+                      <span className={cn("mt-1 text-[10px] px-2 py-0.5 rounded-full font-black", cat.priceColor, "bg-white/95 shadow-xs")}>
+                        {cat.price === 'GRÁTIS' ? cat.price : (cat.price.startsWith('R$') ? cat.price : `R$ ${cat.price}`)}
+                      </span>
+                    ) : (
+                      <div
+                        className="mt-1 flex items-center gap-2 bg-white/95 rounded-full px-1.5 py-0.5 shadow-xs border border-black/10"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustWizardQty(cat.id, -1)}
+                          className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 flex items-center justify-center cursor-pointer"
+                          aria-label={`Diminuir ${cat.label}`}
+                        >
+                          <Minus className="w-3 h-3 stroke-[3]" />
+                        </button>
+                        <span className="text-xs font-black text-slate-950 min-w-[14px] text-center">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustWizardQty(cat.id, 1)}
+                          className="w-5 h-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center cursor-pointer"
+                          aria-label={`Aumentar ${cat.label}`}
+                        >
+                          <Plus className="w-3 h-3 stroke-[3]" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
-            <div className="flex justify-center pt-1 pb-0">
+
+            {(hasProofCategorySelected || hasBalcaoSelected) && (
+              <div className="mx-0.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[10px] text-amber-950 font-bold leading-snug text-center">
+                {hasProofCategorySelected && (
+                  <span>⚠️ Meia/Aniversariante exige comprovação na entrada. </span>
+                )}
+                {hasBalcaoSelected && (
+                  <span>💵 Pagamento no balcão sem desconto de 10% online.</span>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-1.5 px-0.5">
               <Button
-                variant="ghost"
+                type="button"
+                variant="outline"
                 onClick={() => {
                   setIsWizardOpen(false);
                   resetWizard();
                 }}
-                className="text-slate-800 font-black uppercase tracking-[0.2em] text-[10px] h-7 hover:bg-slate-100 hover:text-primary transition-all flex items-center gap-2 px-3 rounded-full"
+                className="flex-1 h-10 rounded-xl border-2 border-slate-200 text-slate-700 font-black uppercase tracking-wider text-[11px] hover:bg-slate-100"
               >
                 ← Voltar
+              </Button>
+              <Button
+                type="button"
+                disabled={totalSelectedAdult === 0}
+                onClick={handleFinishAdultBatch}
+                className="flex-[1.5] h-10 rounded-xl bg-[#006020] hover:bg-[#004d1a] disabled:opacity-45 text-white font-black uppercase tracking-wider text-[11px] shadow-md"
+              >
+                ✓ Adicionar{totalSelectedAdult > 0 ? ` (${totalSelectedAdult})` : ''}
               </Button>
             </div>
           </motion.div>
@@ -444,40 +625,62 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
 
       case 6: { // Child age check
         return (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-5 py-4 text-center">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-5xl">👶</span>
-              <h4 className="text-xl font-black text-primary">A criança tem até 11 anos?</h4>
-              <p className="text-sm text-muted-foreground font-bold leading-tight">Crianças até 11 anos têm entrada gratuita.</p>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-3 py-1 text-center">
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-3xl leading-none">👶</span>
+              <h4 className="text-base font-black text-primary leading-tight">A criança tem até 11 anos?</h4>
+              <p className="text-xs text-muted-foreground font-bold leading-tight">Crianças até 11 anos têm entrada gratuita.</p>
             </div>
-            <div className="space-y-3 px-2">
+
+            <div className="flex items-center justify-center gap-3 bg-emerald-50/80 border border-emerald-200 rounded-xl py-1.5 px-3 mx-1">
+              <span className="text-[11px] font-black text-emerald-950 uppercase">Quantidade:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSingleWizardQty((q) => Math.max(1, q - 1))}
+                  className="w-6 h-6 rounded-full bg-white border border-emerald-300 text-emerald-900 flex items-center justify-center cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                </button>
+                <span className="text-sm font-black text-emerald-950 min-w-[20px] text-center">{singleWizardQty}</span>
+                <button
+                  type="button"
+                  onClick={() => setSingleWizardQty((q) => q + 1)}
+                  className="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 px-1">
               <Button
-                className="w-full h-14 rounded-2xl bg-[#006020] text-white font-black text-base hover:bg-[#004d1a] transition-all shadow-lg active:scale-95"
-                onClick={() => handleFinishWizard('inteira', false)}
+                className="w-full h-10 rounded-xl bg-[#006020] text-white font-black text-sm hover:bg-[#004d1a] transition-all shadow-md active:scale-95"
+                onClick={() => handleFinishWizard('inteira', false, singleWizardQty)}
               >
-                ✅ Sim, tem até 11 anos
+                ✅ Sim, tem até 11 anos{singleWizardQty > 1 ? ` (${singleWizardQty})` : ''}
               </Button>
               <Button
                 variant="outline"
-                className="w-full min-h-[4rem] sm:h-14 rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-900 font-black text-sm hover:bg-amber-100 hover:text-amber-900 transition-all leading-tight flex flex-col items-center justify-center py-2 active:scale-95 text-center whitespace-normal"
+                className="w-full h-auto rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900 font-black text-xs hover:bg-amber-100 hover:text-amber-900 transition-all leading-tight flex flex-col items-center justify-center py-2 active:scale-95 text-center whitespace-normal"
                 onClick={() => {
                   setWizardType('adult');
                   setWizardStep(3);
                 }}
               >
                 <span className="flex items-center gap-1">❌ Não — Adicionar como Adulto</span>
-                <span className="block text-[10px] font-semibold opacity-70 mt-1 px-2 whitespace-normal leading-tight">Use o botão “🎟️ + Adulto”</span>
+                <span className="block text-[10px] font-semibold opacity-75 mt-0.5 leading-tight">Use as opções de adulto</span>
               </Button>
             </div>
 
-            <div className="mx-2 bg-amber-100/50 border border-amber-200 rounded-2xl px-4 py-3 text-[10px] text-amber-900 font-bold leading-snug mt-2">
-              ⚠️ <span className="font-black">Importante:</span> Por precaução, leve um documento (RG ou certidão) para comprovar a idade se solicitado.
+            <div className="mx-1 bg-amber-100/50 border border-amber-200 rounded-xl px-3 py-2 text-[10px] text-amber-900 font-bold leading-snug">
+              ⚠️ <span className="font-black">Importante:</span> Leve um documento (RG ou certidão) para comprovar a idade se solicitado.
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex justify-center pt-0.5">
               <Button
                 variant="ghost"
-                className="flex-1 text-xs font-black uppercase text-muted-foreground hover:text-primary hover:bg-primary/5 hover:underline transition-all"
+                className="h-8 text-[11px] font-black uppercase text-muted-foreground hover:text-primary hover:bg-primary/5"
                 onClick={() => setIsWizardOpen(false)}
               >
                 ← Voltar
@@ -583,38 +786,63 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
       case 4: {
         if (wizardData.isPCD) {
           return (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-6 py-4 text-center">
-              <div className="bg-blue-50 p-8 rounded-[3rem] border-2 border-blue-100 flex flex-col items-center gap-6 shadow-sm">
-                <div className="bg-[#0077b6] text-white p-5 rounded-full shadow-lg">
-                  <CheckCircle2 className="h-10 w-10" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-3 py-1 text-center">
+              <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex flex-col items-center gap-2.5 shadow-xs">
+                <div className="bg-[#0077b6] text-white p-2.5 rounded-full shadow-md">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="text-2xl font-black text-[#0077b6]">PCD / TEA Identificado</h4>
-                  <p className="text-base font-bold text-[#0077b6]/80 mt-3 leading-relaxed">
-                    Esta pessoa tem direito a entrada gratuita e <span className="underline">+1 acompanhante também grátis!</span>
+                  <h4 className="text-base font-black text-[#0077b6]">PCD / TEA Identificado</h4>
+                  <p className="text-xs font-bold text-[#0077b6]/85 mt-1 leading-snug">
+                    Entrada gratuita e <span className="underline">+1 acompanhante também grátis!</span>
                   </p>
                 </div>
-                <div className="bg-blue-100 border border-blue-200 rounded-2xl px-4 py-3 text-xs text-[#0077b6] font-bold leading-snug">
-                  ⚠️ Necessário apresentar comprovação na entrada:<br />
-                  <span className="font-black">laudo médico, carteirinha PCD/TEA ou documento que comprove a condição</span>
+                <div className="bg-blue-100/80 border border-blue-200 rounded-xl px-3 py-2 text-[10px] text-[#0077b6] font-bold leading-snug">
+                  ⚠️ Comprovação na entrada: <span className="font-black">laudo médico, carteirinha PCD/TEA ou documento comprobatório</span>
                 </div>
               </div>
+
+              <div className="flex items-center justify-center gap-3 bg-blue-50/70 border border-blue-200 rounded-xl py-1.5 px-3">
+                <span className="text-[11px] font-black text-[#0077b6] uppercase">Quantidade:</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSingleWizardQty((q) => Math.max(1, q - 1))}
+                    className="w-6 h-6 rounded-full bg-white border border-blue-300 text-[#0077b6] flex items-center justify-center cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                  </button>
+                  <span className="text-sm font-black text-[#0077b6] min-w-[20px] text-center">{singleWizardQty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSingleWizardQty((q) => q + 1)}
+                    className="w-6 h-6 rounded-full bg-[#0077b6] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                  </button>
+                </div>
+              </div>
+
               <div className="flex gap-2">
                 <Button
-                  onClick={() => handleFinishWizard()}
-                  className="flex-[2] h-14 rounded-2xl bg-[#0077b6] text-white font-black text-lg hover:bg-[#03045e] transition-all shadow-lg"
-                >
-                  Confirmar e Adicionar
-                </Button>
-                <Button
                   variant="outline"
-                  className={cn(
-                    "flex-1 h-14 rounded-2xl border-2 border-primary/20 text-xs font-black uppercase text-muted-foreground",
-                    wizardType === 'pcd' && "hidden"
-                  )}
-                  onClick={() => setWizardStep(2)}
+                  className="flex-1 h-10 rounded-xl border-2 border-slate-200 text-[11px] font-black uppercase text-slate-700"
+                  onClick={() => {
+                    if (wizardType === 'pcd') {
+                      setIsWizardOpen(false);
+                      resetWizard();
+                    } else {
+                      setWizardStep(2);
+                    }
+                  }}
                 >
                   ← Voltar
+                </Button>
+                <Button
+                  onClick={() => handleFinishWizard(undefined, undefined, singleWizardQty)}
+                  className="flex-[1.6] h-10 rounded-xl bg-[#0077b6] text-white font-black text-xs uppercase tracking-wider hover:bg-[#03045e] transition-all shadow-md"
+                >
+                  ✓ Adicionar{singleWizardQty > 1 ? ` (${singleWizardQty})` : ''}
                 </Button>
               </div>
             </motion.div>
@@ -666,32 +894,55 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
 
       case 7: {
         return (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-5 py-2 text-center">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-5xl">🧓</span>
-              <h4 className="text-xl font-black text-primary">O participante tem 60 anos ou mais?</h4>
-              <p className="text-sm text-muted-foreground font-bold leading-tight">Idosos acima de 60 anos têm entrada gratuita.</p>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-3 py-1 text-center">
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-3xl leading-none">🧓</span>
+              <h4 className="text-base font-black text-primary leading-tight">O participante tem 60 anos ou mais?</h4>
+              <p className="text-xs text-muted-foreground font-bold leading-tight">Idosos acima de 60 anos têm entrada gratuita.</p>
             </div>
-            <div className="space-y-3">
-              <Button
-                className="w-full h-14 rounded-2xl bg-[#006020] text-white font-black text-base hover:bg-[#004d1a] transition-all shadow-lg"
-                onClick={() => handleFinishWizard('inteira', false)}
-              >
-                ✅ Sim, tem 60 anos ou mais
-              </Button>
+
+            <div className="flex items-center justify-center gap-3 bg-emerald-50/80 border border-emerald-200 rounded-xl py-1.5 px-3">
+              <span className="text-[11px] font-black text-emerald-950 uppercase">Quantidade:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSingleWizardQty((q) => Math.max(1, q - 1))}
+                  className="w-6 h-6 rounded-full bg-white border border-emerald-300 text-emerald-900 flex items-center justify-center cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                </button>
+                <span className="text-sm font-black text-emerald-950 min-w-[20px] text-center">{singleWizardQty}</span>
+                <button
+                  type="button"
+                  onClick={() => setSingleWizardQty((q) => q + 1)}
+                  className="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="w-full h-12 rounded-2xl border-2 border-primary/10 text-xs font-black"
+                className="flex-1 h-10 rounded-xl border-2 border-slate-200 text-[11px] font-black uppercase text-slate-700"
                 onClick={() => {
                   resetWizard();
                   setIsWizardOpen(false);
                 }}
               >
-                Cancelar
+                ← Voltar
+              </Button>
+              <Button
+                className="flex-[1.6] h-10 rounded-xl bg-[#006020] text-white font-black text-xs uppercase tracking-wider hover:bg-[#004d1a] transition-all shadow-md"
+                onClick={() => handleFinishWizard('inteira', false, singleWizardQty)}
+              >
+                ✓ Adicionar{singleWizardQty > 1 ? ` (${singleWizardQty})` : ''}
               </Button>
             </div>
-            <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 text-[10px] text-blue-900 font-bold leading-snug mt-2">
-              ⚠️ <span className="font-black text-blue-950">Importante:</span> Por precaução, leve um documento com foto (RG ou CNH) para comprovar a idade se solicitado.
+
+            <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[10px] text-blue-900 font-bold leading-snug">
+              ⚠️ <span className="font-black text-blue-950">Importante:</span> Leve um documento com foto (RG ou CNH) para comprovar a idade se solicitado.
             </div>
           </motion.div>
         );
@@ -1563,10 +1814,10 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
 
       {/* Simplified Guided Wizard Modal */}
       <Dialog open={isWizardOpen} onOpenChange={(open) => { if (!open) resetWizard(); setIsWizardOpen(open); }}>
-        <DialogContent className="w-[calc(100vw-16px)] max-w-md sm:max-w-md bg-white rounded-3xl sm:rounded-[2.5rem] border-white shadow-2xl p-4 sm:p-5 overflow-x-hidden overflow-y-auto max-h-[92dvh]">
-          <DialogHeader className="mb-0 sm:mb-0 top-0 bg-white z-20 pt-2 sm:pt-3 pb-0 border-b sm:border-none">
+        <DialogContent className="w-[calc(100vw-28px)] max-w-[360px] sm:max-w-[400px] bg-white rounded-2xl sm:rounded-3xl border-white shadow-2xl p-3 sm:p-4 overflow-x-hidden overflow-y-auto max-h-[90dvh]">
+          <DialogHeader className="mb-0 top-0 bg-white z-20 pt-1 pb-1 border-b border-slate-100 sm:border-none">
             <div className="flex items-center justify-center relative">
-              <DialogTitle className="text-lg sm:text-xl font-bold text-center text-primary font-sans mt-0">
+              <DialogTitle className="text-base sm:text-lg font-bold text-center text-primary font-sans mt-0">
                 {wizardType === 'pcd' ? 'PCD / TEA' :
                   wizardType === 'senior' ? 'Acesso Melhor Idade' :
                     wizardType === 'child' ? 'Acesso Kids' :
@@ -1574,7 +1825,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               </DialogTitle>
             </div>
             {wizardType === 'adult' && wizardStep === 3 && (
-              <div className="mx-1 mt-1 mb-0 bg-blue-50/90 border border-blue-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-center shadow-xs">
+              <div className="mx-0.5 mt-1 mb-0 bg-blue-50/90 border border-blue-200/80 rounded-xl px-2 py-1 flex items-center justify-center gap-1.5 text-center shadow-xs">
                 <span className="text-xs shrink-0">💡</span>
                 <p className="text-[10px] text-blue-900 font-bold leading-tight">
                   <span className="font-black text-blue-950">10% OFF no site</span> em todas as entradas. <span className="font-black text-amber-900">Pagar no Balcão não tem desconto</span>.
@@ -1583,7 +1834,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
             )}
           </DialogHeader>
 
-          <div className="relative px-1 pb-6">
+          <div className="relative px-0.5 pb-1">
             <AnimatePresence mode="wait">
               {renderWizardStep()}
             </AnimatePresence>
