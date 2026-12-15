@@ -132,7 +132,7 @@ function ChaleSelectorInner({
   const [shortcutCategory, setShortcutCategory] = useState<'combos' | 'diarias' | null>(null);
   const [isTermsExpanded, setIsTermsExpanded] = useState<boolean>(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState<boolean>(false);
-  const [zoomMedia, setZoomMedia] = useState<{ src: string; title: string; alt: string } | null>(null);
+  const [zoomMedia, setZoomMedia] = useState<{ type: 'video' | 'image'; src: string; title: string; alt: string } | null>(null);
 
   // Data âncora inicial (Hospedagem liberada a partir de 19/11/2026)
   const anchorDate = useMemo(() => {
@@ -994,115 +994,103 @@ function ChaleSelectorInner({
         </div>
       </div>
 
-      {/* 1.5. VITRINE DOS CHALÉS: VÍDEO OFICIAL + PÔSTER PROMOCIONAL + TABELA DE VALORES */}
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 border-2 border-emerald-800/80 p-4 sm:p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-800/60 pb-3">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">
-              🏡 Conheça os Chalés Balneário Lessa
+      {/* 1.5. ATALHOS COMPACTOS: VÍDEO DOS CHALÉS, PÔSTER E TABELA DE VALORES */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {/* 1. Veja o vídeo dos chalés */}
+        <button
+          type="button"
+          onClick={() =>
+            setZoomMedia({
+              type: 'video',
+              src: '/images/video-chales.mp4',
+              title: 'Vídeo Oficial dos Chalés — Balneário Lessa',
+              alt: 'Vídeo dos Chalés Balneário Lessa',
+            })
+          }
+          className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-amber-400/50 hover:border-amber-300 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
+        >
+          <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-amber-400/50 bg-black">
+            <img
+              src="/images/chale-novo.jpg"
+              alt="Miniatura vídeo dos chalés"
+              className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+              <PlayCircle className="w-5 h-5 text-amber-300 drop-shadow" />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
+              Veja o vídeo dos chalés
             </span>
-            <h4 className="font-display font-black text-base sm:text-lg text-white leading-snug">
-              Tour em Vídeo, Pôster Oficial e Tabela Completa de Valores
-            </h4>
+            <span className="block text-[10px] font-semibold text-emerald-200/80">
+              Assistir tour em vídeo
+            </span>
           </div>
-          <span className="text-[11px] font-semibold text-emerald-200/85">
-            Clique nas imagens para ampliar em tela cheia
-          </span>
-        </div>
+          <PlayCircle className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+        </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-          {/* Card 1: Vídeo Oficial dos Chalés */}
-          <div className="flex flex-col rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-black/50 shadow-lg">
-            <div className="px-3 py-2 bg-emerald-950/90 border-b border-emerald-800/70 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
-                <PlayCircle className="w-3.5 h-3.5 shrink-0" /> Vídeo dos Chalés
-              </span>
-              <span className="text-[10px] font-bold text-emerald-200/80">Dê o play</span>
-            </div>
-            <div className="relative flex-1 bg-black flex items-center justify-center aspect-[4/5]">
-              <video
-                src="/images/video-chales.mp4"
-                poster="/images/chale-novo.jpg"
-                controls
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-contain bg-black"
-              >
-                Seu navegador não suporta a reprodução de vídeo.
-              </video>
-            </div>
+        {/* 2. Pôster do chalé */}
+        <button
+          type="button"
+          onClick={() =>
+            setZoomMedia({
+              type: 'image',
+              src: '/images/poster-chales-lessa.png',
+              title: 'Pôster Promocional — Reservas de Chalés Balneário Lessa',
+              alt: 'Pôster Promocional dos Chalés Balneário Lessa',
+            })
+          }
+          className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
+        >
+          <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-emerald-500/40 bg-black">
+            <img
+              src="/images/poster-chales-lessa.png"
+              alt="Miniatura pôster dos chalés"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+            />
           </div>
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
+              Pôster do chalé
+            </span>
+            <span className="block text-[10px] font-semibold text-emerald-200/80">
+              Ver detalhes da suíte
+            </span>
+          </div>
+          <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+        </button>
 
-          {/* Card 2: Pôster Promocional dos Chalés */}
-          <button
-            type="button"
-            onClick={() =>
-              setZoomMedia({
-                src: '/images/poster-chales-lessa.png',
-                title: 'Pôster Promocional — Reservas de Chalés Balneário Lessa',
-                alt: 'Pôster Promocional dos Chalés Balneário Lessa',
-              })
-            }
-            className="group flex flex-col rounded-2xl overflow-hidden border-2 border-emerald-700/70 hover:border-amber-400/80 bg-black/40 shadow-lg text-left transition-all cursor-pointer"
-          >
-            <div className="px-3 py-2 bg-emerald-950/90 border-b border-emerald-800/70 flex items-center justify-between w-full">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-200 group-hover:text-amber-300 transition-colors">
-                🏡 Pôster dos Chalés
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300">
-                <ZoomIn className="w-3 h-3" /> Ampliar
-              </span>
-            </div>
-            <div className="relative flex-1 bg-amber-50/5 flex items-center justify-center aspect-[4/5] overflow-hidden w-full">
-              <img
-                src="/images/poster-chales-lessa.png"
-                alt="Pôster Promocional dos Chalés Balneário Lessa"
-                loading="lazy"
-                className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent p-3 flex justify-center">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-[11px] font-bold shadow-md">
-                  <ZoomIn className="w-3.5 h-3.5" /> Ampliar Pôster
-                </span>
-              </div>
-            </div>
-          </button>
-
-          {/* Card 3: Tabela de Valores de Hospedagem */}
-          <button
-            type="button"
-            onClick={() =>
-              setZoomMedia({
-                src: '/images/tabela-hospedagem.jpg',
-                title: 'Tabela de Hospedagem — Valores e Combos dos Chalés',
-                alt: 'Tabela de valores de hospedagem nos Chalés do Balneário Lessa',
-              })
-            }
-            className="group flex flex-col rounded-2xl overflow-hidden border-2 border-emerald-700/70 hover:border-amber-400/80 bg-black/40 shadow-lg text-left transition-all cursor-pointer"
-          >
-            <div className="px-3 py-2 bg-emerald-950/90 border-b border-emerald-800/70 flex items-center justify-between w-full">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-200 group-hover:text-amber-300 transition-colors">
-                📋 Tabela de Valores
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300">
-                <ZoomIn className="w-3 h-3" /> Ampliar
-              </span>
-            </div>
-            <div className="relative flex-1 bg-amber-50/5 flex items-center justify-center aspect-[4/5] overflow-hidden w-full">
-              <img
-                src="/images/tabela-hospedagem.jpg"
-                alt="Tabela de valores de hospedagem nos Chalés do Balneário Lessa"
-                loading="lazy"
-                className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent p-3 flex justify-center">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-[11px] font-bold shadow-md">
-                  <ZoomIn className="w-3.5 h-3.5" /> Ampliar Tabela
-                </span>
-              </div>
-            </div>
-          </button>
-        </div>
+        {/* 3. Tabela de valores */}
+        <button
+          type="button"
+          onClick={() =>
+            setZoomMedia({
+              type: 'image',
+              src: '/images/tabela-hospedagem.jpg',
+              title: 'Tabela de Hospedagem — Valores e Combos dos Chalés',
+              alt: 'Tabela de valores de hospedagem nos Chalés do Balneário Lessa',
+            })
+          }
+          className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
+        >
+          <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-emerald-500/40 bg-black">
+            <img
+              src="/images/tabela-hospedagem.jpg"
+              alt="Miniatura tabela de valores"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
+              Tabela de valores
+            </span>
+            <span className="block text-[10px] font-semibold text-emerald-200/80">
+              Diárias, combos e horários
+            </span>
+          </div>
+          <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+        </button>
       </div>
 
       <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 sm:p-7 shadow-sm space-y-6">
@@ -2239,7 +2227,7 @@ function ChaleSelectorInner({
           }}
         />
 
-        {/* Lightbox para Ampliar Pôster ou Tabela de Valores */}
+        {/* Lightbox para Vídeo, Pôster ou Tabela de Valores */}
         <Dialog open={Boolean(zoomMedia)} onOpenChange={(open) => !open && setZoomMedia(null)}>
           <DialogContent className="max-w-3xl p-2 sm:p-4 bg-slate-950 border-amber-400/40">
             <DialogHeader className="px-2 pt-1">
@@ -2248,12 +2236,25 @@ function ChaleSelectorInner({
               </DialogTitle>
             </DialogHeader>
             {zoomMedia && (
-              <div className="max-h-[82vh] overflow-y-auto rounded-xl">
-                <img
-                  src={zoomMedia.src}
-                  alt={zoomMedia.alt}
-                  className="w-full h-auto rounded-xl"
-                />
+              <div className="max-h-[82vh] overflow-y-auto rounded-xl bg-black flex items-center justify-center">
+                {zoomMedia.type === 'video' ? (
+                  <video
+                    src={zoomMedia.src}
+                    poster="/images/chale-novo.jpg"
+                    controls
+                    autoPlay
+                    playsInline
+                    className="w-full max-h-[80vh] rounded-xl bg-black object-contain"
+                  >
+                    Seu navegador não suporta a reprodução de vídeo.
+                  </video>
+                ) : (
+                  <img
+                    src={zoomMedia.src}
+                    alt={zoomMedia.alt}
+                    className="w-full h-auto rounded-xl"
+                  />
+                )}
               </div>
             )}
           </DialogContent>
