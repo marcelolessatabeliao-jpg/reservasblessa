@@ -185,8 +185,6 @@ const itemVariants = {
   },
 };
 
-const MotionButton = motion(Button);
-
 export function HeroSection() {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
@@ -311,43 +309,37 @@ export function HeroSection() {
             </Button>
 
             {/* Linha 1 - Direita: Consultar Reserva */}
-            <MotionButton 
-              asChild 
-              variants={itemVariants}
-              animate={{ backdropFilter: "blur(12px)" }}
-              className="bg-blue-800/75 hover:bg-blue-700/85 text-white border-2 border-blue-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            <Button
+              asChild
+              className="bg-blue-800/75 hover:bg-blue-700/85 text-white border-2 border-blue-400/35 backdrop-blur-md text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
             >
               <Link to="/consultar" className="flex items-center justify-center gap-1.5 sm:gap-2">
                 <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Consultar Reserva</span>
               </Link>
-            </MotionButton>
+            </Button>
 
             {/* Linha 2 - Esquerda: Se torne Associado (abaixo de Fazer Reserva) */}
-            <MotionButton 
-              asChild 
-              variants={itemVariants}
-              animate={{ backdropFilter: "blur(12px)" }}
-              className="bg-emerald-800/75 hover:bg-emerald-700/85 text-white border-2 border-emerald-400/35 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            <Button
+              asChild
+              className="bg-emerald-800/75 hover:bg-emerald-700/85 text-white border-2 border-emerald-400/35 backdrop-blur-md text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
             >
               <a href="#especiais" className="flex items-center justify-center gap-1.5 sm:gap-2">
                 <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" />
                 <span>Se torne Associado</span>
               </a>
-            </MotionButton>
+            </Button>
 
             {/* Linha 2 - Direita: Portal do Sócio (abaixo de Consultar Reserva) */}
-            <MotionButton 
-              asChild 
-              variants={itemVariants}
-              animate={{ backdropFilter: "blur(12px)" }}
-              className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            <Button
+              asChild
+              className="bg-teal-800/80 hover:bg-teal-700/90 text-white border-2 border-teal-400/40 backdrop-blur-md text-xs sm:text-base h-10 sm:h-12 px-3 sm:px-5 font-display font-bold rounded-xl sm:rounded-2xl shadow-xl transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
             >
               <Link to="/socio" className="flex items-center justify-center gap-1.5 sm:gap-2">
                 <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-teal-300" />
                 <span>Portal do Sócio</span>
               </Link>
-            </MotionButton>
+            </Button>
           </motion.div>
 
           {/* Vídeo + Horário: empilhados no mobile e lado a lado no desktop */}
