@@ -1612,7 +1612,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                       Adulto (12 a 59 anos)
                     </span>
                     <span className="text-[9.5px] sm:text-[10px] text-emerald-200/90 font-medium block whitespace-nowrap leading-tight mt-0.5 truncate">
-                      Inteira, Solidária ou Meia Legal
+                      Inteira, Solidária ou Meia-Entrada
                     </span>
                   </div>
                 </div>
@@ -1631,7 +1631,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   <span className="text-lg sm:text-2xl p-1 sm:p-1.5 bg-emerald-900/60 rounded-lg border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">👶</span>
                   <div className="min-w-0 flex-1">
                     <span className="font-sans font-black text-[11px] sm:text-xs md:text-[13px] text-white group-hover:text-amber-300 transition-colors block uppercase tracking-tight whitespace-nowrap leading-tight">
-                      Criança (0 a 11 anos)
+                      Lessa Kids (0 a 11 anos)
                     </span>
                     <span className="text-[9.5px] sm:text-[10px] text-emerald-200/90 font-medium block whitespace-nowrap leading-tight mt-0.5 truncate">
                       Entrada gratuita comprovada
@@ -1653,10 +1653,10 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   <span className="text-lg sm:text-2xl p-1 sm:p-1.5 bg-emerald-900/60 rounded-lg border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">🧓</span>
                   <div className="min-w-0 flex-1">
                     <span className="font-sans font-black text-[11px] sm:text-xs md:text-[13px] text-white group-hover:text-amber-300 transition-colors block uppercase tracking-tight whitespace-nowrap leading-tight">
-                      Melhor Idade (60+ anos)
+                      Lessa Vitalício (60+ anos)
                     </span>
                     <span className="text-[9.5px] sm:text-[10px] text-emerald-200/90 font-medium block whitespace-nowrap leading-tight mt-0.5 truncate">
-                      Lessa Vitalício com RG
+                      Melhor Idade gratuita com RG
                     </span>
                   </div>
                 </div>
@@ -1675,7 +1675,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   <span className="text-lg sm:text-2xl p-1 sm:p-1.5 bg-emerald-900/60 rounded-lg border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">♿</span>
                   <div className="min-w-0 flex-1">
                     <span className="font-sans font-black text-[11px] sm:text-xs md:text-[13px] text-white group-hover:text-amber-300 transition-colors block uppercase tracking-tight whitespace-nowrap leading-tight">
-                      Inclusão PCD & TEA
+                      Lessa Inclusão (PCD & TEA)
                     </span>
                     <span className="text-[9.5px] sm:text-[10px] text-emerald-200/90 font-medium block whitespace-nowrap leading-tight mt-0.5 truncate">
                       Acesso livre mediante laudo
@@ -1851,9 +1851,9 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           <DialogHeader className="mb-0 top-0 bg-white z-20 pt-1 pb-1 border-b border-slate-100 sm:border-none">
             <div className="flex items-center justify-center relative">
               <DialogTitle className="text-base sm:text-lg font-bold text-center text-primary font-sans mt-0">
-                {wizardType === 'pcd' ? 'PCD / TEA' :
-                  wizardType === 'senior' ? 'Acesso Melhor Idade' :
-                    wizardType === 'child' ? 'Acesso Kids' :
+                {wizardType === 'pcd' ? 'Lessa Inclusão (PCD / TEA)' :
+                  wizardType === 'senior' ? 'Lessa Vitalício (60+)' :
+                    wizardType === 'child' ? 'Lessa Kids (0 a 11 anos)' :
                       'Já deixe suas entradas pagas'}
               </DialogTitle>
             </div>
