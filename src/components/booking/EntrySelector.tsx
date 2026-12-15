@@ -473,8 +473,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                 className={cn(
                   "py-1.5 px-2 flex flex-col items-center justify-center rounded-xl border-2 transition-all duration-200 relative overflow-hidden cursor-pointer select-none",
                   balcaoQty > 0
-                    ? "bg-emerald-600 border-emerald-700 text-white shadow-md ring-2 ring-emerald-400/50"
-                    : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 shadow-xs"
+                    ? "bg-[#006020] border-[#004d1a] text-white shadow-md ring-2 ring-green-500/50"
+                    : "bg-white border-slate-200 text-slate-700 hover:border-green-400 hover:bg-green-50/50 shadow-xs"
                 )}
               >
                 <div className="flex flex-col items-center gap-0.5 relative z-10 text-center">
@@ -486,7 +486,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   </div>
                   <span className={cn(
                     "text-[8px] font-bold uppercase tracking-tight",
-                    balcaoQty > 0 ? "text-emerald-100" : "text-amber-800"
+                    balcaoQty > 0 ? "text-green-100" : "text-amber-800"
                   )}>
                     Sem desconto online
                   </span>
@@ -508,7 +508,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                     <button
                       type="button"
                       onClick={() => handleAdjustWizardQty('balcao', 1)}
-                      className="w-5 h-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center cursor-pointer"
+                      className="w-5 h-5 rounded-full bg-[#006020] hover:bg-[#004d1a] text-white flex items-center justify-center cursor-pointer"
                       aria-label="Aumentar Balcão"
                     >
                       <Plus className="w-3 h-3 stroke-[3]" />
