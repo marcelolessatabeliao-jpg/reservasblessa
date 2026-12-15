@@ -706,13 +706,13 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
             label: 'Entrada Solidária',
             emoji: '❤️',
             color: 'text-amber-900',
-            headerTitle: 'Doação obrigatória POR PESSOA (todos em bom estado):',
+            headerTitle: 'Doação por pessoa (em bom estado):',
             docs: [
-              '🎁 Escolha 1 opção POR PESSOA para entregar na entrada:',
-              '✅ Alimentos não perecíveis — 1kg por pessoa',
-              '✅ Roupas ou calçados em bom estado — 1 peça ou par por pessoa',
-              '✅ Livros ou brinquedos em bom estado — 1 unidade por pessoa',
-              '🩸 Doadores de sangue ou medula óssea — carteirinha individual por pessoa'
+              '🎁 Traga 1 opção POR PESSOA na entrada:',
+              '✅ Alimentos não perecíveis (1kg por pessoa)',
+              '✅ Roupas ou calçados (1 peça/par por pessoa)',
+              '✅ Livros ou brinquedos (1 unid. por pessoa)',
+              '🩸 Doador de sangue/medula (com carteirinha)'
             ]
           },
           professor: {
@@ -769,17 +769,23 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   {wizardData.category === 'aniversariante' ? 'Aniversariante do Dia — Grátis' : `${info.label} — ${formatCurrency(step5Half)}`}
                 </p>
               </div>
-              <div className="bg-amber-100/80 border border-amber-300 rounded-xl px-3 py-2.5 text-[11px] text-amber-950 font-bold leading-snug text-left w-full shadow-2xs">
+              <div className="bg-amber-100/80 border border-amber-300 rounded-xl px-2.5 sm:px-3 py-2.5 text-[10px] sm:text-[11px] text-amber-950 font-bold leading-snug text-left w-full shadow-2xs">
                 <div className="flex items-center gap-1.5 mb-1.5 text-amber-900">
-                  <span className="text-xs">⚠️</span>
-                  <span className="font-black uppercase tracking-tight text-[10px]">
+                  <span className="text-xs shrink-0">⚠️</span>
+                  <span className="font-black uppercase tracking-tight text-[9.5px] sm:text-[10px] whitespace-nowrap">
                     {info.headerTitle || 'Comprovação obrigatória na entrada:'}
                   </span>
                 </div>
                 {Array.isArray(info.docs) ? (
                   <div className="space-y-1">
                     {info.docs.map((line, idx) => (
-                      <p key={idx} className={idx === 0 ? "mb-1 text-amber-900/85 font-black" : "pl-0.5"}>
+                      <p
+                        key={idx}
+                        className={cn(
+                          idx === 0 ? "mb-1 text-amber-900/85 font-black" : "pl-0.5",
+                          wizardData.category === 'solidaria' && "whitespace-nowrap tracking-tighter sm:tracking-tight"
+                        )}
+                      >
                         {line}
                       </p>
                     ))}
