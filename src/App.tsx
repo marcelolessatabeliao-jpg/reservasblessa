@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -21,12 +21,33 @@ const queryClient = new QueryClient();
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  const isInitialMount = useRef(true);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useEffect(() => {
+    const navEntries = typeof performance !== 'undefined' ? performance.getEntriesByType?.('navigation') : [];
+    const navType = (navEntries?.[0] as PerformanceNavigationTiming | undefined)?.type;
+    const isHomeReload = isInitialMount.current && pathname === '/' && navType === 'reload';
+    isInitialMount.current = false;
+
+    if (isHomeReload) {
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      return;
+    }
+
     if (!hash) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     } else {
-      const element = document.getElementById(hash.replace('#', ''));
+      const targetId = hash.replace('#', '');
+      const element = document.getElementById(targetId);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
       }
