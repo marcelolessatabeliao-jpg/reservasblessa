@@ -94,6 +94,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
   const [wizardData, setWizardData] = useState<any>({ age: null, category: 'inteira', takeDonation: false, isPCD: false });
   const [wizardQuantities, setWizardQuantities] = useState<Record<string, number>>({});
   const [singleWizardQty, setSingleWizardQty] = useState<number>(1);
+  const [acknowledgedProofs, setAcknowledgedProofs] = useState<Record<string, boolean>>({});
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
   const [isHospedagemPricesOpen, setIsHospedagemPricesOpen] = useState(false);
   const [hospedagemZoom, setHospedagemZoom] = useState(1);
@@ -110,6 +111,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
     setWizardData({ age: null, category: 'inteira', takeDonation: false, isPCD: false, isMember: false });
     setWizardQuantities({});
     setSingleWizardQty(1);
+    setAcknowledgedProofs({});
   };
 
   const handleStartWizard = (type: WizardType) => {
@@ -537,13 +539,27 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                     )}
                     onClick={() => {
                       if (isSundayBlocked) return;
-                      if (qty === 0) handleAdjustWizardQty(cat.id, 1);
+                      if (qty === 0) {
+                        const needsProof = ['professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
+                        if (needsProof && !acknowledgedProofs[cat.id]) {
+                          setWizardData((prev: any) => ({ ...prev, category: cat.id }));
+                          setWizardStep(5);
+                        } else {
+                          handleAdjustWizardQty(cat.id, 1);
+                        }
+                      }
                     }}
                     onKeyDown={(e) => {
                       if (isSundayBlocked) return;
                       if ((e.key === 'Enter' || e.key === ' ') && qty === 0) {
                         e.preventDefault();
-                        handleAdjustWizardQty(cat.id, 1);
+                        const needsProof = ['professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
+                        if (needsProof && !acknowledgedProofs[cat.id]) {
+                          setWizardData((prev: any) => ({ ...prev, category: cat.id }));
+                          setWizardStep(5);
+                        } else {
+                          handleAdjustWizardQty(cat.id, 1);
+                        }
                       }
                     }}
                   >
@@ -726,51 +742,59 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           aniversariante: { label: 'Aniversariante do Dia', emoji: '🎂', color: 'text-amber-800', docs: 'RG ou documento com foto comprovando nascimento no dia da visita' },
         };
         const info = proofLabels[wizardData.category] || { label: 'Categoria', emoji: '📄', color: 'text-primary', docs: 'documento comprobatório' };
+        const step5Prices = getEntryPricesForDate(entry.visitDate);
+        const step5Half = step5Prices.is2027 ? step5Prices.half : getPrice('entry_half', step5Prices.half);
         return (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-5 py-4 text-center">
-            <div className="bg-amber-50 p-6 rounded-3xl border-2 border-amber-200 flex flex-col items-center gap-4">
-              <span className="text-5xl">{info.emoji}</span>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-3 py-1 text-center">
+            <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-200 flex flex-col items-center gap-2.5">
+              <span className="text-3xl leading-none">{info.emoji}</span>
               <div>
-                <h4 className={`text-xl font-black ${info.color}`}>
-                  {wizardData.category === 'aniversariante' ? 'Benefício de gratuidade' : 'Benefício de Meia-Entrada'}
+                <h4 className={`text-base font-black leading-tight ${info.color}`}>
+                  {wizardData.category === 'aniversariante' ? 'Benefício de Gratuidade' : 'Benefício de Meia-Entrada'}
                 </h4>
-                <p className="text-sm text-muted-foreground font-bold mt-1">
-                  {wizardData.category === 'aniversariante' ? 'Aniversariante do Dia — Grátis' : `${info.label} — R$ 25,00`}
+                <p className="text-xs text-muted-foreground font-bold mt-0.5">
+                  {wizardData.category === 'aniversariante' ? 'Aniversariante do Dia — Grátis' : `${info.label} — ${formatCurrency(step5Half)}`}
                 </p>
               </div>
-              <div className="bg-amber-100/80 border border-amber-300 rounded-2xl px-5 py-4 text-xs text-amber-950 font-bold leading-relaxed text-left w-full shadow-sm">
-                <div className="flex items-center gap-2 mb-2 text-amber-900">
-                  <span className="text-sm">⚠️</span>
-                  <span className="font-black uppercase tracking-tight">Comprovação obrigatória na entrada:</span>
+              <div className="bg-amber-100/80 border border-amber-300 rounded-xl px-3 py-2.5 text-[11px] text-amber-950 font-bold leading-snug text-left w-full shadow-2xs">
+                <div className="flex items-center gap-1.5 mb-1.5 text-amber-900">
+                  <span className="text-xs">⚠️</span>
+                  <span className="font-black uppercase tracking-tight text-[10px]">Comprovação obrigatória na entrada:</span>
                 </div>
                 {Array.isArray(info.docs) ? (
-                  <div className="space-y-1.5 ml-1">
+                  <div className="space-y-1">
                     {info.docs.map((line, idx) => (
-                      <p key={idx} className={idx === 0 ? "mb-2 text-amber-900/80" : "pl-1"}>
+                      <p key={idx} className={idx === 0 ? "mb-1 text-amber-900/85 font-black" : "pl-0.5"}>
                         {line}
                       </p>
                     ))}
                   </div>
                 ) : (
-                  <p className="ml-1">{info.docs}</p>
+                  <p>{info.docs}</p>
                 )}
               </div>
-
-
             </div>
-            <div className="space-y-3">
+
+            <div className="flex items-center gap-2">
               <Button
-                className="w-full h-14 rounded-2xl bg-[#006020] text-white font-black text-base hover:bg-[#004d1a] transition-all shadow-lg"
-                onClick={() => handleFinishWizard(wizardData.category)}
-              >
-                ✅ Entendido — Adicionar
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full text-xs font-black uppercase text-muted-foreground hover:text-primary hover:bg-primary/5 hover:underline transition-all"
+                type="button"
+                variant="outline"
+                className="flex-1 h-10 rounded-xl border-2 border-slate-200 text-[11px] font-black uppercase text-slate-700"
                 onClick={() => setWizardStep(3)}
               >
                 ← Voltar
+              </Button>
+              <Button
+                type="button"
+                className="flex-[1.6] h-10 rounded-xl bg-[#006020] text-white font-black text-xs uppercase tracking-wider hover:bg-[#004d1a] transition-all shadow-md"
+                onClick={() => {
+                  const catId = wizardData.category;
+                  setAcknowledgedProofs((prev) => ({ ...prev, [catId]: true }));
+                  handleAdjustWizardQty(catId, 1);
+                  setWizardStep(3);
+                }}
+              >
+                ✅ Entendido — Selecionar
               </Button>
             </div>
           </motion.div>
