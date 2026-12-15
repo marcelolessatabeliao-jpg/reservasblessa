@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
 import { getAllQuadAvailabilities, getGlobalSetting } from '@/lib/booking-service';
 import { useToast } from '@/hooks/use-toast';
-import { Bike, Clock, Tag, ChevronDown, Check, User, Users, Loader2, Calendar as CalendarIcon, AlertTriangle, Trash2, X, Minus, Plus } from 'lucide-react';
+import { Bike, Clock, Tag, ChevronDown, Check, User, Users, Loader2, Calendar as CalendarIcon, AlertTriangle, Trash2, X, Minus, Plus, PlayCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { parseToRODate } from '@/utils/date-utils';
 
 interface Props {
@@ -30,6 +31,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
   const [isFetchingAvailability, setIsFetchingAvailability] = useState(false);
   const [disableQuads, setDisableQuads] = useState(false);
   const [disabledQuadSlots, setDisabledQuadSlots] = useState<string[]>([]);
+  const [isVideoOpen, setIsVideoOpen] = useState(false);
   
   // Horário atualmente selecionado/expandido para configuração
   const [expandedSlot, setExpandedSlot] = useState<QuadTime | null>(null);
@@ -751,6 +753,58 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
           </p>
         </div>
       </div>
+
+      {/* Atalho compacto: Vídeo do passeio de quadriciclo */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setIsVideoOpen(true)}
+          className="group w-full sm:w-auto sm:min-w-[280px] flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-amber-400/50 hover:border-amber-300 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
+        >
+          <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-amber-400/50 bg-black">
+            <img
+              src="/images/quadriciclo.jpg"
+              alt="Miniatura vídeo dos quadriciclos"
+              className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+              <PlayCircle className="w-5 h-5 text-amber-300 drop-shadow" />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
+              Veja o vídeo dos quadriciclos
+            </span>
+            <span className="block text-[10px] font-semibold text-emerald-200/80">
+              Assistir trilha em vídeo
+            </span>
+          </div>
+          <PlayCircle className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+        </button>
+      </div>
+
+      {/* Modal do vídeo dos quadriciclos */}
+      <Dialog open={isVideoOpen} onOpenChange={setIsVideoOpen}>
+        <DialogContent className="max-w-3xl p-2 sm:p-4 bg-slate-950 border-amber-400/40">
+          <DialogHeader className="px-2 pt-1">
+            <DialogTitle className="text-sm font-black text-amber-300">
+              Passeio de Quadriciclo — Balneário Lessa
+            </DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[82vh] overflow-y-auto rounded-xl bg-black flex items-center justify-center">
+            <video
+              src="/images/video-quadriciclo.mp4"
+              poster="/images/quadriciclo.jpg"
+              controls
+              autoPlay
+              playsInline
+              className="w-full max-h-[80vh] rounded-xl bg-black object-contain"
+            >
+              Seu navegador não suporta a reprodução de vídeo.
+            </video>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
