@@ -540,7 +540,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                     onClick={() => {
                       if (isSundayBlocked) return;
                       if (qty === 0) {
-                        const needsProof = ['professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
+                        const needsProof = ['solidaria', 'professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
                         if (needsProof && !acknowledgedProofs[cat.id]) {
                           setWizardData((prev: any) => ({ ...prev, category: cat.id }));
                           setWizardStep(5);
@@ -553,7 +553,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                       if (isSundayBlocked) return;
                       if ((e.key === 'Enter' || e.key === ' ') && qty === 0) {
                         e.preventDefault();
-                        const needsProof = ['professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
+                        const needsProof = ['solidaria', 'professor', 'estudante', 'servidor', 'aniversariante'].includes(cat.id);
                         if (needsProof && !acknowledgedProofs[cat.id]) {
                           setWizardData((prev: any) => ({ ...prev, category: cat.id }));
                           setWizardStep(5);
@@ -701,7 +701,20 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
       }
 
       case 5: { // Proof required warning for professional categories
-        const proofLabels: Record<string, { label: string; emoji: string; color: string; docs: string | string[] }> = {
+        const proofLabels: Record<string, { label: string; emoji: string; color: string; headerTitle?: string; docs: string | string[] }> = {
+          solidaria: {
+            label: 'Entrada Solidária',
+            emoji: '❤️',
+            color: 'text-amber-900',
+            headerTitle: 'Itens aceitos para doação (por pessoa):',
+            docs: [
+              '🎁 Traga 1 item por pessoa (todos em bom estado):',
+              '✅ Alimentos não perecíveis (1kg por pessoa)',
+              '✅ Roupas ou calçados em bom estado',
+              '✅ Livros ou brinquedos em bom estado',
+              '🩸 Doadores de sangue ou medula óssea com carteirinha'
+            ]
+          },
           professor: {
             label: 'Professor',
             emoji: '📚',
@@ -759,7 +772,9 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               <div className="bg-amber-100/80 border border-amber-300 rounded-xl px-3 py-2.5 text-[11px] text-amber-950 font-bold leading-snug text-left w-full shadow-2xs">
                 <div className="flex items-center gap-1.5 mb-1.5 text-amber-900">
                   <span className="text-xs">⚠️</span>
-                  <span className="font-black uppercase tracking-tight text-[10px]">Comprovação obrigatória na entrada:</span>
+                  <span className="font-black uppercase tracking-tight text-[10px]">
+                    {info.headerTitle || 'Comprovação obrigatória na entrada:'}
+                  </span>
                 </div>
                 {Array.isArray(info.docs) ? (
                   <div className="space-y-1">
