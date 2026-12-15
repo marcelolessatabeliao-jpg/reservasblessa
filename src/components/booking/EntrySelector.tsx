@@ -706,13 +706,13 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
             label: 'Entrada Solidária',
             emoji: '❤️',
             color: 'text-amber-900',
-            headerTitle: 'Itens aceitos para doação (por pessoa):',
+            headerTitle: 'Doação obrigatória POR PESSOA (todos em bom estado):',
             docs: [
-              '🎁 Traga 1 item por pessoa (todos em bom estado):',
-              '✅ Alimentos não perecíveis (1kg por pessoa)',
-              '✅ Roupas ou calçados em bom estado',
-              '✅ Livros ou brinquedos em bom estado',
-              '🩸 Doadores de sangue ou medula óssea com carteirinha'
+              '🎁 Escolha 1 opção POR PESSOA para entregar na entrada:',
+              '✅ Alimentos não perecíveis — 1kg por pessoa',
+              '✅ Roupas ou calçados em bom estado — 1 peça ou par por pessoa',
+              '✅ Livros ou brinquedos em bom estado — 1 unidade por pessoa',
+              '🩸 Doadores de sangue ou medula óssea — carteirinha individual por pessoa'
             ]
           },
           professor: {
