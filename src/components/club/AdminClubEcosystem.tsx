@@ -7529,6 +7529,104 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
         <Search className="w-5 h-5" />
       </button>
 
+      {/* ALERTA DE PEDIDOS DE VINCULAÇÃO DE DEPENDENTES PENDENTES (PORTAL DO SÓCIO) */}
+      {!selectedSubForDetail && pendingDependentLinkRequests.length > 0 && (
+        <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-emerald-50/40 p-4 sm:p-5 shadow-md space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-amber-950 flex items-center gap-2">
+                  Pedidos de Vinculação de Dependentes Pendentes
+                  <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-black bg-amber-600 text-white">
+                    {pendingDependentLinkRequests.length}
+                  </span>
+                </h3>
+                <p className="text-xs text-amber-900/80">
+                  Sócios solicitaram pelo Portal do Sócio a vinculação de um dependente por CPF. Aprove para vincular automaticamente ao cadastro.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {pendingDependentLinkRequests.map(({ subscription: sub, request: req }) => {
+              const isBusy = reviewingLinkRequestId === req.id;
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-2xl bg-white border border-amber-200 p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-black text-slate-900 uppercase">
+                        Titular: {sub.holderName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">
+                        #{sub.subscriptionCode}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                        {sub.planSummaryLabel || sub.contractType || 'Lessa Club'}
+                      </span>
+                    </div>
+                    <div className="text-xs sm:text-sm text-slate-700">
+                      Quer vincular: <strong className="text-slate-950">{req.targetName}</strong>{' '}
+                      <span className="text-slate-500 font-mono text-xs">(CPF: {req.targetCpf})</span>
+                      {req.kinship && (
+                        <>
+                          {' '}• Parentesco: <strong className="text-emerald-800">{req.kinship}</strong>
+                        </>
+                      )}
+                      {req.notes && (
+                        <span className="text-slate-600"> • Obs.: &ldquo;{req.notes}&rdquo;</span>
+                      )}
+                    </div>
+                    {req.requestedAt && (
+                      <div className="text-[11px] text-slate-500">
+                        Solicitado em {new Date(req.requestedAt).toLocaleString('pt-BR')}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedSubForDetail(sub)}
+                      className="h-9 text-xs font-bold border-slate-300 text-slate-700"
+                    >
+                      Abrir Cadastro
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isBusy}
+                      onClick={() => handleReviewDependentLinkRequest(sub.id, req.id, 'APPROVE')}
+                      className="h-9 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      {isBusy ? 'Processando...' : '✓ Aprovar e Vincular'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isBusy}
+                      onClick={() => handleReviewDependentLinkRequest(sub.id, req.id, 'REJECT')}
+                      className="h-9 text-xs font-bold border-rose-300 text-rose-700 hover:bg-rose-50"
+                    >
+                      ✕ Recusar
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* CONTEÚDO DAS ABAS E FERRAMENTAS */}
       <Tabs
         value={activeTab}
