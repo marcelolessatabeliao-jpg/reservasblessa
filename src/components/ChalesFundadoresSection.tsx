@@ -97,17 +97,13 @@ export function ChalesFundadoresSection() {
 
           {/* Alerta de Escassez / Urgência */}
           <div className="pt-1 flex justify-center">
-            <div className="inline-flex flex-col sm:flex-row items-center gap-2 sm:gap-3 px-4 sm:px-6 py-3 rounded-2xl bg-gradient-to-r from-red-600/30 via-amber-600/25 to-red-600/30 border border-red-400/60 shadow-lg shadow-red-950/50 backdrop-blur-sm">
-              <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-200 shrink-0">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
-                </span>
-                <Flame className="w-4 h-4 text-amber-300 shrink-0" />
-                Últimas 3 unidades
+            <div className="inline-flex items-center justify-center gap-2.5 px-4 sm:px-6 py-2.5 rounded-2xl bg-gradient-to-r from-red-600/30 via-amber-600/25 to-red-600/30 border border-red-400/60 shadow-lg shadow-red-950/50 backdrop-blur-sm">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
               </span>
-              <span className="hidden sm:inline text-red-300/50">•</span>
-              <p className="text-xs sm:text-sm font-semibold text-white text-center sm:text-left leading-snug">
+              <Flame className="w-4 h-4 text-amber-300 shrink-0" />
+              <p className="text-xs sm:text-sm font-semibold text-white text-center leading-snug lg:whitespace-nowrap">
                 Restam apenas <strong className="text-amber-300 font-black">3 Chalés Harmonia mobiliados para pronta entrega</strong> no 1º lote — garanta o seu antes que esgote!
               </p>
             </div>
@@ -136,11 +132,6 @@ export function ChalesFundadoresSection() {
                 </span>
               </div>
             </button>
-
-            <div className="rounded-xl bg-white/5 border border-amber-400/20 px-4 py-3 text-center text-xs text-amber-100/80">
-              Parceria Oficial <strong className="text-amber-300">Balneário Lessa</strong> ×{' '}
-              <strong className="text-amber-300">Grupo Made Ferro Chalés</strong>
-            </div>
 
             {/* Bloco Potencial de Renda / Airbnb posicionado abaixo do flyer para eliminar espaço vazio */}
             <div className="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 p-4 sm:p-5 flex items-start gap-3">
