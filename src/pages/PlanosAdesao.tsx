@@ -1105,7 +1105,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
         billingCycle,
         paymentMethod: isPrePaid ? 'CASH' : isFree ? 'COURTESY' : paymentMethod,
         installments: chosenInstallments,
-        status: shouldActivateDirectly ? 'ACTIVE' : 'INACTIVE',
+        status: shouldActivateDirectly ? 'ACTIVE' : isFamilyPlan ? 'PENDING' : 'INACTIVE',
         origin: isPrePaid ? 'ADMIN' : 'SITE',
         consultantId: matchedConsultant?.id || '',
         consultantCode: matchedConsultant?.referralCode || effectiveRef || '',
@@ -1231,12 +1231,16 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
       setStep(4);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       toast({
-        title: isPrePaid
+        title: isFamilyPlan
+          ? 'Cadastro Lessa Family Recebido!'
+          : isPrePaid
           ? 'Cadastro Concluído com Sucesso!'
           : isFree
           ? 'Carteirinha Gratuita Ativada!'
           : 'Cadastro registrado (Status: Plano Inativo - Aguardando Pagamento)',
-        description: isPrePaid
+        description: isFamilyPlan
+          ? 'Seu cadastro foi enviado para análise. A ativação e liberação das carteirinhas acontecerá assim que a administração aprovar os documentos e a foto do carro adesivado.'
+          : isPrePaid
           ? 'Seu plano já está ATIVO! Você já pode adicionar fotos 3x4 e baixar suas carteirinhas oficiais abaixo.'
           : isFree
           ? 'Sua carteirinha gratuita já está ATIVA! Insira sua foto 3x4 abaixo.'
@@ -4231,6 +4235,8 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
               >
                 {isSubmitting
                   ? 'Processando Adesão...'
+                  : isFamilyPlan
+                  ? 'Concluir Cadastro e Enviar para Validação'
                   : isPrePaid
                   ? 'Concluir Cadastro e Emitir Carteirinhas (Já Pago)'
                   : pricingSummary.totalMonthlyEquivalent === 0

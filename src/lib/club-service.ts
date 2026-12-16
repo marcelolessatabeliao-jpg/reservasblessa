@@ -4277,8 +4277,24 @@ export const createClubSubscription = async (
           (!m.attachments || m.attachments.length === 0)
       );
 
+  const familyStickerNotApproved =
+    isFamilyPublicidade && input.vehicleStickerStatus !== 'APROVADO';
+
   const shouldHoldForFamilyValidation =
-    isFamilyPublicidade && (familyMissingSticker || familyMissingDepDoc || input.origin === 'SITE');
+    isFamilyPublicidade &&
+    (familyMissingSticker ||
+      familyMissingDepDoc ||
+      familyStickerNotApproved ||
+      input.origin === 'SITE' ||
+      input.status !== 'ACTIVE');
+
+  if (shouldHoldForFamilyValidation) {
+    builtMembers.forEach((m) => {
+      if (m.status === 'ACTIVE') {
+        m.status = 'INACTIVE';
+      }
+    });
+  }
 
   const finalStatus: SubscriptionStatus = shouldHoldForFamilyValidation
     ? 'PENDING'
