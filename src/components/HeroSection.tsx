@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,156 +14,206 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    src: '/images/cachoeira-nova-larga.jpg',
+    src: '/images/hero-webp/cachoeira-nova-larga.webp',
+    mobileSrc: '/images/hero-webp/mobile/cachoeira-nova-larga.webp',
     alt: 'Cachoeira e piscinas naturais do Balneário Lessa',
     position: 'center 35%',
   },
   {
-    src: '/images/hero/hero-quadriciclo.jpg',
+    src: '/images/hero-webp/hero-quadriciclo.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-quadriciclo.webp',
     alt: 'Passeio de Quadriciclo na natureza do Balneário Lessa',
     position: 'center 28%',
   },
   {
-    src: '/images/hero/hero-restaurante-noite.jpg',
+    src: '/images/hero-webp/hero-restaurante-noite.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-restaurante-noite.webp',
     alt: 'Restaurante e área de eventos iluminada no Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/hero-piscina-natural.jpg',
+    src: '/images/hero-webp/hero-piscina-natural.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-piscina-natural.webp',
     alt: 'Piscinas naturais e área de banho do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/hero-chale-suite.jpg',
-    mobileSrc: '/images/hero/mobile-chale-suite.jpg',
+    src: '/images/hero-webp/hero-chale-suite.webp',
+    mobileSrc: '/images/hero-webp/mobile/mobile-chale-suite.webp',
     alt: 'Suíte dos Chalés do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/mobile-cachoeira-1.jpg',
+    src: '/images/hero-webp/mobile/mobile-cachoeira-1.webp',
     mobileOnly: true,
     alt: 'Cachoeira e banho natural no Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/mobile-piscina-kids.jpg',
+    src: '/images/hero-webp/mobile/mobile-piscina-kids.webp',
     mobileOnly: true,
     alt: 'Piscina infantil e área kids do Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/mobile-toboagua.jpg',
+    src: '/images/hero-webp/mobile/mobile-toboagua.webp',
     mobileOnly: true,
     alt: 'Toboágua e piscinas do Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/mobile-restaurante-prato.jpg',
+    src: '/images/hero-webp/mobile/mobile-restaurante-prato.webp',
     mobileOnly: true,
     alt: 'Restaurante e gastronomia do Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/mobile-pesca.jpg',
+    src: '/images/hero-webp/mobile/mobile-pesca.webp',
     mobileOnly: true,
     alt: 'Pesca esportiva no Balneário Lessa',
     position: 'center 40%',
   },
   {
-    src: '/images/hero/mobile-quadriciclo-rio.jpg',
+    src: '/images/hero-webp/mobile/mobile-quadriciclo-rio.webp',
     mobileOnly: true,
     alt: 'Trilha de quadriciclo próxima à cachoeira do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/mobile-chale-colagem.jpg',
+    src: '/images/hero-webp/mobile/mobile-chale-colagem.webp',
     mobileOnly: true,
     alt: 'Detalhes internos dos Chalés do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/hero-cachoeira-familia.jpg',
+    src: '/images/hero-webp/hero-cachoeira-familia.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-cachoeira-familia.webp',
     alt: 'Famílias aproveitando a cachoeira do Balneário Lessa',
     position: 'center 35%',
   },
   {
-    src: '/images/hero/hero-0528.jpg',
+    src: '/images/hero-webp/hero-0528.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-0528.webp',
     alt: 'Eventos e celebrações especiais no Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/hero-foto-1992.jpg',
+    src: '/images/hero-webp/hero-foto-1992.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-foto-1992.webp',
     alt: 'Cachoeira e momentos especiais no Balneário Lessa',
     position: 'center 40%',
   },
   {
-    src: '/images/hero/hero-foto-2227.jpg',
+    src: '/images/hero-webp/hero-foto-2227.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-foto-2227.webp',
     alt: 'Toboágua e piscinas do Balneário Lessa',
     position: 'center 45%',
   },
   {
-    src: '/images/hero/hero-4297.jpg',
+    src: '/images/hero-webp/hero-4297.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-4297.webp',
     alt: 'Atrações e lazer no Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/hero-4308.jpg',
+    src: '/images/hero-webp/hero-4308.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-4308.webp',
     alt: 'Natureza e áreas de lazer no Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/hero-4560.jpg',
+    src: '/images/hero-webp/hero-4560.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-4560.webp',
     alt: 'Estrutura completa do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/hero-4568.jpg',
+    src: '/images/hero-webp/hero-4568.webp',
+    mobileSrc: '/images/hero-webp/mobile/hero-4568.webp',
     alt: 'Lazer em família no Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/34e17e66-e0b7-4d71-8de6-e49e6bc62174.jpg',
+    src: '/images/hero-webp/34e17e66-e0b7-4d71-8de6-e49e6bc62174.webp',
+    mobileSrc: '/images/hero-webp/mobile/34e17e66-e0b7-4d71-8de6-e49e6bc62174.webp',
     alt: 'Momentos de lazer no Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/5871811234347289757.jpg',
+    src: '/images/hero-webp/5871811234347289757.webp',
+    mobileSrc: '/images/hero-webp/mobile/5871811234347289757.webp',
     alt: 'Redário, palmeiras e área verde do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/5871957289005157650.jpg',
+    src: '/images/hero-webp/5871957289005157650.webp',
+    mobileSrc: '/images/hero-webp/mobile/5871957289005157650.webp',
     alt: 'Chafariz nas pedras e jardins do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/5872061678185287060.jpg',
+    src: '/images/hero-webp/5872061678185287060.webp',
+    mobileSrc: '/images/hero-webp/mobile/5872061678185287060.webp',
     alt: 'Cachoeira natural nas pedras do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/5872094036468895098.jpg',
+    src: '/images/hero-webp/5872094036468895098.webp',
+    mobileSrc: '/images/hero-webp/mobile/5872094036468895098.webp',
     alt: 'Riacho, natureza e trilha no Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/DJI_0020.JPG',
+    src: '/images/hero-webp/DJI_0020.webp',
+    mobileSrc: '/images/hero-webp/mobile/DJI_0020.webp',
     alt: 'Vista aérea de drone do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/dji_fly_20250724_120300_14_1753373380283_photo_optimized.jpg',
+    src: '/images/hero-webp/dji_fly_20250724_120300_14_1753373380283_photo_optimized.webp',
+    mobileSrc: '/images/hero-webp/mobile/dji_fly_20250724_120300_14_1753373380283_photo_optimized.webp',
     alt: 'Panorama aéreo do Balneário Lessa',
     position: 'center 50%',
   },
   {
-    src: '/images/hero/dji_fly_20250724_120958_21_1753373444912_photo_optimized.jpg',
+    src: '/images/hero-webp/dji_fly_20250724_120958_21_1753373444912_photo_optimized.webp',
+    mobileSrc: '/images/hero-webp/mobile/dji_fly_20250724_120958_21_1753373444912_photo_optimized.webp',
     alt: 'Vista aérea completa do Balneário Lessa',
     position: 'center 50%',
   },
 ];
 
 const SLIDE_INTERVAL_MS = 4500;
+
+const preloadedImages = new Map<string, Promise<void>>();
+
+function preloadImage(src: string): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  const existing = preloadedImages.get(src);
+  if (existing) return existing;
+
+  const promise = new Promise<void>((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    const done = () => resolve();
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(done, done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = done;
+    img.src = src;
+  });
+
+  preloadedImages.set(src, promise);
+  return promise;
+}
+
+function getSlideSrc(slide: HeroSlide, isMobile: boolean): string {
+  return isMobile && slide.mobileSrc ? slide.mobileSrc : slide.src;
+}
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -190,6 +240,14 @@ export function HeroSection() {
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
   );
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [previousSlide, setPreviousSlide] = useState(0);
+  const [hasTransitioned, setHasTransitioned] = useState(false);
+  const transitionRequestRef = useRef(0);
+  const currentSlideRef = useRef(0);
+
+  useEffect(() => {
+    currentSlideRef.current = currentSlide;
+  }, [currentSlide]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -200,49 +258,101 @@ export function HeroSection() {
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  const visibleSlides = HERO_SLIDES.filter((s) => isMobile || !s.mobileOnly);
+  const visibleSlides = useMemo(
+    () => HERO_SLIDES.filter((s) => isMobile || !s.mobileOnly),
+    [isMobile]
+  );
   const safeIdx = currentSlide % visibleSlides.length;
+  const safePrevIdx = previousSlide % visibleSlides.length;
+
+  // Pré-carrega os próximos 2 slides (e o anterior) para que a transição nunca espere rede nem pisque preto
+  useEffect(() => {
+    const len = visibleSlides.length;
+    if (len === 0) return;
+    const indicesToPreload = [
+      safeIdx,
+      (safeIdx + 1) % len,
+      (safeIdx + 2) % len,
+      (safeIdx - 1 + len) % len,
+    ];
+    indicesToPreload.forEach((idx) => {
+      void preloadImage(getSlideSrc(visibleSlides[idx], isMobile));
+    });
+  }, [safeIdx, isMobile, visibleSlides]);
+
+  const transitionToSlide = useCallback(
+    (targetIdx: number) => {
+      const len = visibleSlides.length;
+      if (len === 0) return;
+      const normalized = ((targetIdx % len) + len) % len;
+      const current = currentSlideRef.current % len;
+      if (normalized === current) return;
+
+      const reqId = ++transitionRequestRef.current;
+      const targetSrc = getSlideSrc(visibleSlides[normalized], isMobile);
+
+      void preloadImage(targetSrc).then(() => {
+        if (reqId !== transitionRequestRef.current) return;
+        setPreviousSlide(currentSlideRef.current % len);
+        setHasTransitioned(true);
+        setCurrentSlide(normalized);
+      });
+    },
+    [visibleSlides, isMobile]
+  );
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % visibleSlides.length);
+      transitionToSlide(currentSlideRef.current + 1);
     }, SLIDE_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [visibleSlides.length]);
+  }, [transitionToSlide]);
 
   const goPrev = () => {
-    setCurrentSlide((prev) => (prev - 1 + visibleSlides.length) % visibleSlides.length);
+    transitionToSlide(safeIdx - 1);
   };
 
   const goNext = () => {
-    setCurrentSlide((prev) => (prev + 1) % visibleSlides.length);
+    transitionToSlide(safeIdx + 1);
   };
 
   const activeSlide = visibleSlides[safeIdx];
-  const activeSrc = isMobile && activeSlide.mobileSrc ? activeSlide.mobileSrc : activeSlide.src;
+  const prevSlide = visibleSlides[safePrevIdx];
+  const activeSrc = getSlideSrc(activeSlide, isMobile);
+  const prevSrc = getSlideSrc(prevSlide, isMobile);
 
   return (
     <section id="inicio" className="relative min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-950">
-      {/* Carrossel de Imagens de Fundo com Crossfade + Ken Burns suave */}
-      <AnimatePresence mode="sync">
-        <motion.div
-          key={activeSrc}
-          initial={{ opacity: 0, scale: 1.07 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{
-            opacity: { duration: 1.1, ease: 'easeInOut' },
-            scale: { duration: 6.5, ease: 'easeOut' },
-          }}
-          className="absolute inset-0 bg-cover z-0"
-          style={{
-            backgroundImage: `url(${activeSrc})`,
-            backgroundPosition: activeSlide.position,
-          }}
-          role="img"
-          aria-label={activeSlide.alt}
+      {/* Camada base 100% opaca com o slide anterior: elimina qualquer flash preto no meio do crossfade */}
+      {hasTransitioned && prevSrc !== activeSrc && (
+        <img
+          src={prevSrc}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover z-0 select-none pointer-events-none"
+          style={{ objectPosition: prevSlide.position }}
         />
-      </AnimatePresence>
+      )}
+
+      {/* Slide atual fazendo fade-in suave sobre a camada base já carregada e decodificada */}
+      <motion.img
+        key={`${safeIdx}-${activeSrc}`}
+        src={activeSrc}
+        alt={activeSlide.alt}
+        draggable={false}
+        decoding="async"
+        fetchPriority={safeIdx === 0 ? 'high' : 'auto'}
+        initial={hasTransitioned ? { opacity: 0, scale: 1.05 } : { opacity: 1, scale: 1.03 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{
+          opacity: { duration: 0.9, ease: 'easeInOut' },
+          scale: { duration: 6.0, ease: 'easeOut' },
+        }}
+        className="absolute inset-0 w-full h-full object-cover z-0 select-none pointer-events-none will-change-transform"
+        style={{ objectPosition: activeSlide.position }}
+      />
 
       {/* Multi-layer Gradient Overlay: topo e base escuros para leitura, centro mais limpo para valorizar as fotos */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/15 to-black/70 z-[1]" />
@@ -372,7 +482,7 @@ export function HeroSection() {
           <button
             key={slide.src}
             type="button"
-            onClick={() => setCurrentSlide(idx)}
+            onClick={() => transitionToSlide(idx)}
             aria-label={`Ver foto ${idx + 1}: ${slide.alt}`}
             className={`h-1.5 sm:h-2 rounded-full transition-all shrink-0 cursor-pointer drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] ${
               idx === safeIdx
