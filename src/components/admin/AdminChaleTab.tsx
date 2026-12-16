@@ -86,7 +86,7 @@ import { ptBR } from 'date-fns/locale';
 import { TIMEZONE, getROTodayStr } from '@/utils/date-utils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap, rescheduleReservation } from '@/lib/booking-service';
+import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap, getBookedChaleIds, rescheduleReservation } from '@/lib/booking-service';
 import type { DateRange } from 'react-day-picker';
 import html2canvas from 'html2canvas';
 
@@ -380,9 +380,75 @@ export function AdminChaleTab({
   const [formPaymentStatus, setFormPaymentStatus] = useState<'paid' | 'pending'>('paid');
   const [formNotes, setFormNotes] = useState('');
 
+  // Disponibilidade em tempo real dos chalés para as datas selecionadas no modal interno
+  const [modalBookedChaleIds, setModalBookedChaleIds] = useState<number[]>([]);
+  const [modalCheckingAvailability, setModalCheckingAvailability] = useState(false);
+
   // Calendários Popover dentro do Modal
   const [isInCalendarOpen, setIsInCalendarOpen] = useState(false);
   const [isOutCalendarOpen, setIsOutCalendarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen || !formCheckInDate) return;
+    let active = true;
+    const excludeOrderId = isEditing
+      ? (selectedOriginalReservation?.orderId || (editingResId?.includes('__ch') ? editingResId.split('__ch')[0] : editingResId) || null)
+      : null;
+
+    setModalCheckingAvailability(true);
+    getBookedChaleIds(formCheckInDate, formCheckOutDate || formCheckInDate, excludeOrderId)
+      .then((remoteBooked) => {
+        if (!active) return;
+        const blockedSet = new Set<number>(remoteBooked);
+
+        // Incluir também bloqueios manuais e reservas locais sobrepostas
+        Object.entries(manualStatuses).forEach(([idStr, st]) => {
+          if (st === 'indisponivel') {
+            const idNum = Number(idStr);
+            if (!isNaN(idNum)) blockedSet.add(idNum);
+          }
+        });
+
+        const reqIn = formCheckInDate;
+        const reqOut = formCheckOutDate || formCheckInDate;
+        localReservations.forEach((r) => {
+          if (r.status === 'cancelled') return;
+          if (isEditing && editingResId && (r.id === editingResId || (excludeOrderId && r.orderId === excludeOrderId))) return;
+          const rIn = (r.checkInDate || '').split('T')[0];
+          const rOut = (r.checkOutDate || rIn).split('T')[0];
+          if (!rIn) return;
+          const overlaps =
+            rIn === rOut
+              ? (reqIn === reqOut ? rIn === reqIn : (rIn >= reqIn && rIn < reqOut))
+              : (reqIn === reqOut ? (reqIn >= rIn && reqIn < rOut) : (rIn < reqOut && rOut > reqIn));
+          if (overlaps) {
+            if (Array.isArray(r.allChaleIds) && r.allChaleIds.length > 0) {
+              r.allChaleIds.forEach((id) => blockedSet.add(Number(id)));
+            } else if (r.chaleId) {
+              blockedSet.add(Number(r.chaleId));
+            }
+          }
+        });
+
+        const finalBooked = Array.from(blockedSet);
+        setModalBookedChaleIds(finalBooked);
+
+        // Em nova reserva sem chalé travado, se o chalé selecionado estiver ocupado, muda automaticamente para o primeiro livre
+        if (!isEditing && !isChaleLocked && blockedSet.has(formChaleId)) {
+          const firstAvailable = CHALE_UNITS.find((u) => !blockedSet.has(u.id));
+          if (firstAvailable) {
+            setFormChaleId(firstAvailable.id);
+          }
+        }
+      })
+      .finally(() => {
+        if (active) setModalCheckingAvailability(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isModalOpen, formCheckInDate, formCheckOutDate, isEditing, editingResId, selectedOriginalReservation, manualStatuses, localReservations, isChaleLocked]);
 
   // Adição de Serviços Extras na Reserva Interna
   const [extraKioskType, setExtraKioskType] = useState<'none' | 'familiar' | 'menor' | 'maior'>('none');
@@ -1665,6 +1731,21 @@ export function AdminChaleTab({
     const built = buildReservationFromForm();
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+    // Varredura em tempo real no banco antes de salvar para impedir overbooking de chalé
+    const excludeIdForCheck = isEditing
+      ? (selectedOriginalReservation?.orderId || (editingResId?.includes('__ch') ? editingResId.split('__ch')[0] : editingResId) || null)
+      : null;
+    const liveBookedIds = await getBookedChaleIds(built.checkInDate, built.checkOutDate, excludeIdForCheck);
+    if (liveBookedIds.includes(built.chaleId)) {
+      setModalBookedChaleIds(liveBookedIds);
+      toast({
+        title: `Chalé ${String(built.chaleId).padStart(2, '0')} indisponível neste período!`,
+        description: `Este chalé já possui reserva confirmada ou bloqueio entre ${format(parseISO(built.checkInDate), 'dd/MM/yyyy')} e ${format(parseISO(built.checkOutDate), 'dd/MM/yyyy')}. Selecione outro chalé disponível.`,
+        variant: 'destructive'
+      });
+      return;
+    }
+
     if (isEditing && editingResId) {
       const targetOrderId = selectedOriginalReservation?.orderId || (editingResId.includes('__ch') ? editingResId.split('__ch')[0] : editingResId);
       const isMultiUnitEdit = (selectedOriginalReservation?.chaletsCount || 1) > 1;
@@ -1826,6 +1907,18 @@ export function AdminChaleTab({
     try {
       const confCode = `CHA-${Math.floor(1000 + Math.random() * 9000)}`;
       const built = buildReservationFromForm('pending', method === 'PIX' ? 'PIX' : 'Cartão de Crédito', undefined, confCode);
+
+      // Varredura em tempo real antes de gerar cobrança para impedir overbooking
+      const liveBookedIds = await getBookedChaleIds(built.checkInDate, built.checkOutDate, null);
+      if (liveBookedIds.includes(built.chaleId)) {
+        setModalBookedChaleIds(liveBookedIds);
+        toast({
+          title: `Chalé ${String(built.chaleId).padStart(2, '0')} indisponível neste período!`,
+          description: `Este chalé já está ocupado ou bloqueado entre ${format(parseISO(built.checkInDate), 'dd/MM/yyyy')} e ${format(parseISO(built.checkOutDate), 'dd/MM/yyyy')}. Escolha outro chalé disponível.`,
+          variant: 'destructive'
+        });
+        return;
+      }
 
       // 1. Criar pedido no Supabase para permitir cobrança real via Asaas (PaymentModal)
       const persistedOrderId = await persistChaleReservationToSupabase(built, {
@@ -3795,18 +3888,39 @@ export function AdminChaleTab({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label className="text-xs font-black text-slate-900">Selecione o Chalé (01 ao 12):</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-black text-slate-900">Selecione o Chalé (01 ao 12):</Label>
+                  {modalCheckingAvailability && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Verificando disponibilidade...
+                    </span>
+                  )}
+                </div>
                 <select
                   value={formChaleId}
                   onChange={(e) => setFormChaleId(Number(e.target.value))}
-                  className="w-full h-11 px-3 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 font-black text-xs text-slate-950"
+                  className={cn(
+                    "w-full h-11 px-3 rounded-xl border-2 font-black text-xs text-slate-950",
+                    modalBookedChaleIds.includes(formChaleId)
+                      ? "border-red-400 bg-red-50/70"
+                      : "border-emerald-300 bg-emerald-50/40"
+                  )}
                 >
-                  {CHALE_UNITS.map(u => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.type === 'alvenaria' ? 'Alvenaria' : 'Vidro Panorâmico'})
-                    </option>
-                  ))}
+                  {CHALE_UNITS.map(u => {
+                    const isOccupied = modalBookedChaleIds.includes(u.id);
+                    return (
+                      <option key={u.id} value={u.id} disabled={isOccupied}>
+                        {u.name} ({u.type === 'alvenaria' ? 'Alvenaria' : 'Vidro Panorâmico'}) — {isOccupied ? 'OCUPADO / INDISPONÍVEL' : 'LIVRE'}
+                      </option>
+                    );
+                  })}
                 </select>
+                {modalBookedChaleIds.includes(formChaleId) && (
+                  <p className="text-[11px] font-bold text-red-600 flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    O Chalé {String(formChaleId).padStart(2, '0')} já está ocupado ou bloqueado neste período. Escolha outro chalé livre ou altere as datas.
+                  </p>
+                )}
               </div>
             )}
 
