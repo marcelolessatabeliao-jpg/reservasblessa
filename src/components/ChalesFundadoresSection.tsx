@@ -125,7 +125,7 @@ export function ChalesFundadoresSection() {
               aria-label="Ampliar imagem oficial do Lançamento Coleção Fundadores"
             >
               <img
-                src="/chale-fundadores-v2.jpg"
+                src="/chales-fundadores/chale-fundadores-v2.jpg"
                 alt="Lançamento Coleção Fundadores — 5 Chalés Harmonia no Balneário Lessa"
                 className="w-full h-auto object-cover"
                 loading="lazy"
@@ -250,7 +250,7 @@ export function ChalesFundadoresSection() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
-                href="/Catalogo_12_Fundadores_V8_Locacao.pdf"
+                href="/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf"
                 download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
                 target="_blank"
                 rel="noreferrer"
@@ -273,7 +273,7 @@ export function ChalesFundadoresSection() {
               </a>
 
               <a
-                href="/Contrato_V5_Fundadores.docx"
+                href="/chales-fundadores/Contrato_V5_Fundadores.docx"
                 download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
                 className="group flex items-center justify-between gap-3 rounded-xl bg-black/35 hover:bg-emerald-500/15 border border-emerald-400/35 hover:border-emerald-300 p-4 transition-all"
               >
@@ -333,7 +333,7 @@ export function ChalesFundadoresSection() {
           </DialogHeader>
           <div className="max-h-[82vh] overflow-y-auto rounded-xl">
             <img
-              src="/chale-fundadores-v2.jpg"
+              src="/chales-fundadores/chale-fundadores-v2.jpg"
               alt="Flyer oficial Lançamento Coleção Fundadores — Chalés Harmonia"
               className="w-full h-auto rounded-xl"
             />
