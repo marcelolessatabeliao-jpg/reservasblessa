@@ -212,8 +212,18 @@ export function VoucherShareDialog({
           scale: 2,
           useCORS: true,
           logging: false,
+          width: 800,
+          windowWidth: 800,
           scrollX: 0,
           scrollY: 0,
+          onclone: (clonedDoc) => {
+            const clonedHost = clonedDoc.getElementById('voucher-share-capture-host');
+            if (clonedHost) {
+              clonedHost.style.position = 'static';
+              clonedHost.style.left = '0px';
+              clonedHost.style.top = '0px';
+            }
+          },
         });
         const dataUrl = canvas.toDataURL('image/png');
         const blob = await new Promise<Blob>((resolve, reject) => {
@@ -374,144 +384,307 @@ export function VoucherShareDialog({
           )}
         </div>
 
-        {/* HIDDEN VOUCHER FOR IMAGE GENERATION (Using inline styles to guarantee perfect html2canvas render, matching Voucher.tsx layout) */}
-        <div style={{ position: 'fixed', top: '-10000px', left: '-10000px', opacity: 1, pointerEvents: 'none', zIndex: -1 }}>
-           <div 
-             ref={voucherRef} 
-             style={{ 
-               width: '800px', 
-               backgroundColor: '#ffffff', 
-               borderRadius: '40px',
-               fontFamily: '"Inter", system-ui, -apple-system, sans-serif',
-               display: 'flex',
-               flexDirection: 'column',
+        {/* HIDDEN VOUCHER FOR IMAGE GENERATION (Table-based layout 100% compatível com html2canvas — sem flex/gap quebrando) */}
+        <div
+          id="voucher-share-capture-host"
+          style={{ position: 'fixed', top: '0px', left: '-9999px', width: '800px', opacity: 1, pointerEvents: 'none', zIndex: -1 }}
+        >
+           <div
+             ref={voucherRef}
+             style={{
+               width: '800px',
+               backgroundColor: '#ffffff',
+               borderRadius: '28px',
+               border: '2px solid #d1fae5',
+               fontFamily: 'Arial, Helvetica, sans-serif',
                boxSizing: 'border-box',
-               overflow: 'hidden'
+               overflow: 'hidden',
              }}
            >
               {/* Header */}
-              <div style={{ backgroundColor: '#064e3b', padding: '32px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                 <div>
-                    <h1 style={{ fontSize: '28px', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '-1px', margin: '0 0 4px 0', lineHeight: 1 }}>Balneário Lessa</h1>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '2px', margin: 0 }}>Seu Voucher Digital</p>
-                 </div>
-                 <div style={{ backgroundColor: '#FFF033', color: '#022c22', fontSize: '12px', fontWeight: 900, padding: '8px 16px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    {booking.status === 'paid' || booking.status === 'confirmed' ? 'Entrada Confirmada' : 'Aguardando Pgto'}
-                 </div>
-              </div>
-              
-              <div style={{ display: 'flex', padding: '32px 40px', gap: '32px' }}>
-                 {/* Left Column */}
-                 <div style={{ width: '35%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                       <div style={{ padding: '12px', backgroundColor: '#ffffff', borderRadius: '32px', border: '4px solid rgba(6, 78, 59, 0.05)', marginBottom: '8px' }}>
+              <table
+                cellPadding={0}
+                cellSpacing={0}
+                style={{
+                  width: '100%',
+                  backgroundColor: '#043d1f',
+                  borderBottom: '4px solid #facc15',
+                  borderCollapse: 'collapse',
+                }}
+              >
+                <tbody>
+                  <tr>
+                    <td style={{ padding: '28px 36px', verticalAlign: 'middle' }}>
+                      <div style={{ fontSize: '26px', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: '30px', marginBottom: '4px' }}>
+                        BALNEÁRIO LESSA
+                      </div>
+                      <div style={{ color: '#a7f3d0', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '2px', lineHeight: '16px' }}>
+                        SEU VOUCHER DIGITAL
+                      </div>
+                    </td>
+                    <td style={{ padding: '28px 36px', textAlign: 'right', verticalAlign: 'middle', width: '240px' }}>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          backgroundColor: '#facc15',
+                          color: '#022c16',
+                          fontSize: '12px',
+                          fontWeight: 900,
+                          padding: '10px 18px',
+                          borderRadius: '9999px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.8px',
+                          lineHeight: '14px',
+                        }}
+                      >
+                        {booking.status === 'paid' || booking.status === 'confirmed' ? '✓ ENTRADA CONFIRMADA' : '⏳ AGUARDANDO PGTO'}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Body (2 colunas em tabela fixa — impossível encavalar ou "voar") */}
+              <table
+                cellPadding={0}
+                cellSpacing={0}
+                style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', backgroundColor: '#ffffff' }}
+              >
+                <tbody>
+                  <tr>
+                    {/* Left Column */}
+                    <td style={{ width: '275px', padding: '28px 16px 28px 36px', verticalAlign: 'top' }}>
+                      <div
+                        style={{
+                          backgroundColor: '#f8fafc',
+                          border: '2px solid #e2e8f0',
+                          borderRadius: '20px',
+                          padding: '18px 14px',
+                          textAlign: 'center',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'inline-block',
+                            padding: '10px',
+                            backgroundColor: '#ffffff',
+                            borderRadius: '16px',
+                            border: '2px solid #e2e8f0',
+                            marginBottom: '12px',
+                          }}
+                        >
                           {qrBase64 ? (
-                            <img 
-                              src={qrBase64} 
-                              alt="QR Code" 
-                              style={{ width: '140px', height: '140px', display: 'block' }} 
+                            <img
+                              src={qrBase64}
+                              alt="QR Code"
+                              style={{ width: '144px', height: '144px', display: 'block' }}
                             />
                           ) : (
-                            <div style={{ width: '140px', height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', borderRadius: '16px', color: '#064e3b', fontWeight: 900, fontSize: '16px', fontFamily: 'monospace' }}>
+                            <div style={{ width: '144px', height: '144px', lineHeight: '144px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '12px', color: '#064e3b', fontWeight: 900, fontSize: '16px', fontFamily: 'monospace' }}>
                               #{code}
                             </div>
                           )}
-                       </div>
-                       <div style={{ textAlign: 'center' }}>
-                          <p style={{ fontSize: '10px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', letterSpacing: '3px', margin: '0 0 4px 0' }}>Código de Acesso</p>
-                          <p style={{ fontSize: '28px', fontWeight: 900, color: '#064e3b', fontFamily: 'monospace', letterSpacing: '2px', margin: 0 }}># {code}</p>
-                       </div>
-                    </div>
-                    
-                    <div style={{ backgroundColor: 'rgba(255, 240, 51, 0.05)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255, 240, 51, 0.2)', marginTop: 'auto' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#064e3b', marginBottom: '8px' }}>
-                          <MapPin size={16} />
-                          <p style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', margin: 0 }}>Localização</p>
-                       </div>
-                       <p style={{ fontSize: '10px', color: 'rgba(6, 78, 59, 0.8)', fontWeight: 500, lineHeight: 1.5, margin: '0 0 12px 0' }}>
-                          Via Araras, Setor 09 – Ariquemes/RO<br />
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', letterSpacing: '2px', lineHeight: '14px', marginBottom: '4px' }}>
+                          CÓDIGO DE ACESSO
+                        </div>
+                        <div style={{ fontSize: '24px', fontWeight: 900, color: '#043d1f', fontFamily: 'monospace', letterSpacing: '1.5px', lineHeight: '28px' }}>
+                          # {code}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: '16px',
+                          backgroundColor: '#fffbeb',
+                          borderRadius: '16px',
+                          padding: '14px',
+                          border: '1px solid #fde68a',
+                        }}
+                      >
+                        <div style={{ fontSize: '11px', fontWeight: 900, color: '#043d1f', textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: '16px', marginBottom: '6px' }}>
+                          📍 LOCALIZAÇÃO
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#1e293b', fontWeight: 700, lineHeight: '16px', marginBottom: '4px' }}>
+                          Via Araras, Setor 09 – Ariquemes/RO
+                        </div>
+                        <div style={{ fontSize: '10px', color: '#475569', fontWeight: 500, lineHeight: '15px', marginBottom: '10px' }}>
                           Apresente este QR Code na entrada para validação.
-                       </p>
-                       <div style={{ backgroundColor: '#FFF033', color: '#064e3b', fontWeight: 900, borderRadius: '12px', fontSize: '10px', padding: '10px', textAlign: 'center' }}>
-                         📍 VER NO GOOGLE MAPS
-                       </div>
-                    </div>
-                 </div>
+                        </div>
+                        <div style={{ backgroundColor: '#facc15', color: '#022c16', fontWeight: 900, borderRadius: '10px', fontSize: '10px', padding: '8px 10px', textAlign: 'center', lineHeight: '14px' }}>
+                          📍 VER NO GOOGLE MAPS
+                        </div>
+                      </div>
+                    </td>
 
-                 {/* Right Column */}
-                 <div style={{ width: '65%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                    {/* Top Stats */}
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                       <div style={{ flex: 1, backgroundColor: 'rgba(241, 245, 249, 0.5)', padding: '10px', borderRadius: '14px', border: '1px solid rgba(148, 163, 184, 0.1)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <Calendar size={14} color="#eab308" style={{ marginBottom: '4px' }} />
-                          <p style={{ fontSize: '8px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', margin: '0 0 2px 0' }}>Data Visita</p>
-                          <p style={{ fontSize: '11px', fontWeight: 700, color: '#0f172a', margin: 0 }}>{dateStr}</p>
-                       </div>
-                       <div style={{ flex: 1, backgroundColor: 'rgba(241, 245, 249, 0.5)', padding: '10px', borderRadius: '14px', border: '1px solid rgba(148, 163, 184, 0.1)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <Users size={14} color="#eab308" style={{ marginBottom: '4px' }} />
-                          <p style={{ fontSize: '8px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', margin: '0 0 2px 0' }}>Titular</p>
-                          <p style={{ fontSize: '11px', fontWeight: 700, color: '#0f172a', margin: 0, wordBreak: 'break-word' }}>{name}</p>
-                       </div>
-                       <div style={{ flex: 1, backgroundColor: isPaid ? 'rgba(220, 252, 231, 0.5)' : 'rgba(254, 243, 199, 0.7)', padding: '10px', borderRadius: '14px', border: isPaid ? '1px solid rgba(134, 239, 172, 0.5)' : '1px solid rgba(252, 211, 77, 0.8)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <p style={{ fontSize: '8px', fontWeight: 900, color: '#78350f', textTransform: 'uppercase', margin: '0 0 2px 0' }}>{isPaid ? 'Total Pago' : 'No Balcão'}</p>
-                          <p style={{ fontSize: '12px', fontWeight: 900, color: '#78350f', margin: 0 }}>{formatCurrency(isPaid ? (booking.total_amount || 0) : valorTotalBalcao)}</p>
-                          <span style={{ fontSize: '7px', fontWeight: 700, color: '#92400e', textTransform: 'uppercase' }}>{isPaid ? 'Confirmado' : 'Sem Desconto'}</span>
-                       </div>
-                       <div style={{ flex: 1, backgroundColor: 'rgba(240, 253, 244, 0.6)', padding: '10px', borderRadius: '14px', border: '1px solid rgba(187, 247, 208, 0.6)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <p style={{ fontSize: '8px', fontWeight: 900, color: '#166534', textTransform: 'uppercase', margin: '0 0 2px 0' }}>{isPaid ? 'Desconto' : 'Online Antecip.'}</p>
-                          <p style={{ fontSize: '12px', fontWeight: 900, color: '#15803d', margin: 0 }}>{isPaid ? formatCurrency(onlineDiscountAmount) : formatCurrency(booking.total_amount || 0)}</p>
-                          <span style={{ fontSize: '7px', fontWeight: 900, color: '#166534', textTransform: 'uppercase' }}>10% OFF</span>
-                       </div>
-                    </div>
-                    {!isPaid && (
-                       <div style={{ backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', padding: '10px 14px', fontSize: '9px', fontWeight: 700, color: '#92400e', lineHeight: 1.4 }}>
-                          ⚠️ <strong>Atenção Bilheteria:</strong> O desconto de 10% é exclusivo do site para ambas as opções (Inteira R$ 50 ou Solidária/Meia R$ 25). Se pagar no balcão, o valor é normal sem desconto: <strong>{formatCurrency(valorTotalBalcao)}</strong>.
-                       </div>
-                    )}
+                    {/* Right Column */}
+                    <td style={{ width: '525px', padding: '28px 36px 28px 16px', verticalAlign: 'top' }}>
+                      {/* Top 4 Stats Cards em tabela fixa */}
+                      <table
+                        cellPadding={0}
+                        cellSpacing={8}
+                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: '-8px -8px 0 -8px' }}
+                      >
+                        <tbody>
+                          <tr>
+                            <td style={{ width: '25%', backgroundColor: '#f8fafc', padding: '12px 8px', borderRadius: '14px', border: '1px solid #e2e8f0', textAlign: 'center', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: '9px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', lineHeight: '12px', marginBottom: '6px' }}>
+                                📅 DATA VISITA
+                              </div>
+                              <div style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a', lineHeight: '16px' }}>
+                                {dateStr}
+                              </div>
+                            </td>
+                            <td style={{ width: '25%', backgroundColor: '#f8fafc', padding: '12px 8px', borderRadius: '14px', border: '1px solid #e2e8f0', textAlign: 'center', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: '9px', fontWeight: 900, color: '#64748b', textTransform: 'uppercase', lineHeight: '12px', marginBottom: '6px' }}>
+                                👤 TITULAR
+                              </div>
+                              <div style={{ fontSize: '11px', fontWeight: 800, color: '#0f172a', lineHeight: '15px', wordBreak: 'break-word' }}>
+                                {name}
+                              </div>
+                            </td>
+                            <td style={{ width: '25%', backgroundColor: isPaid ? '#dcfce7' : '#fef3c7', padding: '12px 8px', borderRadius: '14px', border: isPaid ? '1px solid #86efac' : '1px solid #fcd34d', textAlign: 'center', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: '9px', fontWeight: 900, color: isPaid ? '#166534' : '#78350f', textTransform: 'uppercase', lineHeight: '12px', marginBottom: '6px' }}>
+                                {isPaid ? 'TOTAL PAGO' : 'NO BALCÃO'}
+                              </div>
+                              <div style={{ fontSize: '13px', fontWeight: 900, color: isPaid ? '#14532d' : '#78350f', lineHeight: '16px', marginBottom: '3px' }}>
+                                {formatCurrency(isPaid ? (booking.total_amount || 0) : valorTotalBalcao)}
+                              </div>
+                              <div style={{ fontSize: '8px', fontWeight: 800, color: isPaid ? '#15803d' : '#92400e', textTransform: 'uppercase', lineHeight: '11px' }}>
+                                {isPaid ? 'CONFIRMADO' : 'SEM DESCONTO'}
+                              </div>
+                            </td>
+                            <td style={{ width: '25%', backgroundColor: '#f0fdf4', padding: '12px 8px', borderRadius: '14px', border: '1px solid #bbf7d0', textAlign: 'center', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: '9px', fontWeight: 900, color: '#166534', textTransform: 'uppercase', lineHeight: '12px', marginBottom: '6px' }}>
+                                {isPaid ? 'DESCONTO' : 'ONLINE ANTECIP.'}
+                              </div>
+                              <div style={{ fontSize: '13px', fontWeight: 900, color: '#15803d', lineHeight: '16px', marginBottom: '3px' }}>
+                                {isPaid ? formatCurrency(onlineDiscountAmount) : formatCurrency(booking.total_amount || 0)}
+                              </div>
+                              <div style={{ fontSize: '8px', fontWeight: 900, color: '#166534', textTransform: 'uppercase', lineHeight: '11px' }}>
+                                10% OFF
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
 
-                    {/* Items */}
-                    <div style={{ flex: 1 }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(250, 204, 21, 0.45)' }} />
-                          <span style={{ fontSize: '10px', fontWeight: 900, color: '#064e3b', textTransform: 'uppercase', letterSpacing: '1px' }}>Itens Inclusos</span>
-                          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(250, 204, 21, 0.45)' }} />
-                       </div>
-                       
-                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                          {booking.order_items?.map((item: any, i: number) => {
-                             const rawName = item.product_name || item.product_id || 'Serviço';
-                             const unitPrice = item.unit_price ?? (item.total_price / (item.quantity || 1));
-                             const displayName = formatProductDisplayName(item.product_id, unitPrice, item.product_name);
+                      {!isPaid && (
+                        <div style={{ marginTop: '14px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', padding: '10px 14px', fontSize: '10px', fontWeight: 700, color: '#92400e', lineHeight: '15px' }}>
+                          ⚠️ <strong>Atenção Bilheteria:</strong> O desconto de 10% é exclusivo do site. Se pagar no balcão, o valor é normal sem desconto: <strong>{formatCurrency(valorTotalBalcao)}</strong>.
+                        </div>
+                      )}
 
-                             return (
-                               <div key={i} style={{ width: 'calc(50% - 6px)', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#f8fafc', padding: '10px', borderRadius: '12px', border: '1px solid #f1f5f9' }}>
-                                  <div style={{ backgroundColor: item.is_redeemed ? '#dcfce7' : 'rgba(6, 78, 59, 0.05)', padding: '4px', borderRadius: '50%' }}>
-                                     <CheckCircle2 size={12} color={item.is_redeemed ? "#16a34a" : "rgba(6, 78, 59, 0.4)"} />
-                                  </div>
-                                  <div>
-                                     <p style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', margin: 0, textDecoration: item.is_redeemed ? 'line-through' : 'none', opacity: item.is_redeemed ? 0.5 : 1 }}>
+                      {/* Divisor Itens Inclusos */}
+                      <table
+                        cellPadding={0}
+                        cellSpacing={0}
+                        style={{ width: '100%', marginTop: '20px', marginBottom: '12px', borderCollapse: 'collapse' }}
+                      >
+                        <tbody>
+                          <tr>
+                            <td style={{ width: '35%', verticalAlign: 'middle' }}>
+                              <div style={{ height: '1px', backgroundColor: '#fde047' }} />
+                            </td>
+                            <td style={{ textAlign: 'center', padding: '0 10px', fontSize: '10px', fontWeight: 900, color: '#043d1f', textTransform: 'uppercase', letterSpacing: '1.2px', whiteSpace: 'nowrap' }}>
+                              ITENS INCLUSOS
+                            </td>
+                            <td style={{ width: '35%', verticalAlign: 'middle' }}>
+                              <div style={{ height: '1px', backgroundColor: '#fde047' }} />
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      {/* Grid 2 colunas em tabela para os itens */}
+                      <table
+                        cellPadding={0}
+                        cellSpacing={8}
+                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: '0 -8px' }}
+                      >
+                        <tbody>
+                          {(() => {
+                            const items = booking.order_items || [];
+                            const rows: any[][] = [];
+                            for (let idx = 0; idx < items.length; idx += 2) {
+                              rows.push(items.slice(idx, idx + 2));
+                            }
+                            return rows.map((pair, rIdx) => (
+                              <tr key={rIdx}>
+                                {pair.map((item: any, cIdx: number) => {
+                                  const unitPrice = item.unit_price ?? (item.total_price / (item.quantity || 1));
+                                  const displayName = formatProductDisplayName(item.product_id, unitPrice, item.product_name);
+                                  const isQuad =
+                                    (item.product_id || '').toLowerCase().includes('quad') ||
+                                    (item.product_name || '').toLowerCase().includes('quad');
+                                  const quadSlot = isQuad
+                                    ? (item.metadata?.time_slot ||
+                                      item.metadata?.time ||
+                                      (booking.quad_reservations?.find((q: any) =>
+                                        (q.quad_type || q.type || '').toUpperCase() === (item.product_id || '').toUpperCase() ||
+                                        (item.product_id || '').toUpperCase().includes((q.quad_type || q.type || '').toUpperCase()) ||
+                                        (item.product_name || '').toUpperCase().includes((q.quad_type || q.type || '').toUpperCase())
+                                      )?.time_slot) ||
+                                      booking.quad_reservations?.[0]?.time_slot ||
+                                      '')
+                                    : '';
+
+                                  return (
+                                    <td
+                                      key={cIdx}
+                                      style={{
+                                        width: '50%',
+                                        backgroundColor: '#f8fafc',
+                                        padding: '10px 12px',
+                                        borderRadius: '12px',
+                                        border: '1px solid #e2e8f0',
+                                        verticalAlign: 'middle',
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          fontSize: '12px',
+                                          fontWeight: 800,
+                                          color: '#0f172a',
+                                          lineHeight: '16px',
+                                          textDecoration: item.is_redeemed ? 'line-through' : 'none',
+                                          opacity: item.is_redeemed ? 0.55 : 1,
+                                        }}
+                                      >
+                                        <span style={{ color: item.is_redeemed ? '#16a34a' : '#059669', marginRight: '6px' }}>✓</span>
                                         {item.quantity}x {displayName}
-                                     </p>
-                                     {((item.product_id || '').toLowerCase().includes('quad') || (item.product_name || '').toLowerCase().includes('quad')) && (
-                                        <span style={{ display: 'inline-block', marginTop: '2px', color: '#064e3b', fontWeight: 900, fontSize: '9px', backgroundColor: 'rgba(250, 204, 21, 0.1)', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(250, 204, 21, 0.2)' }}>
-                                           {(item.metadata?.time_slot || 
-                                          item.metadata?.time ||
-                                          (booking.quad_reservations?.find((q: any) => 
-                                            (q.quad_type || q.type || '').toUpperCase() === (item.product_id || '').toUpperCase() || 
-                                            (item.product_id || '').toUpperCase().includes((q.quad_type || q.type || '').toUpperCase()) ||
-                                            (item.product_name || '').toUpperCase().includes((q.quad_type || q.type || '').toUpperCase())
-                                          )?.time_slot) || 
-                                          (booking.quad_reservations?.[0]?.time_slot) || '')}
-                                        </span>
-                                     )}
-                                  </div>
-                               </div>
-                             );
-                          })}
-                       </div>
-                    </div>
-                 </div>
-              </div>
+                                      </div>
+                                      {quadSlot && (
+                                        <div
+                                          style={{
+                                            display: 'inline-block',
+                                            marginTop: '4px',
+                                            color: '#043d1f',
+                                            fontWeight: 900,
+                                            fontSize: '9px',
+                                            backgroundColor: '#fef9c3',
+                                            padding: '2px 6px',
+                                            borderRadius: '4px',
+                                            border: '1px solid #fde047',
+                                            lineHeight: '12px',
+                                          }}
+                                        >
+                                          Horário: {quadSlot}
+                                        </div>
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                                {pair.length === 1 && <td style={{ width: '50%' }} />}
+                              </tr>
+                            ));
+                          })()}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
            </div>
         </div>
       </DialogContent>
