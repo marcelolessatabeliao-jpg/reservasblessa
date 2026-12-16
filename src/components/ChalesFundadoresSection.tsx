@@ -7,7 +7,6 @@ import {
   Flame,
   Home,
   KeyRound,
-  MapPin,
   MessageCircle,
   Ruler,
   Sofa,
@@ -298,16 +297,12 @@ export function ChalesFundadoresSection() {
 
           {/* Chamada para Ação (CTA WhatsApp) em largura total das duas colunas */}
           <div className="lg:col-span-12 rounded-2xl bg-gradient-to-r from-amber-400/20 via-amber-500/15 to-amber-400/10 border border-amber-400/45 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="flex-1 min-w-0">
               <p className="text-sm sm:text-[15px] text-amber-50 font-medium leading-relaxed">
                 Venha conhecer o projeto hoje mesmo, assine o contrato, pegue sua chave{' '}
                 <br className="hidden lg:inline" />
                 e aproveite <strong className="text-amber-300">ainda nesta temporada de férias</strong> o seu próprio refúgio.
               </p>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200/90">
-                <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="whitespace-nowrap">Balneário Lessa — Ariquemes/RO</span>
-              </div>
             </div>
 
             <a
