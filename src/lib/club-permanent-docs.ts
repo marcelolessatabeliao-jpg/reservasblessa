@@ -1067,6 +1067,12 @@ export function applyPermanentDocsToSub(
     attachments: finalAttachments,
     members: updatedMembers.length > 0 ? updatedMembers : sub.members,
     invoices: mergedInvoices,
+    dependentLinkRequests:
+      (primary.dependentLinkRequests && primary.dependentLinkRequests.length > 0)
+        ? primary.dependentLinkRequests
+        : (secondary.dependentLinkRequests && secondary.dependentLinkRequests.length > 0)
+        ? secondary.dependentLinkRequests
+        : sub.dependentLinkRequests,
     updatedAt: new Date(Math.max(subTime, permTime)).toISOString(),
     isModifiedFromSeed: true,
   };

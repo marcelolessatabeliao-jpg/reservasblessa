@@ -7530,7 +7530,7 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       </button>
 
       {/* ALERTA DE PEDIDOS DE VINCULAÇÃO DE DEPENDENTES PENDENTES (PORTAL DO SÓCIO) */}
-      {!selectedSubForDetail && pendingDependentLinkRequests.length > 0 && (
+      {pendingDependentLinkRequests.length > 0 && (
         <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-emerald-50/40 p-4 sm:p-5 shadow-md space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
