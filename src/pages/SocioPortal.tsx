@@ -104,6 +104,7 @@ import {
   getContractedDependentSlots,
   saveSocioDependentSlot,
   doesSubscriptionAllowDependents,
+  isSubscriptionFamilyPublicidade,
   addSocioDependentWithProof,
   unlinkDependentFromSocioPortal,
   lookupMemberByCpfForLinkRequest,
@@ -3486,24 +3487,45 @@ const SocioPortal: React.FC = () => {
                     </div>
                   )}
 
-                  {/* SEÇÃO: ADICIONAR DEPENDENTE COM BENEFÍCIO GRATUITO (PCD/TEA, KIDS OU VITALÍCIO 60+) NOS PLANOS PAGOS */}
-                  {doesSubscriptionAllowDependents(subscription) && (
+                  {/* SEÇÃO: ADICIONAR DEPENDENTE COM BENEFÍCIO GRATUITO (E DEPENDENTES LESSA FAMILY) */}
+                  {doesSubscriptionAllowDependents(subscription) && (() => {
+                    const isFamilySub = isSubscriptionFamilyPublicidade(subscription);
+                    return (
                     <div className="pt-4 border-t border-slate-200 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <h4 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
                             <UserPlus className="w-4 h-4 text-emerald-700" />
-                            Vincular Dependente com Isenção (PCD / TEA, Kids ou 60+)
+                            {isFamilySub
+                              ? 'Vincular Dependente (Cônjuge / Filho, Kids, PCD/TEA ou 60+)'
+                              : 'Vincular Dependente com Isenção (PCD / TEA, Kids ou 60+)'}
                           </h4>
                           <p className="text-xs text-slate-600">
-                            Adicione dependentes com benefício gratuito diretamente ao seu cadastro e carteirinhas. <strong>O envio do comprovante é obrigatório</strong> e a carteirinha é ativada após validação pela administração.
+                            {isFamilySub ? (
+                              <>
+                                Adicione cônjuge, filhos ou dependentes com isenção diretamente ao seu plano Lessa Family. <strong>O envio do comprovante é obrigatório</strong> e a carteirinha é ativada após validação pela administração.
+                              </>
+                            ) : (
+                              <>
+                                Adicione dependentes com benefício gratuito diretamente ao seu cadastro e carteirinhas. <strong>O envio do comprovante é obrigatório</strong> e a carteirinha é ativada após validação pela administração.
+                              </>
+                            )}
                           </p>
                         </div>
                         <Button
                           type="button"
                           size="sm"
                           variant={showAddFreeDepForm ? 'outline' : 'default'}
-                          onClick={() => setShowAddFreeDepForm((prev) => !prev)}
+                          onClick={() => {
+                            setShowAddFreeDepForm((prev) => {
+                              const next = !prev;
+                              if (next && isFamilySub) {
+                                setNewFreeDepModality('PUBLICIDADE');
+                                setNewFreeDepKinship('Filho(a)');
+                              }
+                              return next;
+                            });
+                          }}
                           className={
                             showAddFreeDepForm
                               ? 'border-slate-300 text-slate-700 font-bold text-xs h-9 shrink-0'
@@ -3514,7 +3536,10 @@ const SocioPortal: React.FC = () => {
                             <>Fechar Formulário</>
                           ) : (
                             <>
-                              <UserPlus className="w-3.5 h-3.5 mr-1.5" /> + Adicionar Dependente (TEA / Kids / 60+)
+                              <UserPlus className="w-3.5 h-3.5 mr-1.5" />{' '}
+                              {isFamilySub
+                                ? '+ Adicionar Dependente (Cônjuge / Filho / Kids / 60+)'
+                                : '+ Adicionar Dependente (TEA / Kids / 60+)'}
                             </>
                           )}
                         </Button>
@@ -3527,6 +3552,16 @@ const SocioPortal: React.FC = () => {
                           badge: string;
                           desc: string;
                         }> = [
+                          ...(isFamilySub
+                            ? [
+                                {
+                                  code: 'PUBLICIDADE' as SocioPortalFreeDependentModality,
+                                  label: 'Dependente Lessa Family (Cônjuge / Filho)',
+                                  badge: 'INCLUSO NO FAMILY (R$ 0,00)',
+                                  desc: 'Exige RG com filiação, Certidão de Nascimento ou Casamento/União Estável',
+                                },
+                              ]
+                            : []),
                           {
                             code: 'PCD_TEA',
                             label: 'Lessa Inclusão (PCD e TEA)',
@@ -3550,12 +3585,12 @@ const SocioPortal: React.FC = () => {
 
                         return (
                           <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/30 p-4 sm:p-5 space-y-4">
-                            {/* Escolha da categoria gratuita */}
+                            {/* Escolha da categoria */}
                             <div className="space-y-2">
                               <label className="block text-xs font-black text-slate-800 uppercase">
                                 1. Selecione a Categoria do Dependente *
                               </label>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <div className={`grid grid-cols-1 gap-2.5 ${freeDepOptions.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
                                 {freeDepOptions.map((opt) => {
                                   const active = newFreeDepModality === opt.code;
                                   return (
@@ -3564,7 +3599,7 @@ const SocioPortal: React.FC = () => {
                                       type="button"
                                       onClick={() => {
                                         setNewFreeDepModality(opt.code);
-                                        if (opt.code === 'KIDS') setNewFreeDepKinship('Filho(a)');
+                                        if (opt.code === 'KIDS' || opt.code === 'PUBLICIDADE') setNewFreeDepKinship('Filho(a)');
                                         else if (opt.code === 'IDOSO_60') setNewFreeDepKinship('Pai/Mãe');
                                       }}
                                       className={`text-left p-3 rounded-xl border-2 transition-all ${
@@ -3802,7 +3837,8 @@ const SocioPortal: React.FC = () => {
                         </a>
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </TabsContent>
 

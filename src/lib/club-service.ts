@@ -8213,7 +8213,7 @@ export const doesSubscriptionAllowDependents = (
   return doesSubscriptionAllowDependents(sub.planSummaryLabel || titular?.modalityName || titCode);
 };
 
-export const SOCIO_PORTAL_FREE_DEPENDENT_MODALITIES = ['PCD_TEA', 'KIDS', 'IDOSO_60'] as const;
+export const SOCIO_PORTAL_FREE_DEPENDENT_MODALITIES = ['PCD_TEA', 'KIDS', 'IDOSO_60', 'PUBLICIDADE'] as const;
 export type SocioPortalFreeDependentModality = (typeof SOCIO_PORTAL_FREE_DEPENDENT_MODALITIES)[number];
 
 /**
@@ -8285,6 +8285,10 @@ export const addSocioDependentWithProof = async (
 
   if (!SOCIO_PORTAL_FREE_DEPENDENT_MODALITIES.includes(input.modalityCode)) {
     throw new Error('Modalidade não permitida para inclusão direta pelo Portal do Sócio.');
+  }
+
+  if (input.modalityCode === 'PUBLICIDADE' && !isSubscriptionFamilyPublicidade(sub)) {
+    throw new Error('A inclusão de dependente Lessa Family (Cônjuge / Filho) está disponível apenas para assinantes do plano Lessa Family.');
   }
 
   const cleanName = input.fullName.trim().toUpperCase();
@@ -8400,6 +8404,8 @@ export const addSocioDependentWithProof = async (
         ? 'Expira ao completar 12 anos (transição para plano pago)'
         : mod.code === 'PCD_TEA'
         ? 'Dependente Lessa Inclusão (PCD/TEA) — aguardando validação do laudo/CIPTEA'
+        : mod.code === 'PUBLICIDADE'
+        ? 'Dependente Lessa Family (Cônjuge / Filho) — aguardando validação de RG/Certidão'
         : 'Dependente Vitalício 60+ — aguardando validação de RG/CNH',
     kinship: (input.kinship || (mod.code === 'KIDS' ? 'Filho(a)' : 'Dependente')).trim(),
     monthlyValue: 0,
