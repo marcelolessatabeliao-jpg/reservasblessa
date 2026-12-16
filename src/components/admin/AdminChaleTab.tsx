@@ -2201,6 +2201,19 @@ export function AdminChaleTab({
         logging: false,
         scrollX: 0,
         scrollY: 0,
+        onclone: (clonedDoc) => {
+          // Compensa o deslocamento vertical de baseline do html2canvas nos balões (Chalé XX e PAGO OK ✓)
+          clonedDoc.querySelectorAll<HTMLElement>('[data-h2c-pill="chale"]').forEach((el) => {
+            el.style.paddingTop = '1px';
+            el.style.paddingBottom = '13px';
+            el.style.lineHeight = '14px';
+          });
+          clonedDoc.querySelectorAll<HTMLElement>('[data-h2c-pill="status"]').forEach((el) => {
+            el.style.paddingTop = '1px';
+            el.style.paddingBottom = '11px';
+            el.style.lineHeight = '13px';
+          });
+        },
       });
       const dataUrl = canvas.toDataURL('image/png');
       setVoucherImageGenerated(dataUrl);
@@ -4634,13 +4647,14 @@ export function AdminChaleTab({
                     VOUCHER DE HOSPEDAGEM
                   </h3>
                   <div
+                    data-h2c-pill="chale"
                     style={{
                       display: 'inline-block',
                       backgroundColor: '#f59e0b',
                       color: '#02170c',
                       textAlign: 'center',
-                      lineHeight: '1',
-                      padding: '6px 20px 8px 20px',
+                      lineHeight: '14px',
+                      padding: '7px 20px',
                       borderRadius: '9999px',
                       fontSize: '12px',
                       fontWeight: 900,
@@ -4811,21 +4825,24 @@ export function AdminChaleTab({
                 <div className="flex items-center justify-between pt-1">
                   <div className="space-y-1">
                     <span style={{ color: '#a7f3d0' }} className="text-[10px] uppercase font-bold block">Status Pagamento:</span>
-                    <div style={{
-                      display: 'inline-block',
-                      backgroundColor: voucherRes.status === 'paid' ? '#10b981' : '#f59e0b',
-                      color: '#02170c',
-                      textAlign: 'center',
-                      lineHeight: '1',
-                      padding: '5px 14px 7px 14px',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      fontWeight: 900,
-                      letterSpacing: '0.02em',
-                      whiteSpace: 'nowrap',
-                      verticalAlign: 'middle',
-                      boxSizing: 'border-box'
-                    }}>
+                    <div
+                      data-h2c-pill="status"
+                      style={{
+                        display: 'inline-block',
+                        backgroundColor: voucherRes.status === 'paid' ? '#10b981' : '#f59e0b',
+                        color: '#02170c',
+                        textAlign: 'center',
+                        lineHeight: '13px',
+                        padding: '6px 14px',
+                        borderRadius: '8px',
+                        fontSize: '11px',
+                        fontWeight: 900,
+                        letterSpacing: '0.02em',
+                        whiteSpace: 'nowrap',
+                        verticalAlign: 'middle',
+                        boxSizing: 'border-box'
+                      }}
+                    >
                       {voucherRes.status === 'paid' ? 'PAGO OK ✓' : 'A PAGAR'}
                     </div>
                     <span style={{ color: '#ffffff', lineHeight: '1.3' }} className="text-[12px] font-black block pt-1">
