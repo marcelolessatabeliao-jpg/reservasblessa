@@ -585,13 +585,13 @@ export default function ChalesFundadoresPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-transparent to-[#022112]/35" />
         </motion.div>
 
-        {/* Copy principal alinhada bem à esquerda para valorizar a imagem à direita */}
-        <div className="w-full max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12 pt-14 pb-10 sm:pt-20 sm:pb-14 relative z-10 flex-1 flex items-center">
+        {/* Copy principal alinhada bem à lateral esquerda para valorizar a imagem à direita */}
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 pt-14 pb-10 sm:pt-20 sm:pb-14 relative z-10 flex-1 flex items-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.12 }}
-            className="max-w-[500px] space-y-6"
+            className="max-w-[460px] space-y-6"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-xs font-bold text-white backdrop-blur-sm">
               <span className="relative flex h-2 w-2 shrink-0">

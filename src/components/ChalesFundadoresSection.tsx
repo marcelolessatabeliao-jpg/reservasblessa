@@ -122,7 +122,7 @@ export function ChalesFundadoresSection() {
               aria-label="Ampliar imagem oficial do Lançamento Coleção Fundadores"
             >
               <img
-                src="/chales-fundadores/chale-fundadores-v2.jpg"
+                src="/chales-fundadores/banner-entrada-programada.jpg"
                 alt="Lançamento Coleção Fundadores — 5 Chalés Harmonia no Balneário Lessa"
                 className="w-full h-auto object-cover"
                 loading="lazy"
@@ -323,7 +323,7 @@ export function ChalesFundadoresSection() {
           </DialogHeader>
           <div className="max-h-[82vh] overflow-y-auto rounded-xl">
             <img
-              src="/chales-fundadores/chale-fundadores-v2.jpg"
+              src="/chales-fundadores/banner-entrada-programada.jpg"
               alt="Flyer oficial Lançamento Coleção Fundadores — Chalés Harmonia"
               className="w-full h-auto rounded-xl"
             />

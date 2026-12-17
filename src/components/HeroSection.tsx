@@ -345,37 +345,40 @@ export function HeroSection() {
     return (
       <section
         id="inicio"
-        className="relative min-h-[68vh] sm:min-h-[80vh] flex flex-col justify-between overflow-hidden bg-[#022112]"
+        className="relative min-h-[68vh] sm:min-h-[80vh] flex flex-col justify-between bg-[#022112]"
       >
-        {/* Foto limpa em destaque do Chalé Harmonia (mobile: exterior ao entardecer | desktop: interior A-frame) */}
-        <motion.div
-          initial={{ scale: 1.05 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 2.2, ease: [0.2, 0.7, 0.2, 1] }}
-          className={`absolute inset-y-0 right-0 w-full ${
-            isOverlayVisible ? 'lg:w-[72%]' : 'lg:w-full'
-          } transition-[width] duration-1000 ease-out pointer-events-none z-0`}
-        >
-          <img
-            src={launchImgSrc}
-            alt="Chalé Harmonia mobiliado no Balneário Lessa"
-            fetchPriority="high"
-            className="w-full h-full object-cover object-center"
-          />
-          {/* Degradê entra suavemente após 2s (ou some quando o usuário clica no ícone de olho) */}
+        {/* Wrapper com overflow-hidden apenas na foto (assim a onda inferior cobre 100% da emenda sem linha preta) */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+          {/* Foto limpa em destaque do Chalé Harmonia (mobile: exterior ao entardecer | desktop: interior A-frame) */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: isOverlayVisible ? 1 : 0 }}
-            transition={{ duration: 0.85, ease: 'easeInOut' }}
-            className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/80 lg:via-[#022112]/55 to-transparent"
-          />
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: isOverlayVisible ? 1 : 0 }}
-            transition={{ duration: 0.85, ease: 'easeInOut' }}
-            className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/45"
-          />
-        </motion.div>
+            initial={{ scale: 1.05 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 2.2, ease: [0.2, 0.7, 0.2, 1] }}
+            className={`absolute inset-y-0 right-0 w-full ${
+              isOverlayVisible ? 'lg:w-[75%]' : 'lg:w-full'
+            } transition-[width] duration-1000 ease-out`}
+          >
+            <img
+              src={launchImgSrc}
+              alt="Chalé Harmonia mobiliado no Balneário Lessa"
+              fetchPriority="high"
+              className="w-full h-full object-cover object-center"
+            />
+            {/* Degradê entra suavemente após 2s (ou some quando o usuário clica no ícone de olho) */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: isOverlayVisible ? 1 : 0 }}
+              transition={{ duration: 0.85, ease: 'easeInOut' }}
+              className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/80 lg:via-[#022112]/50 to-transparent"
+            />
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: isOverlayVisible ? 1 : 0 }}
+              transition={{ duration: 0.85, ease: 'easeInOut' }}
+              className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/45"
+            />
+          </motion.div>
+        </div>
 
         {/* Botão discreto de Olho para ver a imagem limpa sem textos/degradê */}
         <button
@@ -413,12 +416,12 @@ export function HeroSection() {
             y: isOverlayVisible ? 0 : 14,
           }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative z-10 w-full max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 pb-14 sm:pt-24 sm:pb-20 flex-1 flex flex-col justify-between gap-5 sm:gap-7 ${
+          className={`relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 pt-20 pb-14 sm:pt-24 sm:pb-20 flex-1 flex flex-col justify-between gap-5 sm:gap-7 ${
             isOverlayVisible ? 'pointer-events-auto' : 'pointer-events-none select-none'
           }`}
         >
-          {/* Bloco do Grande Lançamento dos Chalés (bem à esquerda no desktop para valorizar a foto) */}
-          <div className="max-w-[500px] space-y-3 sm:space-y-4 text-left">
+          {/* Bloco do Grande Lançamento dos Chalés (bem à lateral esquerda no desktop) */}
+          <div className="max-w-[460px] space-y-3 sm:space-y-4 text-left">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[10.5px] sm:text-xs font-bold text-white backdrop-blur-sm whitespace-nowrap">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
@@ -461,9 +464,9 @@ export function HeroSection() {
                   }}
                   className="rounded-full"
                 >
-                  <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-sm sm:text-base uppercase tracking-wide rounded-full px-7 sm:px-8 h-11 sm:h-12 shadow-[0_10px_28px_rgba(245,158,11,0.4)]">
+                  <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase tracking-wide rounded-full px-4 sm:px-5 h-10 sm:h-11 gap-1.5 shadow-[0_10px_28px_rgba(245,158,11,0.4)]">
                     <span>Saiba Mais</span>
-                    <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </Button>
                 </motion.div>
               </Link>
@@ -535,10 +538,10 @@ export function HeroSection() {
         </motion.div>
 
         {/* Transição ondulada sem linha preta */}
-        <div className="absolute -bottom-[2px] left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
+        <div className="absolute -bottom-[3px] left-0 w-full overflow-hidden leading-none z-20 pointer-events-none">
           <svg
-            className="relative block w-[calc(100%+2px)] -ml-[1px] h-[28px] sm:h-[48px] translate-y-[1px]"
-            viewBox="0 0 1200 120"
+            className="relative block w-full h-[30px] sm:h-[50px]"
+            viewBox="0 0 1200 124"
             preserveAspectRatio="none"
           >
             <defs>
@@ -549,7 +552,7 @@ export function HeroSection() {
               </linearGradient>
             </defs>
             <path
-              d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
+              d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V124H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
               fill="url(#heroWaveLaunchMatch)"
             />
           </svg>
