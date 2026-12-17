@@ -42,17 +42,17 @@ const MEDIA_SLOTS = {
   secondLotTeaser: '/chales-fundadores/lote-2-em-breve.webp',
   splitCardChale: '/chales-fundadores/chale-exterior-entardecer.webp',
   splitCardComplexo: '/images/hero-webp/cachoeira-nova-larga.webp',
-  investorBanner: '/chales-fundadores/banner-familia-renda.webp',
+  entryBanner: '/chales-fundadores/banner-entrada-programada.jpg',
   catalogPdf: '/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf',
   contractDocx: '/chales-fundadores/Contrato_V5_Fundadores.docx',
 };
 
-const CATALOG_PAGES = Array.from({ length: 9 }, (_, i) => {
+const CATALOG_PAGES = Array.from({ length: 11 }, (_, i) => {
   const num = String(i + 1).padStart(2, '0');
   return {
     page: i + 1,
-    src: `/chales-fundadores/catalogo-pages/pagina-${num}.webp`,
-    title: `Catálogo Oficial — Página ${num} de 09`,
+    src: `/chales-fundadores/catalogo-pages/${num}_Feed.jpg`,
+    title: `Catálogo Oficial — Página ${num} de 11`,
   };
 });
 
@@ -164,13 +164,6 @@ const PURCHASE_STEPS = [
   { num: '04', title: 'Vistoria conjunta', desc: 'Conferência completa das instalações, mobília e inventário do Anexo I.' },
   { num: '05', title: 'Entrega das chaves', desc: 'Acesso privativo 24h liberado imediatamente para sua família.' },
   { num: '06', title: 'Uso ou locação', desc: 'Desfrute quando quiser ou ative a locação por temporada (gestão 25%).' },
-];
-
-const INVESTOR_PILLARS = [
-  { num: '01', title: 'Pronta entrega real', desc: 'Restam apenas 3 unidades mobiliadas no 1º lote para uso imediato.' },
-  { num: '02', title: 'Parque em operação', desc: 'Fluxo turístico validado e diárias reais já praticadas no site.' },
-  { num: '03', title: 'Taxa única de 25%', desc: 'Na gestão administrada, limpeza, enxoval e operação já estão inclusos.' },
-  { num: '04', title: 'Patrimônio flexível', desc: 'Revenda permitida, saída sem multa (60 dias) e Programa Lessa Upgrade.' },
 ];
 
 const CONTRACT_CLAUSES = [
@@ -754,58 +747,119 @@ export default function ChalesFundadoresPage() {
             viewport={{ once: true, amount: 0.15 }}
             className="space-y-10 pt-4"
           >
-            {/* Chamada Publicitária Principal */}
-            <div className="rounded-[28px] bg-gradient-to-br from-[#022112] via-[#063b21] to-[#042b18] text-white border-2 border-amber-400/60 p-6 sm:p-10 shadow-2xl text-center space-y-5">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest">
-                <Sparkles className="w-3.5 h-3.5" /> Coleção Especial Harmonia • Exclusivo para os 12 Fundadores
-              </span>
-              <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight max-w-3xl mx-auto">
-                Seu próprio chalé no Balneário Lessa começa aqui!
-              </h3>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-                <div className="text-sm sm:text-base font-bold text-emerald-100">
-                  Pagamento inicial a partir de
-                </div>
-                <div className="font-display text-4xl sm:text-5xl font-black text-amber-400 leading-none">
-                  R$ 5.000
-                </div>
-                <span className="px-3.5 py-1 rounded-full bg-white/10 border border-amber-400/40 text-amber-200 text-xs font-black uppercase">
-                  Parcele sua entrada em até 6 vezes
+            {/* Chamada Publicitária Principal + Banner Oficial de Entrada Programada */}
+            <div className="rounded-[28px] bg-gradient-to-br from-[#022112] via-[#063b21] to-[#042b18] text-white border-2 border-amber-400/60 p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest">
+                  <Sparkles className="w-3.5 h-3.5" /> Coleção Especial Harmonia • Exclusivo para os 12 Fundadores
                 </span>
-              </div>
-              <p className="text-sm sm:text-base text-emerald-50/85 max-w-2xl mx-auto leading-relaxed">
-                Programe a entrega do seu chalé mobiliado, aproveite momentos especiais com sua família e gere renda com locações nos períodos livres.
-              </p>
+                <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight">
+                  Seu próprio chalé no Balneário Lessa começa aqui!
+                </h3>
+                <div className="flex flex-col sm:flex-row items-center lg:items-baseline justify-center lg:justify-start gap-2 sm:gap-3 flex-wrap">
+                  <div className="text-sm sm:text-base font-bold text-emerald-100">
+                    Pagamento inicial a partir de
+                  </div>
+                  <div className="font-display text-4xl sm:text-5xl font-black text-amber-400 leading-none">
+                    R$ 5.000
+                  </div>
+                  <span className="px-3.5 py-1 rounded-full bg-white/10 border border-amber-400/40 text-amber-200 text-xs font-black uppercase">
+                    Parcele sua entrada em até 6 vezes
+                  </span>
+                </div>
+                <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed">
+                  Programe a entrega do seu chalé mobiliado, aproveite momentos especiais com sua família e gere renda com locações nos períodos livres.
+                </p>
 
-              {/* 3 Resumos Financeiros */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto pt-2 text-left">
-                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
-                    Chalé Harmonia Mobiliado (À Vista)
-                  </span>
-                  <strong className="font-display text-2xl font-black text-amber-400 block mt-0.5">
-                    R$ 82.320,00
-                  </strong>
-                  <span className="text-[11px] text-emerald-100/75">16% OFF vs 2º lote (R$ 98 mil sem mobília)</span>
+                {/* 3 Resumos Financeiros */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-left">
+                  <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                      Chalé Mobiliado (À Vista)
+                    </span>
+                    <strong className="font-display text-xl sm:text-2xl font-black text-amber-400 block mt-0.5">
+                      R$ 82.320,00
+                    </strong>
+                    <span className="text-[11px] text-emerald-100/75">16% OFF vs 2º lote (R$ 98 mil)</span>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                      Entrada Total de 50%
+                    </span>
+                    <strong className="font-display text-xl sm:text-2xl font-black text-white block mt-0.5">
+                      R$ 41.160,00
+                    </strong>
+                    <span className="text-[11px] text-emerald-100/75">Sem acréscimos na 1ª etapa</span>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                      Saldo (Sem Banco)
+                    </span>
+                    <strong className="font-display text-xl sm:text-2xl font-black text-white block mt-0.5">
+                      12× R$ 3.892,00
+                    </strong>
+                    <span className="text-[11px] text-emerald-100/75">Total R$ 87.864 • 30d após entrega</span>
+                  </div>
                 </div>
-                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
-                    Entrada Total de 50%
-                  </span>
-                  <strong className="font-display text-2xl font-black text-white block mt-0.5">
-                    R$ 41.160,00
-                  </strong>
-                  <span className="text-[11px] text-emerald-100/75">Sem acréscimos na composição da entrada</span>
+
+                {/* Ações rápidas: Baixar Banner e Ler/Baixar Contrato */}
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-2">
+                  <a
+                    href={MEDIA_SLOTS.entryBanner}
+                    download="Banner_Entrada_Programada_Chales_Fundadores.jpg"
+                  >
+                    <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-5 h-10">
+                      <Download className="w-4 h-4 mr-1.5" /> Baixar Banner
+                    </Button>
+                  </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setContractModalOpen(true)}
+                    className="bg-white/10 hover:bg-white/20 text-white border-white/30 font-bold text-xs uppercase rounded-full px-5 h-10 cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato
+                  </Button>
+                  <a
+                    href={MEDIA_SLOTS.contractDocx}
+                    download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="bg-transparent hover:bg-white/10 text-emerald-100 border-white/25 font-bold text-xs uppercase rounded-full px-4 h-10"
+                    >
+                      <Download className="w-4 h-4 mr-1.5" /> Baixar .DOCX
+                    </Button>
+                  </a>
                 </div>
-                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
-                    Saldo Parcelado (Sem Banco)
-                  </span>
-                  <strong className="font-display text-2xl font-black text-white block mt-0.5">
-                    12× R$ 3.892,00
-                  </strong>
-                  <span className="text-[11px] text-emerald-100/75">Total a prazo R$ 87.864 • 1ª parcela 30d após entrega</span>
-                </div>
+              </div>
+
+              {/* Imagem do Banner de Entrada Programada ao lado */}
+              <div className="lg:col-span-5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxImage({
+                      src: MEDIA_SLOTS.entryBanner,
+                      title: 'Coleção 12 Fundadores — Entrada Programada a partir de R$ 5.000',
+                    })
+                  }
+                  className="group relative block w-full max-w-[420px] mx-auto rounded-2xl overflow-hidden border-2 border-amber-400/70 shadow-2xl cursor-zoom-in"
+                  aria-label="Ampliar banner de entrada programada"
+                >
+                  <img
+                    src={MEDIA_SLOTS.entryBanner}
+                    alt="Coleção 12 Fundadores — Entrada Programada a partir de R$ 5.000 em até 6x"
+                    className="w-full h-auto block object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 flex justify-center">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-amber-300 text-xs font-bold">
+                      <ZoomIn className="w-3.5 h-3.5" /> Ampliar imagem
+                    </span>
+                  </div>
+                </button>
               </div>
             </div>
 
@@ -1161,7 +1215,7 @@ export default function ChalesFundadoresPage() {
             </div>
           </div>
 
-          {/* Sub-bloco B: Carrossel Oficial do Catálogo V8 (9 páginas) */}
+          {/* Sub-bloco B: Carrossel Oficial do Catálogo (11 páginas sem sobras laterais) */}
           <div id="catalogo" className="space-y-8 pt-4">
             <motion.div
               variants={fadeUp}
@@ -1172,32 +1226,43 @@ export default function ChalesFundadoresPage() {
             >
               <div className="space-y-2 max-w-2xl">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400">
-                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 9 Páginas
+                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 11 Páginas
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.1]">
                   Conheça o projeto página por página.{' '}
                   <span className="text-[#7da390]">Sem precisar baixar nada.</span>
                 </h2>
               </div>
-              <a
-                href={MEDIA_SLOTS.catalogPdf}
-                download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-6 h-11">
-                  <Download className="w-4 h-4 mr-1.5" /> Baixar Catálogo PDF
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={MEDIA_SLOTS.catalogPdf}
+                  download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-6 h-11">
+                    <Download className="w-4 h-4 mr-1.5" /> Baixar Catálogo PDF
+                  </Button>
+                </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setContractModalOpen(true)}
+                  className="bg-white/10 hover:bg-white/20 text-white border-white/25 font-bold text-xs uppercase rounded-full px-5 h-11 cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato
                 </Button>
-              </a>
+              </div>
             </motion.div>
 
-            <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-4 sm:p-6 space-y-4 shadow-2xl">
-              <div className="relative rounded-2xl overflow-hidden bg-black/50 flex items-center justify-center">
+            <div className="space-y-5">
+              {/* Palco ajustado exatamente à largura da imagem 4:5 (sem laterais escuras sobrando) */}
+              <div className="relative max-w-[520px] mx-auto">
                 <button
                   type="button"
                   onClick={() => setCatalogIdx((prev) => (prev - 1 + CATALOG_PAGES.length) % CATALOG_PAGES.length)}
                   aria-label="Página anterior"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/70 hover:bg-amber-400 hover:text-[#022112] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute left-2 sm:-left-16 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -1205,12 +1270,12 @@ export default function ChalesFundadoresPage() {
                 <button
                   type="button"
                   onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
-                  className="block w-full cursor-pointer"
+                  className="group relative block w-full rounded-[24px] overflow-hidden border-2 border-amber-400/50 shadow-2xl cursor-zoom-in"
                 >
                   <img
                     src={activeCatalogPage.src}
                     alt={activeCatalogPage.title}
-                    className="w-full max-h-[600px] object-contain mx-auto"
+                    className="w-full h-auto block"
                   />
                 </button>
 
@@ -1218,25 +1283,33 @@ export default function ChalesFundadoresPage() {
                   type="button"
                   onClick={() => setCatalogIdx((prev) => (prev + 1) % CATALOG_PAGES.length)}
                   aria-label="Próxima página"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/70 hover:bg-amber-400 hover:text-[#022112] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute right-2 sm:-right-16 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
-
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/75 border border-amber-400/50 text-xs font-black text-amber-200 pointer-events-none flex items-center gap-2">
-                  <span>Página {activeCatalogPage.page} de {CATALOG_PAGES.length}</span>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1"><ZoomIn className="w-3 h-3" /> Ampliar</span>
-                </div>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
+              {/* Indicador discreto abaixo da imagem (sem tampar o rodapé do catálogo) */}
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#063b21] hover:bg-[#0a4f2d] border border-amber-400/50 text-xs font-black text-amber-200 transition-colors cursor-pointer"
+                >
+                  <span>Página {activeCatalogPage.page} de {CATALOG_PAGES.length}</span>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1"><ZoomIn className="w-3.5 h-3.5" /> Ampliar</span>
+                </button>
+              </div>
+
+              {/* Miniaturas das 11 páginas na proporção exata 4:5 */}
+              <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
                 {CATALOG_PAGES.map((p, idx) => (
                   <button
                     key={p.src}
                     type="button"
                     onClick={() => setCatalogIdx(idx)}
-                    className={`relative rounded-xl overflow-hidden border-2 aspect-[3/4] transition-all cursor-pointer ${
+                    className={`relative rounded-xl overflow-hidden border-2 aspect-[4/5] transition-all cursor-pointer ${
                       idx === catalogIdx
                         ? 'border-amber-400 ring-2 ring-amber-400/40 scale-[1.03]'
                         : 'border-white/15 opacity-70 hover:opacity-100'
@@ -1255,152 +1328,9 @@ export default function ChalesFundadoresPage() {
       </section>
 
       {/* =====================================================================
-          4. PARA INVESTIDORES + BANNER SEPARADO + 4 PILARES (LIGHT)
-      ===================================================================== */}
-      <section id="investidores" className="bg-[#F5F7F5] text-[#022112] py-20 sm:py-24 px-4">
-        <div className="container mx-auto max-w-[1200px] space-y-12">
-          {/* Top Split Header (idêntico ao #investidores da HA Casa) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <motion.div
-              variants={fadeUp}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-              className="lg:col-span-7 space-y-2"
-            >
-              <span className="text-xs font-black uppercase tracking-widest text-amber-600 block">
-                Para investidores e parceiros
-              </span>
-              <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.08] text-[#022112]">
-                Do refúgio de família à renda com hospedagem.
-              </h2>
-            </motion.div>
-
-            <motion.div
-              variants={fadeUp}
-              custom={0.08}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-              className="lg:col-span-5 space-y-3"
-            >
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-5xl sm:text-6xl font-black text-amber-500 leading-none">
-                  25%
-                </span>
-                <span className="text-sm font-bold text-slate-700 leading-snug">
-                  taxa única de gestão administrada — já inclui limpeza, enxoval e toda a operação.
-                </span>
-              </div>
-              <a href="#simulador" className="inline-block">
-                <Button className="bg-[#022112] hover:bg-[#063b21] text-white font-black text-xs uppercase rounded-full px-6 h-11">
-                  Simular rendimento agora <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </a>
-            </motion.div>
-          </div>
-
-          {/* Banner do Investidor Separado em destaque */}
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            className="rounded-[28px] bg-white border border-emerald-200/80 shadow-xl p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-          >
-            <div className="lg:col-span-5">
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxImage({
-                    src: MEDIA_SLOTS.investorBanner,
-                    title: 'Banner Oficial do Investidor — Coleção Fundadores',
-                  })
-                }
-                className="group relative block w-full rounded-2xl overflow-hidden border-2 border-amber-400/60 shadow-lg cursor-pointer"
-              >
-                <img
-                  src={MEDIA_SLOTS.investorBanner}
-                  alt="Banner Oficial do Investidor — Chalés Fundadores"
-                  className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  loading="lazy"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 flex justify-center">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-amber-300 text-xs font-bold">
-                    <ZoomIn className="w-3.5 h-3.5" /> Ampliar banner
-                  </span>
-                </div>
-              </button>
-            </div>
-
-            <div className="lg:col-span-7 space-y-5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" /> Banner Oficial do Investidor
-              </span>
-              <h3 className="font-display text-2xl sm:text-3xl font-black text-[#022112] leading-tight">
-                Tudo resumido em uma lâmina para você avaliar ou compartilhar
-              </h3>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Confira o material de resumo oficial com a oferta dos 12 Fundadores, acesse o contrato completo ou baixe o banner para enviar a sócios e familiares.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={MEDIA_SLOTS.investorBanner}
-                  download="Banner_Investidor_Chales_Fundadores.webp"
-                >
-                  <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-6 h-11">
-                    <Download className="w-4 h-4 mr-1.5" /> Baixar Banner
-                  </Button>
-                </a>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setContractModalOpen(true)}
-                  className="border-2 border-[#022112] text-[#022112] hover:bg-emerald-50 font-black text-xs uppercase rounded-full px-6 h-11 cursor-pointer"
-                >
-                  <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato
-                </Button>
-                <a
-                  href={MEDIA_SLOTS.contractDocx}
-                  download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs uppercase rounded-full px-5 h-11"
-                  >
-                    <Download className="w-4 h-4 mr-1.5" /> Baixar .DOCX
-                  </Button>
-                </a>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 4 Pilares numerados 01-04 (idêntico à base do #investidores HA Casa) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
-            {INVESTOR_PILLARS.map((p, idx) => (
-              <motion.div
-                key={p.num}
-                variants={fadeUp}
-                custom={idx * 0.06}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                className="border-t-2 border-emerald-900/20 pt-4 space-y-1.5"
-              >
-                <span className="font-display text-sm font-black text-amber-600">{p.num}</span>
-                <h4 className="font-display text-base font-black text-[#022112]">{p.title}</h4>
-                <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
           5. O QUE ESTÁ INCLUSO (DARK · CHECKLIST 2×4 IGUAL AO #KIT HA CASA)
       ===================================================================== */}
-      <section id="incluso" className="bg-[#022112] text-white py-20 sm:py-24 px-4">
+      <section id="incluso" className="bg-[#022112] text-white border-t border-white/10 py-20 sm:py-24 px-4">
         <div className="container mx-auto max-w-[1200px] space-y-10">
           <motion.div
             variants={fadeUp}
