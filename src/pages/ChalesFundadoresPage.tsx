@@ -285,7 +285,17 @@ const FAQ_CATEGORIES: FaqCategory[] = [
 
 const MONTHLY_FEE = 600;
 const CASH_PRICE = 82320;
+const TOTAL_DOWN_PAYMENT = 41160;
 const INSTALLMENT_VALUE = 3892;
+
+const ENTRY_MODALITIES = [
+  { label: 'Entrada integral', detail: 'R$ 41.160', initial: 40000, parts: 1, full: true },
+  { label: 'Entrada em 3 vezes', detail: '3× R$ 13.720', initial: 13720, parts: 2, full: false },
+  { label: 'Entrada em 4 vezes', detail: '4× R$ 10.290', initial: 10290, parts: 3, full: false },
+  { label: 'Entrada em 6 vezes', detail: '6× R$ 6.860', initial: 6860, parts: 5, full: false },
+  { label: 'Entrada reduzida', detail: 'R$ 5.000 + 5× R$ 7.232', initial: 5000, parts: 5, full: false },
+  { label: 'Entrada personalizada', detail: 'R$ 5.000 + intermediárias negociadas', initial: 5000, parts: 4, full: false },
+];
 
 const fadeUp = {
   hidden: { opacity: 0, y: 22 },
@@ -301,6 +311,22 @@ export default function ChalesFundadoresPage() {
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string } | null>(null);
   const [catalogIdx, setCatalogIdx] = useState(0);
   const [contractModalOpen, setContractModalOpen] = useState(false);
+
+  // Estado do Simulador de Entrada Programada (50% = R$ 41.160)
+  const [initialDownPayment, setInitialDownPayment] = useState<number>(5000);
+  const [remainingDownParts, setRemainingDownParts] = useState<number>(5);
+
+  const downPaymentSim = useMemo(() => {
+    const clampedInitial = Math.min(TOTAL_DOWN_PAYMENT, Math.max(5000, initialDownPayment));
+    const remainingBalance = Math.max(0, TOTAL_DOWN_PAYMENT - clampedInitial);
+    const partValue = remainingDownParts > 0 ? remainingBalance / remainingDownParts : 0;
+    return {
+      initial: clampedInitial,
+      remainingBalance,
+      parts: remainingDownParts,
+      partValue,
+    };
+  }, [initialDownPayment, remainingDownParts]);
 
   // Estado do Simulador (taxa única 25% com limpeza inclusa ou 0% gestão própria)
   const [scenario, setScenario] = useState<ScenarioId>('intermediario');
@@ -542,8 +568,8 @@ export default function ChalesFundadoresPage() {
           <div className="container mx-auto max-w-[1200px] px-4 py-5 grid grid-cols-2 lg:grid-cols-4 gap-y-4">
             {[
               { label: 'À vista (1º lote)', value: 'R$ 82.320' },
-              { label: 'Parcelamento próprio', value: '50% + 12× sem banco' },
-              { label: 'Permanência', value: '20 + 20 anos' },
+              { label: 'Pagamento inicial', value: 'A partir de R$ 5 mil' },
+              { label: 'Entrada em até', value: '6× sem acréscimo' },
               { label: 'Mensalidade única', value: 'R$ 600/mês' },
             ].map((fact, idx) => (
               <div
@@ -720,23 +746,349 @@ export default function ChalesFundadoresPage() {
             ))}
           </div>
 
-          {/* Bloco resumo centralizado (estilo R$ 1.400 a 1.700/m² da referência) */}
+          {/* Bloco resumo centralizado + Novas Modalidades de Entrada Programada */}
           <motion.div
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            className="text-center max-w-2xl mx-auto pt-4 space-y-2"
+            viewport={{ once: true, amount: 0.15 }}
+            className="space-y-10 pt-4"
           >
-            <span className="text-xs font-black uppercase tracking-widest text-amber-600 block">
-              Valor Exclusivo dos 12 Fundadores
-            </span>
-            <div className="font-display text-4xl sm:text-6xl font-black tracking-tight text-[#022112]">
-              R$ 82.320<span className="text-2xl sm:text-3xl text-[#5a7567]">,00</span>
+            {/* Chamada Publicitária Principal */}
+            <div className="rounded-[28px] bg-gradient-to-br from-[#022112] via-[#063b21] to-[#042b18] text-white border-2 border-amber-400/60 p-6 sm:p-10 shadow-2xl text-center space-y-5">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest">
+                <Sparkles className="w-3.5 h-3.5" /> Coleção Especial Harmonia • Exclusivo para os 12 Fundadores
+              </span>
+              <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight max-w-3xl mx-auto">
+                Seu próprio chalé no Balneário Lessa começa aqui!
+              </h3>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+                <div className="text-sm sm:text-base font-bold text-emerald-100">
+                  Pagamento inicial a partir de
+                </div>
+                <div className="font-display text-4xl sm:text-5xl font-black text-amber-400 leading-none">
+                  R$ 5.000
+                </div>
+                <span className="px-3.5 py-1 rounded-full bg-white/10 border border-amber-400/40 text-amber-200 text-xs font-black uppercase">
+                  Parcele sua entrada em até 6 vezes
+                </span>
+              </div>
+              <p className="text-sm sm:text-base text-emerald-50/85 max-w-2xl mx-auto leading-relaxed">
+                Programe a entrega do seu chalé mobiliado, aproveite momentos especiais com sua família e gere renda com locações nos períodos livres.
+              </p>
+
+              {/* 3 Resumos Financeiros */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto pt-2 text-left">
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                    Chalé Harmonia Mobiliado (À Vista)
+                  </span>
+                  <strong className="font-display text-2xl font-black text-amber-400 block mt-0.5">
+                    R$ 82.320,00
+                  </strong>
+                  <span className="text-[11px] text-emerald-100/75">16% OFF vs 2º lote (R$ 98 mil sem mobília)</span>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                    Entrada Total de 50%
+                  </span>
+                  <strong className="font-display text-2xl font-black text-white block mt-0.5">
+                    R$ 41.160,00
+                  </strong>
+                  <span className="text-[11px] text-emerald-100/75">Sem acréscimos na composição da entrada</span>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                    Saldo Parcelado (Sem Banco)
+                  </span>
+                  <strong className="font-display text-2xl font-black text-white block mt-0.5">
+                    12× R$ 3.892,00
+                  </strong>
+                  <span className="text-[11px] text-emerald-100/75">Total a prazo R$ 87.864 • 1ª parcela 30d após entrega</span>
+                </div>
+              </div>
             </div>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Vantagem de <strong>R$ 15.680 (16%)</strong> sobre o preço-base previsto de R$ 98.000 do 2º lote sem mobília. No parcelamento próprio: <strong>R$ 41.160 + 12× R$ 3.892</strong>.
-            </p>
+
+            {/* Modalidades de Entrada + Simulador Interativo da Entrada Programada */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Tabela de Modalidades */}
+              <div className="lg:col-span-6 rounded-[28px] bg-white border border-emerald-200/80 p-6 sm:p-7 shadow-md space-y-4">
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-widest text-emerald-700 block">
+                    Flexibilidade na 1ª Etapa
+                  </span>
+                  <h4 className="font-display text-xl sm:text-2xl font-black text-[#022112]">
+                    Possibilidades de Composição da Entrada
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Em todas as opções, a entrada total permanece em <strong>R$ 41.160,00</strong> sem acréscimos nesta primeira etapa. Clique em qualquer opção para simular ao lado:
+                  </p>
+                </div>
+
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                  {ENTRY_MODALITIES.map((mod) => (
+                    <button
+                      key={mod.label}
+                      type="button"
+                      onClick={() => {
+                        if (mod.full) {
+                          setInitialDownPayment(40000);
+                          setRemainingDownParts(1);
+                        } else {
+                          setInitialDownPayment(mod.initial);
+                          setRemainingDownParts(mod.parts);
+                        }
+                      }}
+                      className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left bg-white hover:bg-emerald-50/70 transition-colors cursor-pointer"
+                    >
+                      <span className="text-xs sm:text-sm font-bold text-slate-800">{mod.label}</span>
+                      <span className="text-xs sm:text-sm font-black text-emerald-900 whitespace-nowrap">
+                        {mod.detail}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Simulador Interativo da Entrada Programada */}
+              <div className="lg:col-span-6 rounded-[28px] bg-[#022112] text-white border-2 border-amber-400/60 p-6 sm:p-7 shadow-xl space-y-5">
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-widest text-amber-400 block">
+                    Simulador da Entrada Programada
+                  </span>
+                  <h4 className="font-display text-xl sm:text-2xl font-black text-white">
+                    Personalize sua entrada
+                  </h4>
+                </div>
+
+                {/* Slider Pagamento Inicial */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-emerald-100">Pagamento inicial na contratação</span>
+                    <span className="font-black text-amber-400 text-base">
+                      {formatCurrency(downPaymentSim.initial)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={5000}
+                    max={40000}
+                    step={500}
+                    value={initialDownPayment}
+                    onChange={(e) => setInitialDownPayment(Number(e.target.value))}
+                    className="w-full accent-amber-400 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-emerald-200/70">
+                    <span>R$ 5 mil</span>
+                    <span>R$ 20 mil</span>
+                    <span>R$ 40 mil</span>
+                  </div>
+                </div>
+
+                {/* Parcelas restantes da entrada (1 a 5) */}
+                <div className="space-y-2">
+                  <span className="text-xs font-bold text-emerald-100 block">
+                    Parcelas mensais restantes da entrada
+                  </span>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setRemainingDownParts(n)}
+                        className={`h-10 rounded-xl font-black text-sm border transition-all cursor-pointer ${
+                          remainingDownParts === n
+                            ? 'bg-amber-400 text-[#022112] border-amber-300 shadow-md'
+                            : 'bg-white/10 text-white border-white/15 hover:bg-white/15'
+                        }`}
+                      >
+                        {n}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Resultado ao vivo da Composição */}
+                <div className="rounded-2xl bg-[#063b21] border border-emerald-400/35 p-4 space-y-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                      Composição dos 50% iniciais
+                    </span>
+                    <div className="font-display text-lg sm:text-xl font-black text-amber-400 mt-0.5">
+                      {formatCurrency(downPaymentSim.initial)} + {downPaymentSim.parts}× {formatCurrency(downPaymentSim.partValue)}
+                    </div>
+                    <span className="text-[11px] text-emerald-100/80 block">
+                      Saldo da entrada: {formatCurrency(downPaymentSim.remainingBalance)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-white/15 text-xs">
+                    <div>
+                      <span className="text-emerald-200/75 block text-[10px] uppercase font-bold">Entrada total</span>
+                      <strong className="text-white font-black text-sm">{formatCurrency(TOTAL_DOWN_PAYMENT)}</strong>
+                    </div>
+                    <div>
+                      <span className="text-emerald-200/75 block text-[10px] uppercase font-bold">Saldo após a entrada</span>
+                      <strong className="text-amber-300 font-black text-sm">12× {formatCurrency(INSTALLMENT_VALUE)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <a
+                    href={buildWhatsAppUrl(
+                      `🏡 *Simulação de Entrada Programada — Chalé Harmonia*\n• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}\n• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(TOTAL_DOWN_PAYMENT)})\n• Saldo após entrega: 12× ${formatCurrency(INSTALLMENT_VALUE)}\n\nQuero conversar com um consultor sobre esta condição!`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block"
+                  >
+                    <Button className="w-full h-11 bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full shadow-lg">
+                      <MessageCircle className="w-4 h-4 mr-1.5" />
+                      Enviar esta proposta de entrada no WhatsApp
+                    </Button>
+                  </a>
+                  <p className="text-[10px] text-emerald-200/65 text-center">
+                    Simulação comercial. Eventuais diferenças de arredondamento serão ajustadas na última parcela.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Momentos na Aquisição */}
+            <div className="space-y-5">
+              <div className="text-center max-w-2xl mx-auto">
+                <span className="text-xs font-black uppercase tracking-widest text-amber-600 block">
+                  Jornada Clara e Segura
+                </span>
+                <h3 className="font-display text-2xl sm:text-3xl font-black text-[#022112]">
+                  Os 3 Momentos da Sua Aquisição
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {[
+                  {
+                    num: '01',
+                    title: 'Contratação a partir de R$ 5 mil',
+                    desc: 'Você contrata uma das unidades da coleção, assegura as condições exclusivas de Fundador e inicia o cronograma da entrada programada.',
+                  },
+                  {
+                    num: '02',
+                    title: 'Integralização dos 50% (R$ 41.160)',
+                    desc: 'Fica habilitado a receber seu chalé (se pronto) ou utilizar provisoriamente os chalés de alvenaria do Balneário sem cobrança de hospedagem (mediante reserva).',
+                  },
+                  {
+                    num: '03',
+                    title: 'Entrega definitiva',
+                    desc: 'Recebe seu Chalé Harmonia mobiliado, passa a usufruir de todos os benefícios e pode alugar. As 12 parcelas do saldo e a mensalidade (R$ 600) só começam após a entrega.',
+                  },
+                ].map((m) => (
+                  <div
+                    key={m.num}
+                    className="rounded-2xl bg-white border border-emerald-200/80 p-6 shadow-sm space-y-2.5"
+                  >
+                    <span className="inline-flex w-9 h-9 rounded-full bg-[#022112] text-amber-400 font-display font-black text-sm items-center justify-center">
+                      {m.num}
+                    </span>
+                    <h4 className="font-display text-base font-black text-[#022112]">{m.title}</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">{m.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Comparativo: Pronta Entrega (5 unid.) vs Entrega Programada (7 unid.) */}
+            <div className="rounded-[28px] bg-white border border-emerald-200/80 p-6 sm:p-7 shadow-md space-y-4 overflow-x-auto">
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-widest text-emerald-700 block">
+                  Duas Categorias Dentro da Mesma Coleção
+                </span>
+                <h4 className="font-display text-xl sm:text-2xl font-black text-[#022112]">
+                  Pronta Entrega × Entrega Programada
+                </h4>
+              </div>
+
+              <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
+                <thead>
+                  <tr className="border-b-2 border-emerald-200 text-[#022112]">
+                    <th className="py-2.5 pr-4 font-black">Benefício</th>
+                    <th className="py-2.5 px-4 font-black text-emerald-800">Pronta Entrega (5 unid. • 3 disp.)</th>
+                    <th className="py-2.5 pl-4 font-black text-amber-700">Entrega Programada (7 unid.)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {[
+                    ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
+                    ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
+                    ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
+                    ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
+                    ['Antecipação de parcelas', 'Sim', 'Sim, respeitando prazo de fabricação'],
+                  ].map(([k, v1, v2]) => (
+                    <tr key={k}>
+                      <td className="py-2.5 pr-4 font-bold text-slate-900">{k}</td>
+                      <td className="py-2.5 px-4">{v1}</td>
+                      <td className="py-2.5 pl-4">{v2}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Passaporte Família Fundadora + Programa Lessa Personaliza */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Passaporte Família Fundadora */}
+              <div className="rounded-[28px] bg-[#022112] text-white border border-amber-400/40 p-6 sm:p-7 shadow-xl space-y-4">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-400 text-[#022112] text-[10px] font-black uppercase tracking-wider">
+                  Benefício Integrado à Mensalidade Única
+                </span>
+                <h4 className="font-display text-2xl font-black text-white">
+                  Passaporte Família Fundadora
+                </h4>
+                <p className="text-sm text-amber-300 font-semibold leading-snug">
+                  Mesmo quando seu chalé estiver alugado, sua família poderá aproveitar o Balneário.
+                </p>
+                <ul className="space-y-2 text-xs text-emerald-50/90">
+                  {[
+                    'Acesso às atrações incluídas para o titular e dependentes cadastrados',
+                    'Independência entre o uso familiar do parque e a ocupação do chalé',
+                    'Benefício integrado à mensalidade única (R$ 600)',
+                    'Validade durante toda a vigência contratual, observadas as regras de uso',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Programa Lessa Personaliza */}
+              <div className="rounded-[28px] bg-white text-[#022112] border-2 border-emerald-200 p-6 sm:p-7 shadow-md space-y-4">
+                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase tracking-wider">
+                  Adesão Opcional • Complementar ao Upgrade
+                </span>
+                <h4 className="font-display text-2xl font-black text-[#022112]">
+                  Programa Lessa Personaliza
+                </h4>
+                <p className="text-sm text-slate-600 leading-snug">
+                  Preservamos o preço atrativo dos Fundadores — e você pode contratar melhorias opcionais quando quiser, à vista ou parcelado:
+                </p>
+                <ul className="space-y-2 text-xs text-slate-700">
+                  {[
+                    'Área gourmet privativa',
+                    'Churrasqueira e bancada',
+                    'Ampliação do deck externo',
+                    'Paisagismo personalizado e outros acessórios',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
