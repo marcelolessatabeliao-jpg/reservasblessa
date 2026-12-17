@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Calculator,
   CheckCircle2,
   Download,
   FileCheck2,
@@ -10,7 +9,6 @@ import {
   Flame,
   Home,
   KeyRound,
-  MessageCircle,
   Ruler,
   Sofa,
   Sparkles,
@@ -240,19 +238,6 @@ export function ChalesFundadoresSection() {
                   Consulte todos os detalhes do projeto e a minuta do contrato com total transparência antes da sua visita.
                 </p>
               </div>
-              <Link
-                to="/chales-fundadores"
-                className="shrink-0 w-full sm:w-auto"
-              >
-                <Button
-                  type="button"
-                  className="w-full sm:w-auto h-10 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wide rounded-xl shadow-md cursor-pointer"
-                >
-                  <Calculator className="w-4 h-4 mr-1.5 shrink-0" />
-                  <span>Página Exclusiva + Simulador de Renda</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1.5 shrink-0" />
-                </Button>
-              </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -312,20 +297,18 @@ export function ChalesFundadoresSection() {
               </p>
             </div>
 
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              to="/chales-fundadores"
               className="shrink-0 w-full lg:w-auto"
             >
               <Button
                 type="button"
-                className="w-full lg:w-auto h-auto min-h-12 py-3 px-4 sm:px-6 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer whitespace-normal text-center leading-snug"
+                className="w-full lg:w-auto h-auto min-h-12 py-3 px-6 sm:px-8 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide rounded-xl shadow-lg shadow-amber-500/25 cursor-pointer whitespace-nowrap text-center leading-snug"
               >
-                <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                <span>Agendar Visita no WhatsApp — (69) 99262-6140</span>
+                <span>Saiba Mais</span>
+                <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
               </Button>
-            </a>
+            </Link>
           </div>
         </div>
       </div>

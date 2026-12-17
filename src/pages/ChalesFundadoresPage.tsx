@@ -4,18 +4,21 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   Building2,
   Calculator,
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
+  Eye,
   FileCheck2,
   FileText,
   Flame,
   HelpCircle,
-  Home,
   Info,
   KeyRound,
   MapPin,
@@ -43,13 +46,8 @@ const buildWhatsAppUrl = (text: string) =>
 
 const GALLERY_IMAGES = [
   {
-    src: '/chales-fundadores/chale-fundadores-v2.jpg',
-    title: 'Material Oficial — Coleção Fundadores',
-    caption: 'Chalé Harmonia mobiliado • 1º lote com 3 unidades disponíveis para pronta entrega',
-  },
-  {
     src: '/images/hero-webp/hero-chale-suite.webp',
-    title: 'Suíte Casal Mobiliada',
+    title: 'Suíte Casal Mobiliada — Chalé Harmonia',
     caption: 'Conforto pronto para uso imediato ou locação por temporada',
   },
   {
@@ -69,6 +67,46 @@ const GALLERY_IMAGES = [
   },
 ];
 
+const CATALOG_PAGES = Array.from({ length: 9 }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0');
+  return {
+    page: i + 1,
+    src: `/chales-fundadores/catalogo-pages/pagina-${num}.webp`,
+    title: `Catálogo Oficial V8 — Página ${num} de 09`,
+  };
+});
+
+const CONTRACT_CLAUSES = [
+  {
+    title: 'Quadro-Resumo Econômico Oficial',
+    text: 'Chalé Harmonia (3,0 × 4,5 m • 13,50 m² • mobiliado conforme Anexo I). Preço exclusivo Fundadores: R$ 82.320,00 à vista (16% / R$ 15.680 abaixo do 2º lote de R$ 98.000 sem mobília) ou parcelamento próprio direto com o Balneário: R$ 41.160,00 de entrada + 12× de R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega.',
+  },
+  {
+    title: 'Cláusulas 1 e 2 — Objeto, Titularidade e Garantias',
+    text: 'Compra plena do módulo Chalé Harmonia e mobília do Anexo I com cessão onerosa do espaço pelo Balneário Família Lessa Ltda. (CNPJ 46.891.134/0001-40) e anuência expressa do titular do terreno (Marcelo Lessa da Silva). Não inclui fração ideal do solo nem participação societária.',
+  },
+  {
+    title: 'Cláusula 3 — Entrega, Vistoria e Hospedagem Antecipada',
+    text: 'Unidades prontas entregues na data pactuada com vistoria conjunta. Unidades sob encomenda (7 unidades) entregues em até 90 dias, com direito à hospedagem antecipada sem cobrança de diárias em chalé do Balneário durante a espera (Anexo IV) e sem incidência de mensalidade antes da entrega.',
+  },
+  {
+    title: 'Cláusula 4 — Permanência de 20 + 20 Anos',
+    text: 'Cessão onerosa por 20 anos a partir da entrega efetiva, com direito contratual de renovação por mais 20 anos (total potencial de 40 anos), sem novo preço de aquisição e sem taxa de renovação. Realocação definitiva exige ponto equivalente e consentimento expresso do Comprador.',
+  },
+  {
+    title: 'Cláusula 5 — Mensalidade Única Protegida (R$ 600,00)',
+    text: 'Mensalidade inicial única de R$ 600,00 para permanência, segurança, manutenção das áreas comuns e serviços turísticos (Anexo III). Reajuste anual exclusivamente pelo IPCA/IBGE (inclusive negativo), sem rateio condominial e sem cobranças extras unilaterais.',
+  },
+  {
+    title: 'Cláusulas 6 e 7 — Acesso Privativo 24h, Conservação e Lessa Upgrade',
+    text: 'Uso privativo 24h sem rodízio ou limite de semanas. O Balneário mantém áreas comuns e redes até os pontos de conexão. Programa Lessa Upgrade permite trocar por unidade maior usando o chalé como parte do pagamento (isento de taxa de transferência).',
+  },
+  {
+    title: 'Cláusula 9 e Anexo IV — Locação por Temporada, Revenda e Saída',
+    text: 'Locação por temporada facultativa (gestão própria ou gestão administrada de 25% com limpeza e operação inclusas, sem garantia de rendimento fixo). Revenda livre (taxa de transferência inicial de R$ 600, isenta em sucessão hereditária e upgrade). Encerramento voluntário com aviso de 60 dias sem multa e sem perda da propriedade do chalé.',
+  },
+];
+
 const BUYER_PROFILES = [
   {
     id: 'regional' as const,
@@ -82,7 +120,7 @@ const BUYER_PROFILES = [
       'Estrutura completa de resort: piscinas, cachoeira, pesca e restaurante',
       'Pronta entrega mobiliada: fechou, pegou a chave e já usa no mesmo fim de semana',
     ],
-    preset: { nights: 4, dailyRate: 420, managementPct: 0, opCostPerNight: 45 },
+    preset: { nights: 4, dailyRate: 420, managementPct: 0 },
     ctaLabel: 'Simular cenário Regional (4 noites/mês)',
   },
   {
@@ -95,9 +133,9 @@ const BUYER_PROFILES = [
     highlights: [
       'Liberdade total para bloquear suas datas e alugar o restante do mês',
       'Diárias reais praticadas entre R$ 320 e R$ 470 (Combo 2 noites R$ 819)',
-      'Receita líquida pode cobrir a mensalidade (R$ 600) e ainda amortizar parcelas',
+      'Gestão administrada de 25% já inclui limpeza, enxoval e toda a operação',
     ],
-    preset: { nights: 8, dailyRate: 420, managementPct: 20, opCostPerNight: 45 },
+    preset: { nights: 8, dailyRate: 420, managementPct: 25 },
     featured: true,
     ctaLabel: 'Simular cenário Híbrido (8 noites/mês)',
   },
@@ -107,13 +145,13 @@ const BUYER_PROFILES = [
     title: 'Investidor',
     subtitle: 'Inclusive morando em outra cidade ou estado',
     description:
-      'Para quem busca uma alternativa de ativo real em turismo de natureza já validado, com baixa barreira de entrada (R$ 82.320 à vista), opção de gestão facultativa e potencial de receita recorrente.',
+      'Para quem busca uma alternativa de ativo real em turismo de natureza já validado, com baixa barreira de entrada (R$ 82.320 à vista), opção de gestão facultativa (25% tudo incluso) e potencial de receita recorrente.',
     highlights: [
       'Demanda real já existente no Balneário Lessa (parque em plena operação)',
-      'Opção de locação administrada facultativa com repasse e prestação de contas',
+      'Gestão administrada de 25% com limpeza, enxoval, repasse e prestação de contas',
       'Direito de permanência de 20 + 20 anos e possibilidade de revenda ou upgrade',
     ],
-    preset: { nights: 12, dailyRate: 430, managementPct: 20, opCostPerNight: 45 },
+    preset: { nights: 12, dailyRate: 430, managementPct: 25 },
     ctaLabel: 'Simular cenário Investidor (12 noites/mês)',
   },
 ];
@@ -251,14 +289,15 @@ const INSTALLMENT_VALUE = 3892;
 export default function ChalesFundadoresPage() {
   const { toast } = useToast();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string } | null>(null);
+  const [catalogIdx, setCatalogIdx] = useState(0);
+  const [contractModalOpen, setContractModalOpen] = useState(false);
 
-  // Estado do Simulador de Receitas
+  // Estado do Simulador de Receitas (taxa de administração 25% com limpeza/operação já inclusa, ou 0% gestão própria)
   const [scenario, setScenario] = useState<'conservador' | 'intermediario' | 'otimista' | 'personalizado'>('intermediario');
   const [nightsPerMonth, setNightsPerMonth] = useState<number>(8);
   const [dailyRate, setDailyRate] = useState<number>(420);
-  const [managementPct, setManagementPct] = useState<number>(20);
-  const [opCostPerNight, setOpCostPerNight] = useState<number>(45);
+  const [managementPct, setManagementPct] = useState<0 | 25>(25);
   const [showAmortization, setShowAmortization] = useState<boolean>(true);
 
   // Estado do Manual Q&A
@@ -271,22 +310,19 @@ export default function ChalesFundadoresPage() {
     name: 'conservador' | 'intermediario' | 'otimista',
     nights: number,
     rate: number,
-    mgmtPct = managementPct,
-    opCost = opCostPerNight
+    mgmtPct: 0 | 25 = managementPct
   ) => {
     setScenario(name);
     setNightsPerMonth(nights);
     setDailyRate(rate);
     setManagementPct(mgmtPct);
-    setOpCostPerNight(opCost);
   };
 
   const handleSelectProfile = (profile: (typeof BUYER_PROFILES)[number]) => {
     setScenario('personalizado');
     setNightsPerMonth(profile.preset.nights);
     setDailyRate(profile.preset.dailyRate);
-    setManagementPct(profile.preset.managementPct);
-    setOpCostPerNight(profile.preset.opCostPerNight);
+    setManagementPct(profile.preset.managementPct as 0 | 25);
     const el = document.getElementById('simulador');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
@@ -294,8 +330,7 @@ export default function ChalesFundadoresPage() {
   const simulation = useMemo(() => {
     const grossRevenue = nightsPerMonth * dailyRate;
     const managementCost = Math.round(grossRevenue * (managementPct / 100));
-    const operationalCost = nightsPerMonth * opCostPerNight;
-    const totalCosts = MONTHLY_FEE + managementCost + operationalCost;
+    const totalCosts = MONTHLY_FEE + managementCost;
     const netMonthly = grossRevenue - totalCosts;
     const netAnnual = netMonthly * 12;
     const occupancyPct = Math.round((nightsPerMonth / 30) * 100);
@@ -306,14 +341,12 @@ export default function ChalesFundadoresPage() {
     const netInstallmentOutOfPocket = Math.max(0, INSTALLMENT_VALUE - Math.max(0, netMonthly));
     const surplusAfterInstallment = Math.max(0, netMonthly - INSTALLMENT_VALUE);
 
-    // Retorno ilustrativo sobre o valor à vista (apenas se positivo)
     const estimatedPaybackMonths = netMonthly > 0 ? Math.ceil(CASH_PRICE / netMonthly) : null;
     const estimatedAnnualYieldPct = netAnnual > 0 ? (netAnnual / CASH_PRICE) * 100 : 0;
 
     return {
       grossRevenue,
       managementCost,
-      operationalCost,
       totalCosts,
       netMonthly,
       netAnnual,
@@ -324,7 +357,7 @@ export default function ChalesFundadoresPage() {
       estimatedPaybackMonths,
       estimatedAnnualYieldPct,
     };
-  }, [nightsPerMonth, dailyRate, managementPct, opCostPerNight]);
+  }, [nightsPerMonth, dailyRate, managementPct]);
 
   const filteredFaqs = useMemo(() => {
     const q = faqSearch.trim().toLowerCase();
@@ -358,7 +391,7 @@ export default function ChalesFundadoresPage() {
       `• Cenário: ${scenario.toUpperCase()} (${nightsPerMonth} noites/mês • Diária média ${formatCurrency(dailyRate)})`,
       `• Receita bruta estimada: ${formatCurrency(simulation.grossRevenue)}/mês`,
       `• Mensalidade única: ${formatCurrency(MONTHLY_FEE)}/mês`,
-      `• Custos operacionais + gestão (${managementPct}%): ${formatCurrency(simulation.operationalCost + simulation.managementCost)}/mês`,
+      `• Taxa de administração (${managementPct === 25 ? '25% — limpeza, enxoval e operação inclusos' : '0% — gestão própria'}): ${formatCurrency(simulation.managementCost)}/mês`,
       `• *Receita líquida estimada:* ${formatCurrency(simulation.netMonthly)}/mês (${formatCurrency(simulation.netAnnual)}/ano)`,
       `• Amortização parcela 12x (${formatCurrency(INSTALLMENT_VALUE)}): cobre ~${simulation.installmentCoveragePct}% da parcela`,
       '',
@@ -367,6 +400,7 @@ export default function ChalesFundadoresPage() {
   }, [scenario, nightsPerMonth, dailyRate, managementPct, simulation]);
 
   const activeImage = GALLERY_IMAGES[activeImageIdx] || GALLERY_IMAGES[0];
+  const activeCatalogPage = CATALOG_PAGES[catalogIdx] || CATALOG_PAGES[0];
 
   return (
     <div className="min-h-screen bg-[#f6fbf8] text-slate-900 font-body">
@@ -394,10 +428,11 @@ export default function ChalesFundadoresPage() {
 
           <nav className="hidden lg:flex items-center gap-5 text-xs font-bold text-emerald-100/90">
             <a href="#modelo" className="hover:text-amber-300 transition-colors">O Chalé</a>
+            <a href="#catalogo-carrossel" className="hover:text-amber-300 transition-colors">Catálogo</a>
             <a href="#perfis" className="hover:text-amber-300 transition-colors">3 Perfis</a>
-            <a href="#simulador" className="hover:text-amber-300 transition-colors">Simulador de Renda</a>
-            <a href="#manual-qa" className="hover:text-amber-300 transition-colors">Perguntas & Respostas</a>
-            <a href="#materiais" className="hover:text-amber-300 transition-colors">Catálogo & Contrato</a>
+            <a href="#simulador" className="hover:text-amber-300 transition-colors">Simulador</a>
+            <a href="#manual-qa" className="hover:text-amber-300 transition-colors">Manual Q&A</a>
+            <a href="#materiais" className="hover:text-amber-300 transition-colors">Contrato</a>
           </nav>
 
           <a
@@ -476,7 +511,7 @@ export default function ChalesFundadoresPage() {
             <div className="lg:col-span-6 space-y-3">
               <button
                 type="button"
-                onClick={() => setLightboxOpen(true)}
+                onClick={() => setLightboxImage({ src: activeImage.src, title: activeImage.title })}
                 className="group relative block w-full rounded-3xl overflow-hidden border-2 border-amber-400/45 bg-black/40 shadow-2xl cursor-pointer aspect-[4/3]"
                 aria-label={`Ampliar foto: ${activeImage.title}`}
               >
@@ -499,7 +534,7 @@ export default function ChalesFundadoresPage() {
               </button>
 
               {/* Miniaturas */}
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 {GALLERY_IMAGES.map((img, idx) => (
                   <button
                     key={img.src}
@@ -653,6 +688,164 @@ export default function ChalesFundadoresPage() {
               <span className="text-xs font-black text-emerald-950">{spec.value}</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* 2B. CATÁLOGO OFICIAL V8 EM CARROSSEL + BANNER DO INVESTIDOR SEPARADO */}
+      <section id="catalogo-carrossel" className="py-12 sm:py-16 px-4 bg-[#f0f9f4] border-b border-emerald-100">
+        <div className="container mx-auto max-w-6xl space-y-12">
+          {/* Bloco 1: Carrossel Interativo do Catálogo V8 (9 páginas) */}
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black uppercase tracking-wider">
+                  <BookOpen className="w-3.5 h-3.5" /> Catálogo Oficial V8 • Folheie Online
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-emerald-950">
+                  Catálogo Completo dos 12 Fundadores
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Navegue pelas 9 páginas do catálogo oficial direto aqui na página ou clique para ampliar / baixar em PDF.
+                </p>
+              </div>
+              <a
+                href="/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf"
+                download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0"
+              >
+                <Button className="bg-emerald-900 hover:bg-emerald-800 text-white font-black text-xs rounded-xl h-10 px-4">
+                  <Download className="w-4 h-4 mr-1.5" />
+                  Baixar Catálogo V8 (PDF)
+                </Button>
+              </a>
+            </div>
+
+            <div className="rounded-3xl bg-white border-2 border-emerald-200 shadow-xl p-4 sm:p-6 space-y-4">
+              <div className="relative flex items-center justify-center bg-slate-950 rounded-2xl overflow-hidden border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setCatalogIdx((prev) => (prev - 1 + CATALOG_PAGES.length) % CATALOG_PAGES.length)}
+                  aria-label="Página anterior do catálogo"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
+                  className="block w-full cursor-pointer"
+                  aria-label={`Ampliar ${activeCatalogPage.title}`}
+                >
+                  <img
+                    src={activeCatalogPage.src}
+                    alt={activeCatalogPage.title}
+                    className="w-full max-h-[620px] object-contain mx-auto bg-slate-950"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCatalogIdx((prev) => (prev + 1) % CATALOG_PAGES.length)}
+                  aria-label="Próxima página do catálogo"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/75 border border-amber-400/50 text-xs font-black text-amber-200 pointer-events-none">
+                  <span>Página {activeCatalogPage.page} de {CATALOG_PAGES.length}</span>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1"><ZoomIn className="w-3 h-3" /> Clique para ampliar</span>
+                </div>
+              </div>
+
+              {/* Miniaturas das 9 páginas do catálogo */}
+              <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
+                {CATALOG_PAGES.map((p, idx) => (
+                  <button
+                    key={p.src}
+                    type="button"
+                    onClick={() => setCatalogIdx(idx)}
+                    className={`relative rounded-xl overflow-hidden border-2 aspect-[3/4] transition-all cursor-pointer bg-slate-900 ${
+                      idx === catalogIdx
+                        ? 'border-emerald-700 ring-2 ring-emerald-400 scale-[1.03]'
+                        : 'border-slate-200 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={p.src} alt={p.title} className="w-full h-full object-cover" loading="lazy" />
+                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-black text-white">
+                      {p.page}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Bloco 2: Banner Oficial do Investidor (Separado) */}
+          <div className="rounded-3xl bg-gradient-to-br from-[#022c16] via-[#063f24] to-[#122218] text-white border-2 border-amber-400/50 p-5 sm:p-8 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5">
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxImage({
+                    src: '/chales-fundadores/chale-fundadores-v2.jpg',
+                    title: 'Banner Oficial do Investidor — Coleção Fundadores',
+                  })
+                }
+                className="group relative block w-full rounded-2xl overflow-hidden border-2 border-amber-400/60 shadow-2xl cursor-pointer"
+                aria-label="Ampliar banner oficial do investidor"
+              >
+                <img
+                  src="/chales-fundadores/chale-fundadores-v2.jpg"
+                  alt="Banner Oficial do Investidor — Coleção Fundadores Balneário Lessa"
+                  className="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  loading="lazy"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-3 flex justify-center">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-xs font-bold">
+                    <ZoomIn className="w-3.5 h-3.5" /> Ampliar Banner do Investidor
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wider">
+                <TrendingUp className="w-3.5 h-3.5" /> Material Exclusivo • Banner do Investidor
+              </span>
+              <h3 className="font-display text-2xl sm:text-3xl font-black text-white leading-tight">
+                Resumo Visual da Oportunidade para Investidores e Parceiros
+              </h3>
+              <p className="text-sm text-emerald-100/90 leading-relaxed">
+                O banner oficial reúne em uma única lâmina os números-chave da Coleção Fundadores: aquisição facilitada (R$ 82.320 à vista ou parcelamento próprio), estrutura de parque turístico em operação e gestão administrada opcional de <strong className="text-amber-300">25% com limpeza, enxoval e operação já inclusos</strong>.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href="/chales-fundadores/chale-fundadores-v2.jpg"
+                  download="Banner_Investidor_Chales_Fundadores_Balneario_Lessa.jpg"
+                  className="inline-block"
+                >
+                  <Button className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase rounded-xl h-11 px-5">
+                    <Download className="w-4 h-4 mr-1.5" />
+                    Baixar Banner do Investidor
+                  </Button>
+                </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setContractModalOpen(true)}
+                  className="border-emerald-300/60 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase rounded-xl h-11 px-5 cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 mr-1.5" />
+                  Ler Contrato Oficial (V5)
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -866,57 +1059,49 @@ export default function ChalesFundadoresPage() {
                 </div>
               </div>
 
-              {/* Modalidade de gestão */}
+              {/* Modalidade de gestão (25% tudo incluso ou 0% gestão própria — sem custo extra de limpeza) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-emerald-100">Taxa de administração das locações</span>
                   <span className="font-black text-amber-300 text-sm">
-                    {managementPct === 0 ? '0% (Gestão Própria)' : `${managementPct}% (Administrada)`}
+                    {managementPct === 0 ? '0% (Gestão Própria)' : '25% (Tudo Incluso)'}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { pct: 0, label: 'Própria (0%)' },
-                    { pct: 20, label: 'Gestão 20%' },
-                    { pct: 25, label: 'Gestão 25%' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.pct}
-                      type="button"
-                      onClick={() => {
-                        setScenario('personalizado');
-                        setManagementPct(opt.pct);
-                      }}
-                      className={`py-2 px-2 rounded-xl text-[11px] font-black border transition-all cursor-pointer ${
-                        managementPct === opt.pct
-                          ? 'bg-amber-400 text-slate-950 border-amber-300'
-                          : 'bg-black/25 text-emerald-100 border-white/15 hover:bg-white/10'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScenario('personalizado');
+                      setManagementPct(25);
+                    }}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                      managementPct === 25
+                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                        : 'bg-black/25 text-emerald-100 border-white/15 hover:bg-white/10'
+                    }`}
+                  >
+                    Administrada (25%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScenario('personalizado');
+                      setManagementPct(0);
+                    }}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                      managementPct === 0
+                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                        : 'bg-black/25 text-emerald-100 border-white/15 hover:bg-white/10'
+                    }`}
+                  >
+                    Gestão Própria (0%)
+                  </button>
                 </div>
-              </div>
-
-              {/* Custo operacional por noite (limpeza/enxoval) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-emerald-100">Custo operacional (limpeza / enxoval / insumos)</span>
-                  <span className="font-black text-amber-300 text-sm">{formatCurrency(opCostPerNight)}/noite</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={opCostPerNight}
-                  onChange={(e) => {
-                    setScenario('personalizado');
-                    setOpCostPerNight(Number(e.target.value));
-                  }}
-                  className="w-full accent-amber-400 cursor-pointer"
-                />
+                <p className="text-[11px] text-emerald-100/80 leading-snug">
+                  {managementPct === 25
+                    ? '✓ A taxa única de 25% já inclui limpeza, enxoval, check-in/out e gestão operacional — sem cobrança extra de limpeza por noite.'
+                    : 'Na gestão própria (0%), o proprietário cuida diretamente das reservas, atendimento e limpeza.'}
+                </p>
               </div>
 
               {/* Toggle Amortização */}
@@ -961,15 +1146,9 @@ export default function ChalesFundadoresPage() {
                   <span className="text-slate-600">(-) Mensalidade de permanência e serviços turísticos</span>
                   <span className="font-bold text-rose-700">- {formatCurrency(MONTHLY_FEE)}</span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 text-xs sm:text-sm">
-                  <span className="text-slate-600">
-                    (-) Custos operacionais (limpeza/enxoval • {nightsPerMonth}× {formatCurrency(opCostPerNight)})
-                  </span>
-                  <span className="font-bold text-rose-700">- {formatCurrency(simulation.operationalCost)}</span>
-                </div>
                 <div className="flex items-center justify-between py-1.5 text-xs sm:text-sm border-b border-slate-200 pb-3">
                   <span className="text-slate-600">
-                    (-) Administração das locações ({managementPct}%)
+                    (-) Taxa de administração das locações ({managementPct === 25 ? '25% — inclui limpeza e operação' : '0% — gestão própria'})
                   </span>
                   <span className="font-bold text-rose-700">- {formatCurrency(simulation.managementCost)}</span>
                 </div>
@@ -1245,17 +1424,13 @@ export default function ChalesFundadoresPage() {
               <Download className="w-5 h-5 text-amber-300 shrink-0" />
             </a>
 
-            <a
-              href="/chales-fundadores/Contrato_V5_Fundadores.docx"
-              download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
-              className="group flex items-center justify-between gap-3 rounded-2xl bg-white/10 hover:bg-emerald-400/15 border border-emerald-400/40 p-5 transition-all"
-            >
+            <div className="rounded-2xl bg-white/10 border border-emerald-400/40 p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-xl bg-emerald-400/20 border border-emerald-400/50 flex items-center justify-center shrink-0">
                   <FileCheck2 className="w-6 h-6 text-emerald-300" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-base font-black text-white group-hover:text-emerald-200 transition-colors">
+                  <div className="text-base font-black text-white">
                     Minuta Oficial do Contrato (V5)
                   </div>
                   <div className="text-xs text-emerald-100/75">
@@ -1263,8 +1438,32 @@ export default function ChalesFundadoresPage() {
                   </div>
                 </div>
               </div>
-              <Download className="w-5 h-5 text-emerald-300 shrink-0" />
-            </a>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setContractModalOpen(true)}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl h-9 px-3.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 mr-1.5" />
+                  Ler Resumo das Cláusulas
+                </Button>
+                <a
+                  href="/chales-fundadores/Contrato_V5_Fundadores.docx"
+                  download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
+                >
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-emerald-300/60 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl h-9 px-3.5"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1.5" />
+                    Baixar Contrato (.docx)
+                  </Button>
+                </a>
+              </div>
+            </div>
           </div>
 
           {/* Card CTA Final */}
@@ -1298,20 +1497,53 @@ export default function ChalesFundadoresPage() {
         </div>
       </section>
 
-      {/* Lightbox Galeria */}
-      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+      {/* Lightbox Galeria / Catálogo / Banner */}
+      <Dialog open={Boolean(lightboxImage)} onOpenChange={(open) => !open && setLightboxImage(null)}>
         <DialogContent className="max-w-4xl p-2 sm:p-4 bg-slate-950 border-amber-400/40">
           <DialogHeader className="px-2 pt-1">
             <DialogTitle className="text-sm font-black text-amber-300">
-              {activeImage.title}
+              {lightboxImage?.title || 'Visualização'}
             </DialogTitle>
           </DialogHeader>
-          <div className="max-h-[82vh] overflow-y-auto rounded-xl">
-            <img
-              src={activeImage.src}
-              alt={activeImage.title}
-              className="w-full h-auto rounded-xl"
-            />
+          {lightboxImage && (
+            <div className="max-h-[82vh] overflow-y-auto rounded-xl">
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.title}
+                className="w-full h-auto rounded-xl"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Leitura do Contrato Oficial (V5) */}
+      <Dialog open={contractModalOpen} onOpenChange={setContractModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto bg-white text-slate-900 border-2 border-emerald-200">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black text-emerald-950 flex items-center gap-2">
+              <FileCheck2 className="w-5 h-5 text-emerald-700" />
+              Contrato Oficial — Os 12 Proprietários Fundadores (V5)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {CONTRACT_CLAUSES.map((clause) => (
+              <div key={clause.title} className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3.5 space-y-1">
+                <h4 className="text-xs font-black uppercase tracking-wide text-emerald-900">{clause.title}</h4>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">{clause.text}</p>
+              </div>
+            ))}
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
+              <a
+                href="/chales-fundadores/Contrato_V5_Fundadores.docx"
+                download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
+              >
+                <Button className="bg-emerald-800 hover:bg-emerald-900 text-white font-black text-xs rounded-xl">
+                  <Download className="w-4 h-4 mr-1.5" />
+                  Baixar Minuta Completa em Word (.docx)
+                </Button>
+              </a>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
