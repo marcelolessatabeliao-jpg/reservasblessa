@@ -362,18 +362,22 @@ export function HeroSection() {
               fetchPriority="high"
               className="w-full h-full object-cover object-center"
             />
-            {/* Degradê curto concentrado apenas atrás do texto à esquerda (deixa a imagem livre à direita) */}
+            {/* Degradê curto e leve apenas atrás do texto à esquerda */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: isOverlayVisible ? 1 : 0 }}
               transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,33,18,0.92)_0%,rgba(2,33,18,0.72)_30%,rgba(2,33,18,0.18)_48%,transparent_62%)] sm:bg-[linear-gradient(90deg,rgba(2,33,18,0.92)_0%,rgba(2,33,18,0.68)_26%,rgba(2,33,18,0.15)_44%,transparent_58%)]"
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(2,33,18,0.82) 0%, rgba(2,33,18,0.48) 22%, rgba(2,33,18,0.10) 38%, rgba(2,33,18,0) 50%)',
+              }}
             />
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: isOverlayVisible ? 1 : 0 }}
               transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#022112]/80 via-[#022112]/25 to-transparent"
+              className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#022112]/70 via-[#022112]/20 to-transparent"
             />
           </motion.div>
         </div>
