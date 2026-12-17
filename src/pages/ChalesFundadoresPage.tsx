@@ -74,7 +74,7 @@ const BUYER_PROFILES = [
       'Pronto e mobiliado para usar hoje',
     ],
     preset: { nights: 4, dailyRate: 400, managementPct: 0 as const },
-    ctaLabel: 'Simular cenário Regional (4 noites)',
+    ctaLabel: 'Simular cenário Regional (4\u00A0noites)',
     buttonClass:
       'bg-white hover:bg-emerald-50 text-[#022112] border-2 border-white shadow-md',
     cardClass: 'bg-[#063b21] border border-[#14633c] text-white',
@@ -94,7 +94,7 @@ const BUYER_PROFILES = [
       'Gestão 25% já inclui limpeza e operação',
     ],
     preset: { nights: 8, dailyRate: 420, managementPct: 25 as const },
-    ctaLabel: 'Simular cenário Híbrido (8 noites)',
+    ctaLabel: 'Simular cenário Híbrido (8\u00A0noites)',
     buttonClass:
       'bg-amber-400 hover:bg-amber-300 text-[#022112] border-2 border-amber-300 shadow-lg shadow-amber-500/25',
     cardClass:
@@ -115,7 +115,7 @@ const BUYER_PROFILES = [
       'Permanência 20 + 20 anos + Lessa Upgrade',
     ],
     preset: { nights: 12, dailyRate: 440, managementPct: 25 as const },
-    ctaLabel: 'Simular cenário Investidor (12 noites)',
+    ctaLabel: 'Simular cenário Investidor (12\u00A0noites)',
     buttonClass:
       'bg-emerald-500 hover:bg-emerald-400 text-[#022112] border-2 border-emerald-400 shadow-md shadow-emerald-500/20',
     cardClass: 'bg-[#063b21] border border-emerald-400/40 text-white',
@@ -1123,7 +1123,7 @@ export default function ChalesFundadoresPage() {
             </div>
 
             {/* Comparativo: Pronta Entrega (5 unid.) vs Entrega Programada (7 unid.) */}
-            <div className="rounded-[28px] bg-white border border-emerald-200/80 p-6 sm:p-7 shadow-md space-y-4 overflow-x-auto">
+            <div className="rounded-[28px] bg-white border border-emerald-200/80 p-5 sm:p-7 shadow-md space-y-4">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-widest text-emerald-700 block">
                   Duas Categorias Dentro da Mesma Coleção
@@ -1133,30 +1133,62 @@ export default function ChalesFundadoresPage() {
                 </h4>
               </div>
 
-              <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
-                <thead>
-                  <tr className="border-b-2 border-emerald-200 text-[#022112]">
-                    <th className="py-2.5 pr-4 font-black">Benefício</th>
-                    <th className="py-2.5 px-4 font-black text-emerald-800">Pronta Entrega (5 unid. • 3 disp.)</th>
-                    <th className="py-2.5 pl-4 font-black text-amber-700">Entrega Programada (7 unid.)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {[
-                    ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
-                    ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
-                    ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
-                    ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
-                    ['Antecipação de parcelas', 'Sim', 'Sim, respeitando prazo de fabricação'],
-                  ].map(([k, v1, v2]) => (
-                    <tr key={k}>
-                      <td className="py-2.5 pr-4 font-bold text-slate-900">{k}</td>
-                      <td className="py-2.5 px-4">{v1}</td>
-                      <td className="py-2.5 pl-4">{v2}</td>
+              {/* Mobile: cards empilhados fixos sem barra de rolagem horizontal */}
+              <div className="md:hidden space-y-3">
+                {[
+                  ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
+                  ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
+                  ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
+                  ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
+                  ['Antecipação de parcelas', 'Sim', 'Sim, respeitando prazo de fabricação'],
+                ].map(([k, v1, v2]) => (
+                  <div key={k} className="rounded-2xl border border-emerald-100 bg-[#F8FAF8] p-3.5 space-y-2">
+                    <div className="text-xs font-black text-[#022112]">{k}</div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="rounded-xl bg-white border border-emerald-200/70 p-2.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">
+                          Pronta Entrega (5 unid.)
+                        </span>
+                        <span className="text-[11px] text-slate-700 leading-snug block mt-0.5">{v1}</span>
+                      </div>
+                      <div className="rounded-xl bg-amber-50/70 border border-amber-300/60 p-2.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
+                          Programada (7 unid.)
+                        </span>
+                        <span className="text-[11px] text-slate-700 leading-snug block mt-0.5">{v2}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop: tabela completa */}
+              <div className="hidden md:block">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-emerald-200 text-[#022112]">
+                      <th className="py-2.5 pr-4 font-black">Benefício</th>
+                      <th className="py-2.5 px-4 font-black text-emerald-800">Pronta Entrega (5 unid. • 3 disp.)</th>
+                      <th className="py-2.5 pl-4 font-black text-amber-700">Entrega Programada (7 unid.)</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {[
+                      ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
+                      ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
+                      ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
+                      ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
+                      ['Antecipação de parcelas', 'Sim', 'Sim, respeitando prazo de fabricação'],
+                    ].map(([k, v1, v2]) => (
+                      <tr key={k}>
+                        <td className="py-2.5 pr-4 font-bold text-slate-900">{k}</td>
+                        <td className="py-2.5 px-4">{v1}</td>
+                        <td className="py-2.5 pl-4">{v2}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Passaporte Família Fundadora + Programa Lessa Personaliza */}
@@ -1484,18 +1516,20 @@ export default function ChalesFundadoresPage() {
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, amount: 0.2 }}
-                className="relative bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm space-y-2.5"
+                className="relative bg-white rounded-2xl border border-amber-300/60 p-4 sm:p-5 shadow-sm space-y-2"
               >
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-display text-sm font-black ${
-                    idx === PURCHASE_STEPS.length - 1
-                      ? 'bg-amber-400 text-[#022112]'
-                      : 'bg-[#022112] text-white'
-                  }`}
-                >
-                  {st.num}
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-display text-xs font-black shrink-0 ${
+                      idx === PURCHASE_STEPS.length - 1
+                        ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#022112]'
+                        : 'bg-gradient-to-br from-[#022112] to-[#0a4f2d] text-amber-300 border border-amber-400/40'
+                    }`}
+                  >
+                    {st.num}
+                  </div>
+                  <h3 className="font-display text-sm font-black text-[#022112] leading-snug">{st.title}</h3>
                 </div>
-                <h3 className="font-display text-sm font-black text-[#022112]">{st.title}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{st.desc}</p>
               </motion.div>
             ))}
@@ -1753,9 +1787,9 @@ export default function ChalesFundadoresPage() {
 
               <div className="space-y-3">
                 <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
-                  <Button className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg">
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Enviar esta simulação para o consultor
+                  <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
+                    <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
+                    <span>Enviar simulação para o consultor</span>
                   </Button>
                 </a>
                 <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
@@ -1995,10 +2029,10 @@ export default function ChalesFundadoresPage() {
 
             <Button
               type="submit"
-              className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-sm uppercase tracking-wide rounded-full shadow-lg"
+              className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase tracking-wide rounded-full shadow-lg whitespace-normal text-center leading-tight"
             >
-              <MessageCircle className="w-4 h-4 mr-2" />
-              Falar com consultor no WhatsApp
+              <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
+              <span>Falar com consultor no WhatsApp</span>
             </Button>
           </form>
         </div>
