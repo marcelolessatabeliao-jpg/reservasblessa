@@ -38,10 +38,10 @@ const buildWhatsAppUrl = (text: string) =>
 // CONTEÚDO E MÍDIAS EDITÁVEIS (fácil de trocar textos e fotos)
 // ============================================================================
 const MEDIA_SLOTS = {
-  heroBg: '/images/hero-webp/hero-chale-suite.webp',
-  splitCardChale: '/images/hero-webp/mobile/mobile-chale-colagem.webp',
+  heroBg: '/chales-fundadores/chale-interior-aframe.webp',
+  splitCardChale: '/chales-fundadores/chale-exterior-entardecer.webp',
   splitCardComplexo: '/images/hero-webp/cachoeira-nova-larga.webp',
-  investorBanner: '/chales-fundadores/chale-fundadores-v2.jpg',
+  investorBanner: '/chales-fundadores/banner-familia-renda.webp',
   catalogPdf: '/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf',
   contractDocx: '/chales-fundadores/Contrato_V5_Fundadores.docx',
 };
@@ -51,7 +51,7 @@ const CATALOG_PAGES = Array.from({ length: 9 }, (_, i) => {
   return {
     page: i + 1,
     src: `/chales-fundadores/catalogo-pages/pagina-${num}.webp`,
-    title: `Catálogo Oficial V8 — Página ${num} de 09`,
+    title: `Catálogo Oficial — Página ${num} de 09`,
   };
 });
 
@@ -158,7 +158,7 @@ const INCLUDED_ITEMS = [
 
 const PURCHASE_STEPS = [
   { num: '01', title: 'Visita e escolha', desc: 'Conheça os chalés prontos no Balneário ou receba o atendimento online.' },
-  { num: '02', title: 'Contrato V5', desc: 'Assinatura física ou digital com todas as cláusulas, garantias e anexos.' },
+  { num: '02', title: 'Contrato oficial', desc: 'Assinatura física ou digital com todas as cláusulas, garantias e anexos.' },
   { num: '03', title: 'Pagamento', desc: 'À vista (R$ 82.320) ou entrada de 50% (R$ 41.160) no parcelamento próprio.' },
   { num: '04', title: 'Vistoria conjunta', desc: 'Conferência completa das instalações, mobília e inventário do Anexo I.' },
   { num: '05', title: 'Entrega das chaves', desc: 'Acesso privativo 24h liberado imediatamente para sua família.' },
@@ -740,7 +740,7 @@ export default function ChalesFundadoresPage() {
             >
               <div className="space-y-2 max-w-2xl">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400">
-                  <BookOpen className="w-4 h-4" /> Catálogo Oficial V8 • 9 Páginas
+                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 9 Páginas
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.1]">
                   Conheça o projeto página por página.{' '}
@@ -909,12 +909,12 @@ export default function ChalesFundadoresPage() {
                 Tudo resumido em uma lâmina para você avaliar ou compartilhar
               </h3>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Confira o material de resumo oficial com a oferta dos 12 Fundadores, acesse o contrato completo (V5) ou baixe o banner para enviar a sócios e familiares.
+                Confira o material de resumo oficial com a oferta dos 12 Fundadores, acesse o contrato completo ou baixe o banner para enviar a sócios e familiares.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a
                   href={MEDIA_SLOTS.investorBanner}
-                  download="Banner_Investidor_Chales_Fundadores.jpg"
+                  download="Banner_Investidor_Chales_Fundadores.webp"
                 >
                   <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-6 h-11">
                     <Download className="w-4 h-4 mr-1.5" /> Baixar Banner
@@ -926,7 +926,7 @@ export default function ChalesFundadoresPage() {
                   onClick={() => setContractModalOpen(true)}
                   className="border-2 border-[#022112] text-[#022112] hover:bg-emerald-50 font-black text-xs uppercase rounded-full px-6 h-11 cursor-pointer"
                 >
-                  <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato (V5)
+                  <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato
                 </Button>
                 <a
                   href={MEDIA_SLOTS.contractDocx}
@@ -1350,7 +1350,7 @@ export default function ChalesFundadoresPage() {
               <span className="text-[#5a7567]">O que você precisa saber.</span>
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Manual oficial de perguntas e respostas alinhado ao Contrato V5 — com botão de copiar resposta para atendimento comercial.
+              Manual oficial de perguntas e respostas alinhado ao Contrato Oficial — com botão de copiar resposta para atendimento comercial.
             </p>
 
             <div className="relative">
@@ -1469,12 +1469,12 @@ export default function ChalesFundadoresPage() {
             <div className="flex flex-wrap gap-2.5 pt-2">
               <a href={MEDIA_SLOTS.catalogPdf} download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf" target="_blank" rel="noreferrer">
                 <Button variant="outline" size="sm" className="border-amber-400/50 bg-white/5 hover:bg-amber-400/15 text-amber-200 font-bold text-xs rounded-full h-9 px-4">
-                  <FileText className="w-3.5 h-3.5 mr-1.5" /> Catálogo V8 (PDF)
+                  <FileText className="w-3.5 h-3.5 mr-1.5" /> Catálogo (PDF)
                 </Button>
               </a>
               <a href={MEDIA_SLOTS.contractDocx} download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx">
                 <Button variant="outline" size="sm" className="border-emerald-400/50 bg-white/5 hover:bg-emerald-400/15 text-emerald-200 font-bold text-xs rounded-full h-9 px-4">
-                  <FileCheck2 className="w-3.5 h-3.5 mr-1.5" /> Contrato V5 (.docx)
+                  <FileCheck2 className="w-3.5 h-3.5 mr-1.5" /> Contrato (.docx)
                 </Button>
               </a>
             </div>
@@ -1606,7 +1606,7 @@ export default function ChalesFundadoresPage() {
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-[#022112] flex items-center gap-2">
               <FileCheck2 className="w-5 h-5 text-emerald-700" />
-              Contrato Oficial — Os 12 Proprietários Fundadores (V5)
+              Contrato Oficial — Os 12 Proprietários Fundadores
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
