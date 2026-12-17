@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
+  Calculator,
   CheckCircle2,
   Download,
   FileCheck2,
@@ -237,6 +240,19 @@ export function ChalesFundadoresSection() {
                   Consulte todos os detalhes do projeto e a minuta do contrato com total transparência antes da sua visita.
                 </p>
               </div>
+              <Link
+                to="/chales-fundadores"
+                className="shrink-0 w-full sm:w-auto"
+              >
+                <Button
+                  type="button"
+                  className="w-full sm:w-auto h-10 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wide rounded-xl shadow-md cursor-pointer"
+                >
+                  <Calculator className="w-4 h-4 mr-1.5 shrink-0" />
+                  <span>Página Exclusiva + Simulador de Renda</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5 shrink-0" />
+                </Button>
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

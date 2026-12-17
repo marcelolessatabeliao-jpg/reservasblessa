@@ -14,6 +14,7 @@ import Assinatura from "./pages/Assinatura";
 import SocioPortal from "./pages/SocioPortal";
 import VerificarCarteirinha from "./pages/VerificarCarteirinha";
 import PlanosAdesaoPage from "./pages/PlanosAdesao";
+import ChalesFundadoresPage from "./pages/ChalesFundadoresPage";
 import { AdminClubEcosystem } from "@/components/club/AdminClubEcosystem";
 import { MetaPixel } from "@/components/MetaPixel";
 
@@ -86,6 +87,8 @@ const App = () => (
           <Route path="/admin" element={<Admin />} />
           <Route path="/voucher/:code" element={<Voucher />} />
           <Route path="/consultar" element={<Consultar />} />
+          <Route path="/chales-fundadores" element={<ChalesFundadoresPage />} />
+          <Route path="/fundadores" element={<ChalesFundadoresPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
