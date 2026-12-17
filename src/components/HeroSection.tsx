@@ -413,12 +413,12 @@ export function HeroSection() {
             y: isOverlayVisible ? 0 : 14,
           }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative z-10 container mx-auto max-w-[1200px] px-4 pt-20 pb-14 sm:pt-24 sm:pb-20 flex-1 flex flex-col justify-between gap-5 sm:gap-7 ${
+          className={`relative z-10 w-full max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 pb-14 sm:pt-24 sm:pb-20 flex-1 flex flex-col justify-between gap-5 sm:gap-7 ${
             isOverlayVisible ? 'pointer-events-auto' : 'pointer-events-none select-none'
           }`}
         >
-          {/* Bloco do Grande Lançamento dos Chalés */}
-          <div className="max-w-[600px] space-y-3 sm:space-y-4 text-left">
+          {/* Bloco do Grande Lançamento dos Chalés (bem à esquerda no desktop para valorizar a foto) */}
+          <div className="max-w-[500px] space-y-3 sm:space-y-4 text-left">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[10.5px] sm:text-xs font-bold text-white backdrop-blur-sm whitespace-nowrap">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
