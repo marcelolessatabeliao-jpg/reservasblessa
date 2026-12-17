@@ -14,6 +14,7 @@
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/voucher/:code", "destination": "/index.html" },
     { "source": "/consultar", "destination": "/index.html" },
+    { "source": "/chales", "destination": "/index.html" },
     { "source": "/chales-fundadores", "destination": "/index.html" },
     { "source": "/fundadores", "destination": "/index.html" }
   ]

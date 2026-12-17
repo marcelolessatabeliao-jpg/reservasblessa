@@ -1750,6 +1750,22 @@ export default function ChalesFundadoresPage() {
                     : 'Na gestão própria (0%), o proprietário cuida diretamente das reservas e da limpeza.'}
                 </p>
               </div>
+
+              {/* No desktop, botão WhatsApp + aviso ficam na coluna esquerda (ao lado da Amortização) */}
+              <div className="hidden lg:block space-y-3 pt-4 border-t border-white/10">
+                <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
+                  <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
+                    <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
+                    <span>Enviar simulação para o consultor</span>
+                  </Button>
+                </a>
+                <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                  <span>
+                    Simulação ilustrativa baseada nas diárias praticadas pelo Balneário Lessa. A locação é facultativa e não representa garantia de rendimento, ocupação ou valorização.
+                  </span>
+                </p>
+              </div>
             </div>
 
             {/* Resultado ao Vivo */}
@@ -1827,7 +1843,8 @@ export default function ChalesFundadoresPage() {
                 </div>
               )}
 
-              <div className="space-y-3">
+              {/* No mobile, botão WhatsApp + aviso ficam abaixo da Amortização */}
+              <div className="lg:hidden space-y-3">
                 <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
                   <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
                     <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />

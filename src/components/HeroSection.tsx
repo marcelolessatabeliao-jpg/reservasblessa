@@ -474,7 +474,7 @@ export function HeroSection() {
           </div>
 
           {/* Barra inferior separada com os botões originais do Balneário (nunca sobrepõe o texto) */}
-          <div className="w-full pt-4 border-t border-white/15 flex flex-col items-center gap-2.5 sm:gap-3">
+          <div className="w-full pt-2 flex flex-col items-center gap-2.5 sm:gap-3">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 w-full max-w-4xl mx-auto">
               <Button
                 asChild
