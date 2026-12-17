@@ -346,16 +346,28 @@ export default function ChalesFundadoresPage() {
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'Chalés à Venda no Balneário Lessa | Coleção 12 Fundadores — Ariquemes/RO';
+    const pageTitle = 'Balneário Lessa Chalés | Chalés à Venda — Coleção 12 Fundadores em Ariquemes/RO';
+    const pageDesc =
+      'Chalés Balneário Lessa: adquira seu Chalé Harmonia mobiliado dentro do Balneário Lessa em Ariquemes/RO. Entrada programada a partir de R$ 5.000 em até 6x, acesso 24h, Passaporte Família Fundadora e renda com locações.';
+    const pageUrl = 'https://www.balneariolessa.com.br/chales';
+
+    document.title = pageTitle;
 
     const metaDesc = document.querySelector('meta[name="description"]');
     const prevDesc = metaDesc?.getAttribute('content') || '';
-    if (metaDesc) {
-      metaDesc.setAttribute(
-        'content',
-        'Adquira seu Chalé Harmonia mobiliado dentro do Balneário Lessa em Ariquemes/RO. Entrada programada a partir de R$ 5.000 em até 6x, uso 24h, Passaporte Família Fundadora e simulação de renda com locações.'
-      );
-    }
+    if (metaDesc) metaDesc.setAttribute('content', pageDesc);
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const prevOgTitle = ogTitle?.getAttribute('content') || '';
+    if (ogTitle) ogTitle.setAttribute('content', pageTitle);
+
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    const prevOgDesc = ogDesc?.getAttribute('content') || '';
+    if (ogDesc) ogDesc.setAttribute('content', pageDesc);
+
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    const prevOgUrl = ogUrl?.getAttribute('content') || '';
+    if (ogUrl) ogUrl.setAttribute('content', pageUrl);
 
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     const prevCanonical = canonical?.getAttribute('href') || '';
@@ -364,12 +376,42 @@ export default function ChalesFundadoresPage() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', 'https://www.balneariolessa.com.br/chales');
+    canonical.setAttribute('href', pageUrl);
+
+    // JSON-LD estruturado para reforçar indexação no Google ("Balneário Lessa Chalés")
+    const ldScript = document.createElement('script');
+    ldScript.type = 'application/ld+json';
+    ldScript.id = 'chales-fundadores-jsonld';
+    ldScript.text = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: 'Chalé Harmonia — Balneário Lessa Chalés (Coleção 12 Fundadores)',
+      description: pageDesc,
+      image: 'https://www.balneariolessa.com.br/chales-fundadores/chale-exterior-entardecer.webp',
+      url: pageUrl,
+      brand: {
+        '@type': 'Organization',
+        name: 'Balneário Família Lessa',
+        url: 'https://www.balneariolessa.com.br',
+      },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'BRL',
+        price: '82320.00',
+        availability: 'https://schema.org/LimitedAvailability',
+        url: pageUrl,
+      },
+    });
+    document.head.appendChild(ldScript);
 
     return () => {
       document.title = prevTitle;
       if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
+      if (ogTitle && prevOgTitle) ogTitle.setAttribute('content', prevOgTitle);
+      if (ogDesc && prevOgDesc) ogDesc.setAttribute('content', prevOgDesc);
+      if (ogUrl && prevOgUrl) ogUrl.setAttribute('content', prevOgUrl);
       if (canonical && prevCanonical) canonical.setAttribute('href', prevCanonical);
+      document.getElementById('chales-fundadores-jsonld')?.remove();
     };
   }, []);
 
