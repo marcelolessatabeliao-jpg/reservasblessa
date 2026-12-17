@@ -1652,14 +1652,14 @@ export default function ChalesFundadoresPage() {
           </div>
 
           {/* Painel 2 Colunas (estilo HA Casa #rentabilidade) */}
-          <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start shadow-2xl">
+          <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start shadow-2xl">
             {/* Controles */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
+            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-emerald-100">Noites alugadas no mês</span>
-                  <span className="font-black text-amber-400 text-base">
-                    {nightsPerMonth} noites ({simulation.occupancyPct}%)
+                  <span className="font-black text-amber-400 text-sm sm:text-base whitespace-nowrap">
+                    {nightsPerMonth} {nightsPerMonth === 1 ? 'noite' : 'noites'} ({simulation.occupancyPct}%)
                   </span>
                 </div>
                 <input
@@ -1681,10 +1681,12 @@ export default function ChalesFundadoresPage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-emerald-100">Valor médio da diária</span>
-                  <span className="font-black text-amber-400 text-base">{formatCurrency(dailyRate)}</span>
+                  <span className="font-black text-amber-400 text-sm sm:text-base whitespace-nowrap">
+                    {formatCurrency(dailyRate)}
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -1706,20 +1708,20 @@ export default function ChalesFundadoresPage() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-emerald-100">Taxa de administração</span>
-                  <span className="font-black text-amber-400 text-sm">
+                  <span className="font-black text-amber-400 text-xs sm:text-sm whitespace-nowrap">
                     {managementPct === 25 ? '25% (Tudo Incluso)' : '0% (Gestão Própria)'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setScenario('personalizado');
                       setManagementPct(25);
                     }}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                    className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap transition-all cursor-pointer ${
                       managementPct === 25
                         ? 'bg-amber-400 text-[#022112] border-amber-300'
                         : 'bg-[#022112]/60 text-emerald-100 border-white/15 hover:bg-white/10'
@@ -1733,7 +1735,7 @@ export default function ChalesFundadoresPage() {
                       setScenario('personalizado');
                       setManagementPct(0);
                     }}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                    className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap transition-all cursor-pointer ${
                       managementPct === 0
                         ? 'bg-amber-400 text-[#022112] border-amber-300'
                         : 'bg-[#022112]/60 text-emerald-100 border-white/15 hover:bg-white/10'
@@ -1748,8 +1750,48 @@ export default function ChalesFundadoresPage() {
                     : 'Na gestão própria (0%), o proprietário cuida diretamente das reservas e da limpeza.'}
                 </p>
               </div>
+            </div>
 
-              <label className="flex items-center justify-between gap-3 rounded-xl bg-[#022112]/60 border border-white/10 px-4 py-3 cursor-pointer">
+            {/* Resultado ao Vivo */}
+            <div className="lg:col-span-7 border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/15 lg:pl-8 space-y-4 sm:space-y-5">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 block">
+                  Receita líquida estimada por mês
+                </span>
+                <div className="font-display text-4xl sm:text-6xl font-black text-amber-400 mt-0.5 tabular-nums">
+                  {formatCurrency(simulation.netMonthly)}
+                </div>
+                <span className="text-xs text-emerald-100/75 block mt-1">
+                  Projeção anual estimada: <strong className="text-white whitespace-nowrap">{formatCurrency(simulation.netAnnual)}/ano</strong>
+                  {simulation.estimatedAnnualYieldPct > 0 && ` (~${simulation.estimatedAnnualYieldPct.toFixed(1)}% a.a. sobre R$ 82.320)`}
+                </span>
+              </div>
+
+              {/* DRE enxuto */}
+              <div className="space-y-2 border-y border-white/15 py-3.5 text-xs sm:text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-emerald-100/80">Receita bruta ({nightsPerMonth}× {formatCurrency(dailyRate)})</span>
+                  <strong className="text-white whitespace-nowrap shrink-0 tabular-nums">
+                    {formatCurrency(simulation.grossRevenue)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-emerald-100/70">(-) Mensalidade única de permanência</span>
+                  <span className="text-rose-300 font-bold whitespace-nowrap shrink-0 tabular-nums">
+                    -{formatCurrency(MONTHLY_FEE)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-emerald-100/70">
+                    (-) Administração ({managementPct === 25 ? '25% • tudo incluso' : '0% • própria'})
+                  </span>
+                  <span className="text-rose-300 font-bold whitespace-nowrap shrink-0 tabular-nums">
+                    -{formatCurrency(simulation.managementCost)}
+                  </span>
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between gap-3 rounded-xl bg-[#022112]/60 border border-white/10 px-3.5 py-2.5 cursor-pointer">
                 <span className="text-xs font-bold text-emerald-100">
                   Simular amortização das 12 parcelas (R$ 3.892)
                 </span>
@@ -1757,43 +1799,9 @@ export default function ChalesFundadoresPage() {
                   type="checkbox"
                   checked={showAmortization}
                   onChange={(e) => setShowAmortization(e.target.checked)}
-                  className="w-4 h-4 accent-amber-400"
+                  className="w-4 h-4 accent-amber-400 shrink-0"
                 />
               </label>
-            </div>
-
-            {/* Resultado ao Vivo */}
-            <div className="lg:col-span-7 lg:border-l lg:border-white/15 lg:pl-8 space-y-6">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-200/80 block">
-                  Receita líquida estimada por mês
-                </span>
-                <div className="font-display text-4xl sm:text-6xl font-black text-amber-400 mt-1">
-                  {formatCurrency(simulation.netMonthly)}
-                </div>
-                <span className="text-xs text-emerald-100/75">
-                  Projeção anual estimada: <strong className="text-white">{formatCurrency(simulation.netAnnual)}/ano</strong>
-                  {simulation.estimatedAnnualYieldPct > 0 && ` (~${simulation.estimatedAnnualYieldPct.toFixed(1)}% a.a. sobre R$ 82.320)`}
-                </span>
-              </div>
-
-              {/* DRE enxuto */}
-              <div className="space-y-2 border-y border-white/15 py-4 text-xs sm:text-sm">
-                <div className="flex justify-between">
-                  <span className="text-emerald-100/80">Receita bruta ({nightsPerMonth}× {formatCurrency(dailyRate)})</span>
-                  <strong className="text-white">{formatCurrency(simulation.grossRevenue)}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-emerald-100/70">(-) Mensalidade única de permanência</span>
-                  <span className="text-rose-300 font-bold">- {formatCurrency(MONTHLY_FEE)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-emerald-100/70">
-                    (-) Administração ({managementPct === 25 ? '25% • limpeza e operação inclusas' : '0% • própria'})
-                  </span>
-                  <span className="text-rose-300 font-bold">- {formatCurrency(simulation.managementCost)}</span>
-                </div>
-              </div>
 
               {showAmortization && (
                 <div className="rounded-2xl bg-[#022112]/70 border border-amber-400/35 p-4 space-y-2.5">
