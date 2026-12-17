@@ -1969,9 +1969,9 @@ export default function ChalesFundadoresPage() {
             <p className="text-sm sm:text-base text-emerald-100/80 leading-relaxed">
               Responda 3 perguntas rápidas. Assim o consultor já chega na conversa sabendo qual das 3 unidades de pronta entrega combina melhor com você.
             </p>
-            <div className="text-xs text-emerald-200/75 flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Rua Araras, nº 3290 • Balneário Lessa — Ariquemes/RO</span>
+            <div className="text-[11px] sm:text-xs text-emerald-200/75 flex items-center gap-1.5 whitespace-nowrap">
+              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+              <span>Rua Araras, 3290 • Balneário Lessa — Ariquemes/RO</span>
             </div>
 
             <div className="flex flex-wrap gap-2.5 pt-2">
