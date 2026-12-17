@@ -582,13 +582,20 @@ export default function ChalesFundadoresPage() {
             className="w-full h-full object-cover"
           />
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 hidden sm:block"
             style={{
               background:
-                'linear-gradient(90deg, rgba(2,33,18,0.82) 0%, rgba(2,33,18,0.48) 22%, rgba(2,33,18,0.10) 38%, rgba(2,33,18,0) 50%)',
+                'linear-gradient(90deg, rgba(2,33,18,0.94) 0%, rgba(2,33,18,0.82) 28%, rgba(2,33,18,0.35) 44%, rgba(2,33,18,0) 58%)',
             }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#022112]/70 via-[#022112]/20 to-transparent" />
+          <div
+            className="absolute inset-0 sm:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(2,33,18,0.82) 0%, rgba(2,33,18,0.68) 55%, rgba(2,33,18,0.85) 100%)',
+            }}
+          />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#022112]/75 via-[#022112]/25 to-transparent" />
         </motion.div>
 
         {/* Copy principal alinhada bem à lateral esquerda para valorizar a imagem à direita */}
