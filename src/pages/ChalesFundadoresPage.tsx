@@ -563,24 +563,13 @@ export default function ChalesFundadoresPage() {
       </section>
 
       {/* =====================================================================
-          1B. EM BREVE — 2º LOTE (IMAGEM EM LARGURA TOTAL DA TELA)
+          1B. EM BREVE — 2º LOTE (IMAGEM LIMPA EM LARGURA TOTAL + TEXTO ABAIXO)
       ===================================================================== */}
       <section
         id="segundo-lote"
-        className="relative w-full min-h-[480px] sm:min-h-[560px] lg:min-h-[620px] flex items-end overflow-hidden bg-[#022112] text-white border-t border-white/10"
+        className="w-full bg-[#022112] text-white border-t border-white/10"
       >
-        {/* Imagem ocupando 100% da largura da tela */}
-        <img
-          src={MEDIA_SLOTS.secondLotTeaser}
-          alt="Em Breve — 2º Lote de Expansão dos Chalés do Balneário Lessa"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          loading="lazy"
-        />
-        {/* Degradê suave para leitura nítida mantendo a imagem em destaque */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/65 to-black/20" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#022112]/85 via-[#022112]/35 to-transparent" />
-
-        {/* Botão discreto no canto superior direito para ampliar a imagem limpa */}
+        {/* Imagem 100% limpa ocupando toda a largura da tela, sem degradê nem texto por cima */}
         <button
           type="button"
           onClick={() =>
@@ -589,30 +578,37 @@ export default function ChalesFundadoresPage() {
               title: 'Em Breve — 2º Lote de Expansão Balneário Lessa',
             })
           }
-          className="absolute top-5 right-5 z-20 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/65 hover:bg-amber-400 hover:text-[#022112] border border-amber-400/50 text-amber-200 text-xs font-bold backdrop-blur-sm transition-colors cursor-pointer"
+          className="block w-full overflow-hidden cursor-zoom-in bg-[#022112]"
+          aria-label="Ampliar prévia do 2º Lote"
         >
-          <ZoomIn className="w-3.5 h-3.5" /> Ampliar prévia
+          <img
+            src={MEDIA_SLOTS.secondLotTeaser}
+            alt="Em Breve — 2º Lote de Expansão dos Chalés do Balneário Lessa"
+            className="w-full h-auto block object-cover"
+            loading="lazy"
+          />
         </button>
 
-        <div className="container mx-auto max-w-[1200px] px-4 py-12 sm:py-16 relative z-10">
+        {/* Texto e CTAs posicionados abaixo da imagem */}
+        <div className="container mx-auto max-w-[1200px] px-4 py-12 sm:py-16">
           <motion.div
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.15 }}
-            className="max-w-2xl space-y-5"
+            className="max-w-4xl mx-auto text-center space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest shadow-lg">
               <Sparkles className="w-3.5 h-3.5" />
               Em Breve • 2º Lote de Expansão
             </div>
 
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.08] text-white drop-shadow">
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.08] text-white">
               O futuro do projeto já começou.{' '}
-              <span className="text-amber-300">Garanta a vantagem do 1º lote antes da virada.</span>
+              <span className="text-[#7da390]">Garanta a vantagem do 1º lote antes da virada.</span>
             </h2>
 
-            <p className="text-sm sm:text-base text-emerald-50/90 leading-relaxed">
+            <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed max-w-3xl mx-auto">
               A próxima fase de expansão do Balneário Lessa chegará com{' '}
               <strong className="text-white">preço-base previsto de R$ 98.000,00 sem mobília</strong>. Quem entra agora na{' '}
               <strong className="text-amber-300">Coleção 12 Fundadores</strong> garante o Chalé Harmonia{' '}
@@ -620,7 +616,7 @@ export default function ChalesFundadoresPage() {
               <strong className="text-amber-300">prioridade exclusiva</strong> para novos modelos e <em>Lessa Upgrade</em>.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a href="#contato">
                 <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full px-6 h-12 shadow-xl">
                   Garantir condição do 1º Lote <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -635,7 +631,7 @@ export default function ChalesFundadoresPage() {
               >
                 <Button
                   variant="outline"
-                  className="bg-black/40 hover:bg-black/60 text-white border-white/30 backdrop-blur-md font-bold text-xs sm:text-sm rounded-full px-5 h-12"
+                  className="bg-white/10 hover:bg-white/15 text-white border-white/25 font-bold text-xs sm:text-sm rounded-full px-5 h-12"
                 >
                   Lista de prioridade do 2º Lote
                 </Button>
