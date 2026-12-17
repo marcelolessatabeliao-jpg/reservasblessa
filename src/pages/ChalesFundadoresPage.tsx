@@ -125,7 +125,7 @@ const BUYER_PROFILES = [
 
 const INCLUDED_ITEMS = [
   {
-    title: 'Chalé Harmonia 13,50 m² (3,0 × 4,5 m)',
+    title: 'Chalé Harmonia 13,50\u00A0m² (3,0\u00A0×\u00A04,5\u00A0m)',
     desc: 'Unidade individualizada pronta ou sob encomenda em até 90 dias.',
   },
   {
@@ -145,7 +145,7 @@ const INCLUDED_ITEMS = [
     desc: 'Renovação garantida em contrato sem novo preço de aquisição nem taxa.',
   },
   {
-    title: 'Mensalidade única protegida (R$ 600)',
+    title: 'Mensalidade única protegida (R$\u00A0600)',
     desc: 'Reajuste anual exclusivo pelo IPCA, sem rateio condominial extra.',
   },
   {
@@ -283,14 +283,14 @@ const TOTAL_DOWN_PAYMENT = 41160;
 const INSTALLMENT_VALUE = 3892;
 
 const ENTRY_MODALITIES = [
-  { label: 'Entrada em 1×', detail: 'R$ 41.160', initial: 40000, parts: 1, full: true },
-  { label: 'Entrada em 2×', detail: '2× R$ 20.580', initial: 20580, parts: 1, full: false },
-  { label: 'Entrada em 3×', detail: '3× R$ 13.720', initial: 13720, parts: 2, full: false },
-  { label: 'Entrada em 4×', detail: '4× R$ 10.290', initial: 10290, parts: 3, full: false },
-  { label: 'Entrada em 5×', detail: '5× R$ 8.232', initial: 8232, parts: 4, full: false },
-  { label: 'Entrada em 6×', detail: '6× R$ 6.860', initial: 6860, parts: 5, full: false },
-  { label: 'Entrada reduzida', detail: 'R$ 5.000 + 5× R$ 7.232', initial: 5000, parts: 5, full: false },
-  { label: 'Personalizada', detail: 'R$ 5.000 + intermediárias', initial: 5000, parts: 4, full: false },
+  { label: 'Entrada em 1×', detail: 'R$\u00A041.160', initial: 40000, parts: 1, full: true },
+  { label: 'Entrada em 2×', detail: '2×\u00A0R$\u00A020.580', initial: 20580, parts: 1, full: false },
+  { label: 'Entrada em 3×', detail: '3×\u00A0R$\u00A013.720', initial: 13720, parts: 2, full: false },
+  { label: 'Entrada em 4×', detail: '4×\u00A0R$\u00A010.290', initial: 10290, parts: 3, full: false },
+  { label: 'Entrada em 5×', detail: '5×\u00A0R$\u00A08.232', initial: 8232, parts: 4, full: false },
+  { label: 'Entrada em 6×', detail: '6×\u00A0R$\u00A06.860', initial: 6860, parts: 5, full: false },
+  { label: 'Entrada reduzida', detail: 'R$\u00A05.000 + 5×\u00A0R$\u00A07.232', initial: 5000, parts: 5, full: false },
+  { label: 'Personalizada', detail: 'R$\u00A05.000 + intermediárias', initial: 5000, parts: 4, full: false },
 ];
 
 const fadeUp = {
@@ -1377,24 +1377,25 @@ export default function ChalesFundadoresPage() {
                   <span className="block text-[#7da390]">Sem precisar baixar nada.</span>
                 </h2>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
                 <a
                   href={MEDIA_SLOTS.catalogPdf}
                   download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
                   target="_blank"
                   rel="noreferrer"
+                  className="w-full sm:w-auto"
                 >
-                  <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs uppercase rounded-full px-6 h-11">
-                    <Download className="w-4 h-4 mr-1.5" /> Baixar Catálogo PDF
+                  <Button className="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-[11px] sm:text-xs uppercase rounded-full px-3.5 sm:px-5 h-9 sm:h-10">
+                    <Download className="w-3.5 h-3.5 mr-1 shrink-0" /> Catálogo PDF
                   </Button>
                 </a>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setContractModalOpen(true)}
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/25 font-bold text-xs uppercase rounded-full px-5 h-11 cursor-pointer"
+                  className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/25 font-bold text-[11px] sm:text-xs uppercase rounded-full px-3.5 sm:px-5 h-9 sm:h-10 cursor-pointer"
                 >
-                  <Eye className="w-4 h-4 mr-1.5" /> Ler Contrato
+                  <Eye className="w-3.5 h-3.5 mr-1 shrink-0" /> Ler Contrato
                 </Button>
               </div>
             </motion.div>
@@ -1485,7 +1486,7 @@ export default function ChalesFundadoresPage() {
           >
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
               <span className="block">O que vem incluso.</span>
-              <span className="block text-[#7da390]">E o que é opcional à parte.</span>
+              <span className="block text-[#7da390]">Tudo pronto para usar e rentabilizar.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80">
               Regra simples: <strong className="text-white">você recebe o chalé pronto e mobiliado + estrutura completa do parque</strong>, sem custos escondidos.
@@ -1518,15 +1519,6 @@ export default function ChalesFundadoresPage() {
               ))}
             </div>
           </div>
-
-          <div className="rounded-2xl border border-white/15 bg-black/25 px-6 py-5 space-y-1.5">
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-300 block">
-              Serviços opcionais / à parte
-            </span>
-            <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
-              Gestão administrada de locações (25% — inclui limpeza e enxoval) · Passeios de quadriciclo e tirolesa · Consumo no restaurante/bar · Ampliações ou personalizações sob consulta.
-            </p>
-          </div>
         </div>
       </section>
 
@@ -1542,9 +1534,9 @@ export default function ChalesFundadoresPage() {
             viewport={{ once: true, amount: 0.2 }}
             className="text-center max-w-5xl mx-auto space-y-3"
           >
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
-              <span className="block">Como funciona a aquisição.</span>
-              <span className="block text-[#5a7567]">Da visita às chaves, em 6 passos.</span>
+            <h2 className="font-display text-[21px] sm:text-4xl lg:text-5xl font-black tracking-[-0.025em] leading-[1.15]">
+              <span className="block whitespace-nowrap">Como funciona a aquisição.</span>
+              <span className="block whitespace-nowrap text-[#5a7567]">Da visita às chaves, em 6 passos.</span>
             </h2>
           </motion.div>
 
