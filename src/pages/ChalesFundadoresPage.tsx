@@ -458,9 +458,13 @@ export default function ChalesFundadoresPage() {
               <span className="hidden sm:inline">Site</span>
             </Link>
             <span className="text-white/20 hidden sm:inline">|</span>
-            <a href="#topo" className="font-display font-black text-base sm:text-lg tracking-tight text-white truncate">
-              Balneário <span className="text-amber-400">Lessa</span>
-              <span className="hidden md:inline text-xs font-semibold text-emerald-300/75 ml-2">
+            <a href="#topo" className="inline-flex items-center gap-2.5 shrink-0">
+              <img
+                src="/logo-balneario-horizontal.png"
+                alt="Balneário Família Lessa"
+                className="h-9 sm:h-11 w-auto object-contain"
+              />
+              <span className="hidden xl:inline text-xs font-semibold text-emerald-300/75">
                 • 12 Fundadores
               </span>
             </a>
@@ -615,24 +619,25 @@ export default function ChalesFundadoresPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.15 }}
-            className="max-w-4xl mx-auto text-center space-y-5"
+            className="max-w-5xl mx-auto text-center space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest shadow-lg">
               <Sparkles className="w-3.5 h-3.5" />
-              Em Breve • 2º Lote de Expansão
+              Em Breve • 2º Lote de Expansão • Chalés no Alagado
             </div>
 
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.08] text-white">
-              O futuro do projeto já começou.{' '}
-              <span className="text-[#7da390]">Garanta a vantagem do 1º lote antes da virada.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12] text-white">
+              <span className="block">Chalés no alagado para quem ama pescar.</span>
+              <span className="block text-[#7da390]">Garanta o 1º lote antes da virada.</span>
             </h2>
 
-            <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed max-w-3xl mx-auto">
-              A próxima fase de expansão do Balneário Lessa chegará com{' '}
+            <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed max-w-5xl mx-auto">
+              A próxima fase de expansão do Balneário Lessa trará os novos{' '}
+              <strong className="text-white">chalés no alagado com deck privativo à beira d&apos;água</strong> — um cenário pensado especialmente para quem adora pescar e descansar cercado pela natureza, com{' '}
               <strong className="text-white">preço-base previsto de R$ 98.000,00 sem mobília</strong>. Quem entra agora na{' '}
               <strong className="text-amber-300">Coleção 12 Fundadores</strong> garante o Chalé Harmonia{' '}
               <strong className="text-white">100% mobiliado por R$ 82.320,00</strong> (economia de R$ 15.680 / 16%) e assegura{' '}
-              <strong className="text-amber-300">prioridade exclusiva</strong> para novos modelos e <em>Lessa Upgrade</em>.
+              <strong className="text-amber-300">prioridade exclusiva</strong> para os chalés do alagado e <em>Lessa Upgrade</em>.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -670,13 +675,13 @@ export default function ChalesFundadoresPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="text-center max-w-3xl mx-auto space-y-3"
+            className="text-center max-w-5xl mx-auto space-y-3"
           >
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1] text-[#022112]">
-              O chalé é seu patrimônio.{' '}
-              <span className="text-[#5a7567]">O Balneário entrega toda a estrutura.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12] text-[#022112]">
+              <span className="block">O chalé é seu patrimônio.</span>
+              <span className="block text-[#5a7567]">O Balneário entrega toda a estrutura.</span>
             </h2>
-            <p className="text-base text-slate-600 max-w-xl mx-auto">
+            <p className="text-base text-slate-600 max-w-3xl mx-auto">
               Mostramos cada condição com clareza para você decidir com segurança e sem surpresas.
             </p>
           </motion.div>
@@ -753,7 +758,7 @@ export default function ChalesFundadoresPage() {
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest">
                   <Sparkles className="w-3.5 h-3.5" /> Coleção Especial Harmonia • Exclusivo para os 12 Fundadores
                 </span>
-                <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight">
+                <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight [text-wrap:balance]">
                   Seu próprio chalé no Balneário Lessa começa aqui!
                 </h3>
                 <div className="flex flex-col sm:flex-row items-center lg:items-baseline justify-center lg:justify-start gap-2 sm:gap-3 flex-wrap">
@@ -1011,7 +1016,7 @@ export default function ChalesFundadoresPage() {
 
             {/* 3 Momentos na Aquisição */}
             <div className="space-y-5">
-              <div className="text-center max-w-2xl mx-auto">
+              <div className="text-center max-w-4xl mx-auto">
                 <span className="text-xs font-black uppercase tracking-widest text-amber-600 block">
                   Jornada Clara e Segura
                 </span>
@@ -1159,11 +1164,11 @@ export default function ChalesFundadoresPage() {
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.2 }}
-              className="text-center max-w-3xl mx-auto space-y-3"
+              className="text-center max-w-5xl mx-auto space-y-3"
             >
-              <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1]">
-                Escolha como você quer usar.{' '}
-                <span className="text-[#7da390]">Três perfis, a mesma oportunidade.</span>
+              <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
+                <span className="block">Escolha como você quer usar.</span>
+                <span className="block text-[#7da390]">Três perfis, a mesma oportunidade.</span>
               </h2>
               <p className="text-sm sm:text-base text-emerald-100/75">
                 Clique em qualquer perfil para abrir direto o cenário correspondente no simulador.
@@ -1224,13 +1229,13 @@ export default function ChalesFundadoresPage() {
               viewport={{ once: true, amount: 0.2 }}
               className="flex flex-col md:flex-row md:items-end justify-between gap-4"
             >
-              <div className="space-y-2 max-w-2xl">
+              <div className="space-y-2 max-w-3xl">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400">
                   <BookOpen className="w-4 h-4" /> Catálogo Oficial • 11 Páginas
                 </span>
-                <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.1]">
-                  Conheça o projeto página por página.{' '}
-                  <span className="text-[#7da390]">Sem precisar baixar nada.</span>
+                <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.12]">
+                  <span className="block">Conheça o projeto página por página.</span>
+                  <span className="block text-[#7da390]">Sem precisar baixar nada.</span>
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1337,11 +1342,11 @@ export default function ChalesFundadoresPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="text-center max-w-3xl mx-auto space-y-3"
+            className="text-center max-w-5xl mx-auto space-y-3"
           >
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1]">
-              O que vem incluso.{' '}
-              <span className="text-[#7da390]">E o que é opcional à parte.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
+              <span className="block">O que vem incluso.</span>
+              <span className="block text-[#7da390]">E o que é opcional à parte.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80">
               Regra simples: <strong className="text-white">você recebe o chalé pronto e mobiliado + estrutura completa do parque</strong>, sem custos escondidos.
@@ -1396,11 +1401,11 @@ export default function ChalesFundadoresPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="text-center max-w-3xl mx-auto space-y-3"
+            className="text-center max-w-5xl mx-auto space-y-3"
           >
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1]">
-              Como funciona a aquisição.{' '}
-              <span className="text-[#5a7567]">Da visita às chaves, em 6 passos.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
+              <span className="block">Como funciona a aquisição.</span>
+              <span className="block text-[#5a7567]">Da visita às chaves, em 6 passos.</span>
             </h2>
           </motion.div>
 
@@ -1474,11 +1479,11 @@ export default function ChalesFundadoresPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="text-center max-w-3xl mx-auto space-y-3"
+            className="text-center max-w-5xl mx-auto space-y-3"
           >
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1]">
-              Quanto o seu chalé pode render.{' '}
-              <span className="text-[#7da390]">No aluguel por temporada.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
+              <span className="block">Quanto o seu chalé pode render.</span>
+              <span className="block text-[#7da390]">No aluguel por temporada.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80">
               Baseado nas diárias reais praticadas no Balneário Lessa (Qui R$ 340 · Sex R$ 440 · Sáb R$ 470 · Dom R$ 320 · Combo 2n R$ 819).
@@ -1707,9 +1712,9 @@ export default function ChalesFundadoresPage() {
         <div className="container mx-auto max-w-[1200px] grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Esquerda Sticky (exatamente como o #duvidas da HA Casa) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.1] text-[#022112]">
-              Antes de avançar.{' '}
-              <span className="text-[#5a7567]">O que você precisa saber.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12] text-[#022112]">
+              <span className="block">Antes de avançar.</span>
+              <span className="block text-[#5a7567]">O que você precisa saber.</span>
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               Manual oficial de perguntas e respostas alinhado ao Contrato Oficial — com botão de copiar resposta para atendimento comercial.
@@ -1816,9 +1821,9 @@ export default function ChalesFundadoresPage() {
             <span className="text-xs font-black uppercase tracking-widest text-amber-400 block">
               Proposta sem compromisso
             </span>
-            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.08]">
-              Fale com um consultor.{' '}
-              <span className="text-[#7da390]">Receba sua proposta.</span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
+              <span className="block">Fale com um consultor.</span>
+              <span className="block text-[#7da390]">Receba sua proposta.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80 leading-relaxed">
               Responda 3 perguntas rápidas. Assim o consultor já chega na conversa sabendo qual das 3 unidades de pronta entrega combina melhor com você.
