@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle } from 'lucide-react';
+import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+
+// Troque para false quando quiser restaurar o carrossel de fotos na capa inicial
+const SHOW_CHALES_LAUNCH_HERO = true;
 
 interface HeroSlide {
   src: string;
@@ -267,6 +270,7 @@ export function HeroSection() {
 
   // Pré-carrega os próximos 2 slides (e o anterior) para que a transição nunca espere rede nem pisque preto
   useEffect(() => {
+    if (SHOW_CHALES_LAUNCH_HERO) return;
     const len = visibleSlides.length;
     if (len === 0) return;
     const indicesToPreload = [
@@ -302,6 +306,7 @@ export function HeroSection() {
   );
 
   useEffect(() => {
+    if (SHOW_CHALES_LAUNCH_HERO) return;
     const timer = setInterval(() => {
       transitionToSlide(currentSlideRef.current + 1);
     }, SLIDE_INTERVAL_MS);
@@ -320,6 +325,157 @@ export function HeroSection() {
   const prevSlide = visibleSlides[safePrevIdx];
   const activeSrc = getSlideSrc(activeSlide, isMobile);
   const prevSrc = getSlideSrc(prevSlide, isMobile);
+
+  if (SHOW_CHALES_LAUNCH_HERO) {
+    return (
+      <section
+        id="inicio"
+        className="relative min-h-[78vh] sm:min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#022112]"
+      >
+        {/* Foto em destaque do Chalé Harmonia (mesmo visual da página dedicada /chales) */}
+        <motion.div
+          initial={{ scale: 1.06, opacity: 0.75 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }}
+          className="absolute inset-y-0 right-0 w-full lg:w-[70%] pointer-events-none z-0"
+        >
+          <img
+            src="/chales-fundadores/chale-interior-aframe.webp"
+            alt="Chalé Harmonia mobiliado no Balneário Lessa"
+            fetchPriority="high"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/85 lg:via-[#022112]/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/50" />
+        </motion.div>
+
+        {/* Conteúdo em fluxo vertical limpo: texto em cima, botões do Balneário separados abaixo */}
+        <div className="relative z-10 container mx-auto max-w-[1200px] px-4 pt-24 pb-16 sm:pt-28 sm:pb-24 flex-1 flex flex-col justify-between gap-8 sm:gap-10">
+          {/* Bloco do Grande Lançamento dos Chalés */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75 }}
+            className="max-w-[600px] space-y-4 sm:space-y-5 text-left"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-[11px] sm:text-xs font-bold text-white backdrop-blur-sm">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+              </span>
+              <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>
+                Lançamento • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> pronta entrega
+              </span>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-black tracking-[-0.025em] leading-[1.08] text-white">
+              <span className="block">Seu chalé mobiliado,</span>
+              <span className="block text-amber-400">pronto para uso e renda,</span>
+              <span className="block">dentro do Balneário Lessa.</span>
+            </h1>
+
+            <p className="text-sm sm:text-lg text-emerald-50/90 leading-relaxed max-w-[520px]">
+              Natureza exuberante, piscinas, cachoeira, pesca e ambiente familiar cristão a 10 minutos de Ariquemes — com acesso privativo 24h.
+            </p>
+
+            <div className="pt-1">
+              <Link to="/chales" className="inline-block">
+                <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-sm sm:text-base uppercase tracking-wide rounded-full px-7 sm:px-8 h-12 sm:h-13 shadow-xl shadow-amber-500/25">
+                  <span>Saiba Mais</span>
+                  <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
+                </Button>
+              </Link>
+            </div>
+          </motion.div>
+
+          {/* Barra inferior separada com os botões originais do Balneário (nunca sobrepõe o texto) */}
+          <div className="w-full pt-5 border-t border-white/15 flex flex-col items-center gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 w-full max-w-4xl mx-auto">
+              <Button
+                asChild
+                className="relative group bg-sun hover:bg-sun-light text-slate-950 text-xs sm:text-sm h-10 sm:h-11 px-3 sm:px-4 font-display font-black shadow-[0_12px_30px_rgba(234,179,8,0.25)] rounded-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95 overflow-hidden whitespace-nowrap"
+              >
+                <a href="#reservas" className="flex items-center justify-center gap-1.5">
+                  <Ticket className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>Fazer Reserva</span>
+                  <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </a>
+              </Button>
+
+              <Button
+                asChild
+                className="bg-blue-800/80 hover:bg-blue-700/90 text-white border border-blue-400/40 backdrop-blur-md text-xs sm:text-sm h-10 sm:h-11 px-3 sm:px-4 font-display font-bold rounded-xl shadow-lg transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+              >
+                <Link to="/consultar" className="flex items-center justify-center gap-1.5">
+                  <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>Consultar Reserva</span>
+                </Link>
+              </Button>
+
+              <Button
+                asChild
+                className="bg-emerald-800/80 hover:bg-emerald-700/90 text-white border border-emerald-400/40 backdrop-blur-md text-xs sm:text-sm h-10 sm:h-11 px-3 sm:px-4 font-display font-bold rounded-xl shadow-lg transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+              >
+                <a href="#especiais" className="flex items-center justify-center gap-1.5">
+                  <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" />
+                  <span>Se torne Associado</span>
+                </a>
+              </Button>
+
+              <Button
+                asChild
+                className="bg-teal-800/85 hover:bg-teal-700/95 text-white border border-teal-400/45 backdrop-blur-md text-xs sm:text-sm h-10 sm:h-11 px-3 sm:px-4 font-display font-bold rounded-xl shadow-lg transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+              >
+                <Link to="/socio" className="flex items-center justify-center gap-1.5">
+                  <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-teal-300" />
+                  <span>Portal do Sócio</span>
+                </Link>
+              </Button>
+            </div>
+
+            <div className="flex flex-col lg:flex-row items-center justify-center gap-2 lg:gap-3 max-w-full">
+              <a
+                href="#video-balneario"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/20 backdrop-blur-md text-[11px] sm:text-xs font-bold shadow-lg transition-all whitespace-nowrap"
+              >
+                <PlayCircle className="w-4 h-4 text-sun shrink-0" />
+                <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
+              </a>
+
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-black/55 backdrop-blur-md px-3 sm:px-4 py-1.5 rounded-full border border-white/15 shadow-lg max-w-full overflow-hidden">
+                <span className="text-xs sm:text-sm shrink-0">📍</span>
+                <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-wider opacity-95 whitespace-nowrap">
+                  Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Transição ondulada sem linha preta */}
+        <div className="absolute -bottom-[2px] left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
+          <svg
+            className="relative block w-[calc(100%+2px)] -ml-[1px] h-[28px] sm:h-[48px] translate-y-[1px]"
+            viewBox="0 0 1200 120"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="heroWaveLaunchMatch" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#d7faea" />
+                <stop offset="50%" stopColor="#ecfdf5" />
+                <stop offset="100%" stopColor="#d4faf3" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
+              fill="url(#heroWaveLaunchMatch)"
+            />
+          </svg>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="inicio" className="relative min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-950">
