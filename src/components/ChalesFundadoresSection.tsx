@@ -298,7 +298,7 @@ export function ChalesFundadoresSection() {
             </div>
 
             <Link
-              to="/chales-fundadores"
+              to="/chales"
               className="shrink-0 w-full lg:w-auto"
             >
               <Button

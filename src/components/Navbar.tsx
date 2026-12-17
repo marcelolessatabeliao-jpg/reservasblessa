@@ -24,7 +24,7 @@ const SECTION_LABELS: Array<{ id: string; label: string }> = [
 
 const links = [
   { label: 'Início', href: '/#inicio' },
-  { label: 'Chalés', href: '/chales-fundadores' },
+  { label: 'Chalés', href: '/chales' },
   { label: 'Sobre', href: '/#sobre' },
   { label: 'Serviços', href: '/#servicos' },
   { label: 'Assinatura', href: '/assinatura' },
@@ -50,7 +50,7 @@ export function Navbar() {
       setActiveSectionLabel('Planos');
       return;
     }
-    if (pathname.startsWith('/chales-fundadores') || pathname.startsWith('/fundadores')) {
+    if (pathname.startsWith('/chales') || pathname.startsWith('/fundadores')) {
       setActiveSectionLabel('Chalés');
       return;
     }

@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /clube-admin
 Disallow: /voucher/
 
-Sitemap: https://balneariolessa.com.br/sitemap.xml
+Sitemap: https://www.balneariolessa.com.br/sitemap.xml

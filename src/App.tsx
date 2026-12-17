@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 // Version: 1.1.2 - Premium Modal Update
 import { Toaster } from "@/components/ui/toaster";
@@ -58,10 +58,14 @@ function ScrollToTop() {
   return null;
 }
 
-// Detectar se o acesso está vindo de um subdomínio de assinatura (ex: assinatura.balneario.com.br ou assinatura.balneariolessa.com.br)
+// Detectar se o acesso está vindo de um subdomínio dedicado (assinatura. ou chales.)
 const isAssinaturaSubdomain = typeof window !== 'undefined' && (
   window.location.hostname.toLowerCase().startsWith('assinatura.') ||
   window.location.hostname.toLowerCase().startsWith('clube.')
+);
+
+const isChalesSubdomain = typeof window !== 'undefined' && (
+  window.location.hostname.toLowerCase().startsWith('chales.')
 );
 
 const App = () => (
@@ -73,7 +77,18 @@ const App = () => (
         <ScrollToTop />
         <MetaPixel />
         <Routes>
-          <Route path="/" element={isAssinaturaSubdomain ? <Assinatura /> : <Index />} />
+          <Route
+            path="/"
+            element={
+              isAssinaturaSubdomain ? (
+                <Assinatura />
+              ) : isChalesSubdomain ? (
+                <ChalesFundadoresPage />
+              ) : (
+                <Index />
+              )
+            }
+          />
           <Route path="/assinatura" element={<Assinatura />} />
           <Route path="/clube" element={<Assinatura />} />
           <Route path="/planos" element={<PlanosAdesaoPage />} />
@@ -87,8 +102,9 @@ const App = () => (
           <Route path="/admin" element={<Admin />} />
           <Route path="/voucher/:code" element={<Voucher />} />
           <Route path="/consultar" element={<Consultar />} />
-          <Route path="/chales-fundadores" element={<ChalesFundadoresPage />} />
-          <Route path="/fundadores" element={<ChalesFundadoresPage />} />
+          <Route path="/chales" element={<ChalesFundadoresPage />} />
+          <Route path="/chales-fundadores" element={<Navigate to="/chales" replace />} />
+          <Route path="/fundadores" element={<Navigate to="/chales" replace />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

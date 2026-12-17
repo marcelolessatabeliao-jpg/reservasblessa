@@ -494,9 +494,9 @@ export function HeroSection() {
       </div>
 
       {/* Transição ondulada compacta com o mesmo degradê horizontal do fundo da página */}
-      <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
+      <div className="absolute -bottom-[2px] left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
         <svg 
-          className="relative block w-full h-[26px] sm:h-[46px]" 
+          className="relative block w-[calc(100%+2px)] -ml-[1px] h-[28px] sm:h-[48px] translate-y-[1px]" 
           viewBox="0 0 1200 120" 
           preserveAspectRatio="none"
         >

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -341,6 +341,35 @@ export default function ChalesFundadoresPage() {
   const [leadObjective, setLeadObjective] = useState<'Lazer em família' | 'Híbrido (uso + renda)' | 'Investimento / Locação'>('Híbrido (uso + renda)');
   const [leadPayment, setLeadPayment] = useState<'À vista (R$ 82.320)' | 'Parcelamento próprio (50% + 12x)' | 'Quero analisar as opções'>('Parcelamento próprio (50% + 12x)');
   const [leadTimeline, setLeadTimeline] = useState('Esta semana');
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'Chalés à Venda no Balneário Lessa | Coleção 12 Fundadores — Ariquemes/RO';
+
+    const metaDesc = document.querySelector('meta[name="description"]');
+    const prevDesc = metaDesc?.getAttribute('content') || '';
+    if (metaDesc) {
+      metaDesc.setAttribute(
+        'content',
+        'Adquira seu Chalé Harmonia mobiliado dentro do Balneário Lessa em Ariquemes/RO. Entrada programada a partir de R$ 5.000 em até 6x, uso 24h, Passaporte Família Fundadora e simulação de renda com locações.'
+      );
+    }
+
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    const prevCanonical = canonical?.getAttribute('href') || '';
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', 'https://www.balneariolessa.com.br/chales');
+
+    return () => {
+      document.title = prevTitle;
+      if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
+      if (canonical && prevCanonical) canonical.setAttribute('href', prevCanonical);
+    };
+  }, []);
 
   const applyPreset = (
     name: Exclude<ScenarioId, 'personalizado'>,
