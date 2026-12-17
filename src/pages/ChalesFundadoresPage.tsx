@@ -283,12 +283,14 @@ const TOTAL_DOWN_PAYMENT = 41160;
 const INSTALLMENT_VALUE = 3892;
 
 const ENTRY_MODALITIES = [
-  { label: 'Entrada integral', detail: 'R$ 41.160', initial: 40000, parts: 1, full: true },
-  { label: 'Entrada em 3 vezes', detail: '3× R$ 13.720', initial: 13720, parts: 2, full: false },
-  { label: 'Entrada em 4 vezes', detail: '4× R$ 10.290', initial: 10290, parts: 3, full: false },
-  { label: 'Entrada em 6 vezes', detail: '6× R$ 6.860', initial: 6860, parts: 5, full: false },
+  { label: 'Entrada em 1×', detail: 'R$ 41.160', initial: 40000, parts: 1, full: true },
+  { label: 'Entrada em 2×', detail: '2× R$ 20.580', initial: 20580, parts: 1, full: false },
+  { label: 'Entrada em 3×', detail: '3× R$ 13.720', initial: 13720, parts: 2, full: false },
+  { label: 'Entrada em 4×', detail: '4× R$ 10.290', initial: 10290, parts: 3, full: false },
+  { label: 'Entrada em 5×', detail: '5× R$ 8.232', initial: 8232, parts: 4, full: false },
+  { label: 'Entrada em 6×', detail: '6× R$ 6.860', initial: 6860, parts: 5, full: false },
   { label: 'Entrada reduzida', detail: 'R$ 5.000 + 5× R$ 7.232', initial: 5000, parts: 5, full: false },
-  { label: 'Entrada personalizada', detail: 'R$ 5.000 + intermediárias negociadas', initial: 5000, parts: 4, full: false },
+  { label: 'Personalizada', detail: 'R$ 5.000 + intermediárias', initial: 5000, parts: 4, full: false },
 ];
 
 const fadeUp = {
@@ -759,8 +761,8 @@ export default function ChalesFundadoresPage() {
                   <span className="text-xs font-black uppercase tracking-widest text-amber-400 block">
                     {card.eyebrow}
                   </span>
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-display text-5xl sm:text-6xl font-black text-white leading-none">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <span className="font-display text-4xl sm:text-6xl font-black text-white leading-none whitespace-nowrap">
                       {card.big}
                     </span>
                     <span className="text-sm font-semibold text-emerald-100/85">{card.bigSub}</span>
@@ -791,7 +793,11 @@ export default function ChalesFundadoresPage() {
 
               <div className="relative z-10 lg:col-span-7 space-y-5 text-center lg:text-left">
                 <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 text-xs font-black uppercase tracking-widest shadow-lg shadow-amber-500/20">
-                  <Crown className="w-4 h-4 fill-emerald-950" /> Coleção Especial Harmonia • Exclusivo para os 12 Fundadores
+                  <Crown className="w-4 h-4 fill-emerald-950 shrink-0" />
+                  <span>
+                    Coleção Especial Harmonia
+                    <span className="hidden sm:inline"> • Exclusivo para os 12 Fundadores</span>
+                  </span>
                 </span>
                 <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight [text-wrap:balance]">
                   Seu próprio chalé no Balneário Lessa começa aqui!
@@ -923,22 +929,24 @@ export default function ChalesFundadoresPage() {
                               setRemainingDownParts(mod.parts);
                             }
                           }}
-                          className={`w-full px-4 py-3.5 rounded-2xl flex items-center justify-between gap-3 text-left border transition-all cursor-pointer ${
+                          className={`w-full px-3 sm:px-4 py-3 rounded-2xl flex items-center justify-between gap-2 text-left border transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-gradient-to-r from-amber-100 via-amber-50 to-white border-amber-500 shadow-md ring-2 ring-amber-400/30'
                               : 'bg-white/90 hover:bg-amber-50/70 border-amber-300/50 hover:border-amber-400'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-2 shrink-0">
                             <span
-                              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                              className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 ${
                                 isSelected ? 'bg-amber-500 ring-4 ring-amber-400/30' : 'bg-emerald-700/30'
                               }`}
                             />
-                            <span className="text-xs sm:text-sm font-bold text-[#022112]">{mod.label}</span>
+                            <span className="text-xs sm:text-sm font-bold text-[#022112] whitespace-nowrap">
+                              {mod.label}
+                            </span>
                           </div>
                           <span
-                            className={`text-xs sm:text-sm font-black whitespace-nowrap px-2.5 py-1 rounded-lg ${
+                            className={`text-[11px] sm:text-sm font-black text-right leading-tight px-2.5 py-1 rounded-lg ${
                               isSelected
                                 ? 'bg-[#022112] text-amber-300'
                                 : 'bg-amber-100/70 text-[#022112]'
@@ -1030,13 +1038,17 @@ export default function ChalesFundadoresPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-amber-400/25 text-xs">
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-amber-200/80 block text-[10px] uppercase font-bold">Entrada total</span>
-                        <strong className="text-white font-black text-base">{formatCurrency(TOTAL_DOWN_PAYMENT)}</strong>
+                        <strong className="text-white font-black text-sm sm:text-base whitespace-nowrap block mt-0.5">
+                          {formatCurrency(TOTAL_DOWN_PAYMENT)}
+                        </strong>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-amber-200/80 block text-[10px] uppercase font-bold">Saldo após a entrada</span>
-                        <strong className="text-amber-300 font-black text-base">12× {formatCurrency(INSTALLMENT_VALUE)}</strong>
+                        <strong className="text-amber-300 font-black text-sm sm:text-base whitespace-nowrap block mt-0.5">
+                          12× {formatCurrency(INSTALLMENT_VALUE)}
+                        </strong>
                       </div>
                     </div>
                   </div>
@@ -1051,9 +1063,9 @@ export default function ChalesFundadoresPage() {
                     rel="noreferrer"
                     className="block"
                   >
-                    <Button className="w-full h-12 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-xs uppercase rounded-full shadow-xl shadow-amber-500/25">
-                      <MessageCircle className="w-4 h-4 mr-1.5" />
-                      Enviar esta proposta de entrada no WhatsApp
+                    <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 whitespace-normal text-center leading-tight">
+                      <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
+                      <span>Enviar proposta no WhatsApp</span>
                     </Button>
                   </a>
                   <p className="text-[10px] text-amber-100/65 text-center">
@@ -1094,12 +1106,16 @@ export default function ChalesFundadoresPage() {
                 ].map((m) => (
                   <div
                     key={m.num}
-                    className="rounded-2xl bg-white border border-emerald-200/80 p-6 shadow-sm space-y-2.5"
+                    className="rounded-2xl bg-white border border-amber-300/60 p-4 sm:p-5 shadow-sm space-y-2"
                   >
-                    <span className="inline-flex w-9 h-9 rounded-full bg-[#022112] text-amber-400 font-display font-black text-sm items-center justify-center">
-                      {m.num}
-                    </span>
-                    <h4 className="font-display text-base font-black text-[#022112]">{m.title}</h4>
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#022112] to-[#0a4f2d] border border-amber-400/50 text-amber-300 font-display font-black text-xs items-center justify-center shrink-0 shadow-sm">
+                        {m.num}
+                      </span>
+                      <h4 className="font-display text-sm sm:text-base font-black text-[#022112] leading-snug">
+                        {m.title}
+                      </h4>
+                    </div>
                     <p className="text-xs text-slate-600 leading-relaxed">{m.desc}</p>
                   </div>
                 ))}
