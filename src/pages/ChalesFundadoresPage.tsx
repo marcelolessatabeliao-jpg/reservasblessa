@@ -39,6 +39,7 @@ const buildWhatsAppUrl = (text: string) =>
 // ============================================================================
 const MEDIA_SLOTS = {
   heroBg: '/chales-fundadores/chale-interior-aframe.webp',
+  secondLotTeaser: '/chales-fundadores/lote-2-em-breve.webp',
   splitCardChale: '/chales-fundadores/chale-exterior-entardecer.webp',
   splitCardComplexo: '/images/hero-webp/cachoeira-nova-larga.webp',
   investorBanner: '/chales-fundadores/banner-familia-renda.webp',
@@ -559,6 +560,95 @@ export default function ChalesFundadoresPage() {
             ))}
           </div>
         </motion.div>
+      </section>
+
+      {/* =====================================================================
+          1B. EM BREVE — 2º LOTE (EXPANSÃO & PRIORIDADE DOS FUNDADORES)
+      ===================================================================== */}
+      <section
+        id="segundo-lote"
+        className="bg-gradient-to-b from-[#042b18] to-[#022112] text-white py-16 sm:py-20 px-4 border-t border-white/10"
+      >
+        <div className="container mx-auto max-w-[1200px]">
+          <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            className="rounded-[28px] bg-[#063b21] border border-amber-400/35 p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-widest">
+                <Sparkles className="w-3.5 h-3.5" />
+                Em Breve • 2º Lote de Expansão
+              </div>
+
+              <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.025em] leading-[1.1] text-white">
+                O futuro do projeto já começou.{' '}
+                <span className="text-[#7da390]">Garanta a vantagem do 1º lote antes da virada.</span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed">
+                A próxima fase de expansão do Balneário Lessa chegará com{' '}
+                <strong className="text-white">preço-base previsto de R$ 98.000,00 sem mobília</strong>. Quem entra agora na{' '}
+                <strong className="text-amber-300">Coleção 12 Fundadores</strong> garante o Chalé Harmonia{' '}
+                <strong className="text-white">100% mobiliado por R$ 82.320,00</strong> (economia de R$ 15.680 / 16%) e ainda assegura{' '}
+                <strong className="text-amber-300">prioridade exclusiva</strong> para novos modelos e <em>Lessa Upgrade</em>.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a href="#contato">
+                  <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full px-6 h-11 shadow-lg">
+                    Garantir condição do 1º Lote <ArrowRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                </a>
+                <a
+                  href={buildWhatsAppUrl(
+                    '🏡 Olá! Vi a prévia do *2º Lote (Em Breve)* no site do Balneário Lessa e quero informações sobre a lista de prioridade e as condições do 1º Lote!'
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Button
+                    variant="outline"
+                    className="bg-white/10 hover:bg-white/15 text-white border-white/25 font-bold text-xs sm:text-sm rounded-full px-5 h-11"
+                  >
+                    Lista de prioridade do 2º Lote
+                  </Button>
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxImage({
+                    src: MEDIA_SLOTS.secondLotTeaser,
+                    title: 'Em Breve — 2º Lote de Expansão Balneário Lessa',
+                  })
+                }
+                className="group relative block w-full rounded-2xl overflow-hidden border-2 border-amber-400/50 shadow-2xl cursor-pointer bg-black/30"
+                aria-label="Ampliar prévia do 2º Lote"
+              >
+                <img
+                  src={MEDIA_SLOTS.secondLotTeaser}
+                  alt="Em Breve — 2º Lote de Expansão dos Chalés do Balneário Lessa"
+                  className="w-full h-auto max-h-[420px] object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  loading="lazy"
+                />
+                <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-amber-400 text-[#022112] text-[11px] font-black uppercase tracking-wider shadow-md">
+                  Em Breve • 2º Lote
+                </div>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-3.5 flex justify-end">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/50 text-amber-200 text-xs font-bold">
+                    <ZoomIn className="w-3.5 h-3.5" /> Ampliar prévia
+                  </span>
+                </div>
+              </button>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
       {/* =====================================================================
