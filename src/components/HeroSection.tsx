@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight } from 'lucide-react';
+import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Troque para false quando quiser restaurar o carrossel de fotos na capa inicial
@@ -245,8 +245,18 @@ export function HeroSection() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [previousSlide, setPreviousSlide] = useState(0);
   const [hasTransitioned, setHasTransitioned] = useState(false);
+  const [showLaunchOverlay, setShowLaunchOverlay] = useState(false);
+  const [hideLaunchOverlayByUser, setHideLaunchOverlayByUser] = useState(false);
   const transitionRequestRef = useRef(0);
   const currentSlideRef = useRef(0);
+
+  useEffect(() => {
+    if (!SHOW_CHALES_LAUNCH_HERO) return;
+    const timer = window.setTimeout(() => {
+      setShowLaunchOverlay(true);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     currentSlideRef.current = currentSlide;
@@ -327,70 +337,141 @@ export function HeroSection() {
   const prevSrc = getSlideSrc(prevSlide, isMobile);
 
   if (SHOW_CHALES_LAUNCH_HERO) {
+    const isOverlayVisible = showLaunchOverlay && !hideLaunchOverlayByUser;
+    const launchImgSrc = isMobile
+      ? '/chales-fundadores/chale-exterior-entardecer.webp'
+      : '/chales-fundadores/chale-interior-aframe.webp';
+
     return (
       <section
         id="inicio"
-        className="relative min-h-[78vh] sm:min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#022112]"
+        className="relative min-h-[68vh] sm:min-h-[80vh] flex flex-col justify-between overflow-hidden bg-[#022112]"
       >
-        {/* Foto em destaque do Chalé Harmonia (mesmo visual da página dedicada /chales) */}
+        {/* Foto limpa em destaque do Chalé Harmonia (mobile: exterior ao entardecer | desktop: interior A-frame) */}
         <motion.div
-          initial={{ scale: 1.06, opacity: 0.75 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }}
-          className="absolute inset-y-0 right-0 w-full lg:w-[70%] pointer-events-none z-0"
+          initial={{ scale: 1.05 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 2.2, ease: [0.2, 0.7, 0.2, 1] }}
+          className={`absolute inset-y-0 right-0 w-full ${
+            isOverlayVisible ? 'lg:w-[72%]' : 'lg:w-full'
+          } transition-[width] duration-1000 ease-out pointer-events-none z-0`}
         >
           <img
-            src="/chales-fundadores/chale-interior-aframe.webp"
+            src={launchImgSrc}
             alt="Chalé Harmonia mobiliado no Balneário Lessa"
             fetchPriority="high"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/85 lg:via-[#022112]/55 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/50" />
+          {/* Degradê entra suavemente após 2s (ou some quando o usuário clica no ícone de olho) */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: isOverlayVisible ? 1 : 0 }}
+            transition={{ duration: 0.85, ease: 'easeInOut' }}
+            className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/80 lg:via-[#022112]/55 to-transparent"
+          />
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: isOverlayVisible ? 1 : 0 }}
+            transition={{ duration: 0.85, ease: 'easeInOut' }}
+            className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/45"
+          />
         </motion.div>
 
-        {/* Conteúdo em fluxo vertical limpo: texto em cima, botões do Balneário separados abaixo */}
-        <div className="relative z-10 container mx-auto max-w-[1200px] px-4 pt-24 pb-16 sm:pt-28 sm:pb-24 flex-1 flex flex-col justify-between gap-8 sm:gap-10">
+        {/* Botão discreto de Olho para ver a imagem limpa sem textos/degradê */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!showLaunchOverlay) {
+              setShowLaunchOverlay(true);
+              setHideLaunchOverlayByUser(false);
+            } else {
+              setHideLaunchOverlayByUser((prev) => !prev);
+            }
+          }}
+          aria-label={isOverlayVisible ? 'Ver foto limpa sem textos' : 'Mostrar informações do lançamento'}
+          title={isOverlayVisible ? 'Ver foto limpa' : 'Mostrar informações'}
+          className="absolute top-20 right-3 sm:top-24 sm:right-6 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/25 backdrop-blur-md text-[11px] font-bold shadow-lg transition-all cursor-pointer"
+        >
+          {isOverlayVisible ? (
+            <>
+              <Eye className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span className="hidden sm:inline">Ver foto limpa</span>
+            </>
+          ) : (
+            <>
+              <EyeOff className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>Mostrar texto</span>
+            </>
+          )}
+        </button>
+
+        {/* Conteúdo em fluxo vertical limpo: entra 2s após a foto e some quando usuário ativa foto limpa */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{
+            opacity: isOverlayVisible ? 1 : 0,
+            y: isOverlayVisible ? 0 : 14,
+          }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          className={`relative z-10 container mx-auto max-w-[1200px] px-4 pt-20 pb-14 sm:pt-24 sm:pb-20 flex-1 flex flex-col justify-between gap-5 sm:gap-7 ${
+            isOverlayVisible ? 'pointer-events-auto' : 'pointer-events-none select-none'
+          }`}
+        >
           {/* Bloco do Grande Lançamento dos Chalés */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75 }}
-            className="max-w-[600px] space-y-4 sm:space-y-5 text-left"
-          >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-[11px] sm:text-xs font-bold text-white backdrop-blur-sm">
+          <div className="max-w-[600px] space-y-3 sm:space-y-4 text-left">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[10.5px] sm:text-xs font-bold text-white backdrop-blur-sm whitespace-nowrap">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
               </span>
               <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
-                Lançamento • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> pronta entrega
+                <span className="hidden sm:inline">Lançamento • </span>
+                Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> pronta entrega
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-black tracking-[-0.025em] leading-[1.08] text-white">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-black tracking-[-0.025em] leading-[1.08] text-white">
               <span className="block">Seu chalé mobiliado,</span>
               <span className="block text-amber-400">pronto para uso e renda,</span>
               <span className="block">dentro do Balneário Lessa.</span>
             </h1>
 
-            <p className="text-sm sm:text-lg text-emerald-50/90 leading-relaxed max-w-[520px]">
+            {/* Destaque de entrada acessível */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/50 backdrop-blur-sm text-xs sm:text-sm font-bold text-amber-100 whitespace-nowrap">
+              <span>Entradas a partir de</span>
+              <strong className="text-amber-300 font-black">R$&nbsp;5.000</strong>
+            </div>
+
+            {/* Subtítulo exibido apenas no desktop (oculto no mobile para deixar mais limpo) */}
+            <p className="hidden sm:block text-base lg:text-lg text-emerald-50/90 leading-relaxed max-w-[520px]">
               Natureza exuberante, piscinas, cachoeira, pesca e ambiente familiar cristão a 10 minutos de Ariquemes — com acesso privativo 24h.
             </p>
 
             <div className="pt-1">
               <Link to="/chales" className="inline-block">
-                <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-sm sm:text-base uppercase tracking-wide rounded-full px-7 sm:px-8 h-12 sm:h-13 shadow-xl shadow-amber-500/25">
-                  <span>Saiba Mais</span>
-                  <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
-                </Button>
+                <motion.div
+                  animate={{
+                    scale: [1, 1.045, 1],
+                  }}
+                  transition={{
+                    duration: 2.6,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="rounded-full"
+                >
+                  <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-sm sm:text-base uppercase tracking-wide rounded-full px-7 sm:px-8 h-11 sm:h-12 shadow-[0_10px_28px_rgba(245,158,11,0.4)]">
+                    <span>Saiba Mais</span>
+                    <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
+                  </Button>
+                </motion.div>
               </Link>
             </div>
-          </motion.div>
+          </div>
 
           {/* Barra inferior separada com os botões originais do Balneário (nunca sobrepõe o texto) */}
-          <div className="w-full pt-5 border-t border-white/15 flex flex-col items-center gap-2.5 sm:gap-3">
+          <div className="w-full pt-4 border-t border-white/15 flex flex-col items-center gap-2.5 sm:gap-3">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 w-full max-w-4xl mx-auto">
               <Button
                 asChild
@@ -451,7 +532,7 @@ export function HeroSection() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Transição ondulada sem linha preta */}
         <div className="absolute -bottom-[2px] left-0 w-full overflow-hidden leading-none z-10 pointer-events-none">
