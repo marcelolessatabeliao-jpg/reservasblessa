@@ -349,14 +349,12 @@ export function HeroSection() {
       >
         {/* Wrapper com overflow-hidden apenas na foto (assim a onda inferior cobre 100% da emenda sem linha preta) */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-          {/* Foto limpa em destaque do Chalé Harmonia (mobile: exterior ao entardecer | desktop: interior A-frame) */}
+          {/* Foto limpa em destaque do Chalé Harmonia em largura total */}
           <motion.div
             initial={{ scale: 1.05 }}
             animate={{ scale: 1 }}
             transition={{ duration: 2.2, ease: [0.2, 0.7, 0.2, 1] }}
-            className={`absolute inset-y-0 right-0 w-full ${
-              isOverlayVisible ? 'lg:w-[75%]' : 'lg:w-full'
-            } transition-[width] duration-1000 ease-out`}
+            className="absolute inset-0 w-full h-full"
           >
             <img
               src={launchImgSrc}
@@ -364,18 +362,18 @@ export function HeroSection() {
               fetchPriority="high"
               className="w-full h-full object-cover object-center"
             />
-            {/* Degradê entra suavemente após 2s (ou some quando o usuário clica no ícone de olho) */}
+            {/* Degradê curto concentrado apenas atrás do texto à esquerda (deixa a imagem livre à direita) */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: isOverlayVisible ? 1 : 0 }}
               transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/80 lg:via-[#022112]/50 to-transparent"
+              className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,33,18,0.92)_0%,rgba(2,33,18,0.72)_30%,rgba(2,33,18,0.18)_48%,transparent_62%)] sm:bg-[linear-gradient(90deg,rgba(2,33,18,0.92)_0%,rgba(2,33,18,0.68)_26%,rgba(2,33,18,0.15)_44%,transparent_58%)]"
             />
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: isOverlayVisible ? 1 : 0 }}
               transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/25 to-[#022112]/45"
+              className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#022112]/80 via-[#022112]/25 to-transparent"
             />
           </motion.div>
         </div>
@@ -421,7 +419,7 @@ export function HeroSection() {
           }`}
         >
           {/* Bloco do Grande Lançamento dos Chalés (bem à lateral esquerda no desktop) */}
-          <div className="max-w-[460px] space-y-3 sm:space-y-4 text-left">
+          <div className="max-w-[540px] space-y-3 sm:space-y-4 text-left">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[10.5px] sm:text-xs font-bold text-white backdrop-blur-sm whitespace-nowrap">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
@@ -434,10 +432,10 @@ export function HeroSection() {
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-black tracking-[-0.025em] leading-[1.08] text-white">
-              <span className="block">Seu chalé mobiliado,</span>
-              <span className="block text-amber-400">pronto para uso e renda,</span>
-              <span className="block">dentro do Balneário Lessa.</span>
+            <h1 className="font-display text-[25px] sm:text-4xl lg:text-[42px] xl:text-[46px] font-black tracking-[-0.025em] leading-[1.1] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
+              <span className="block whitespace-nowrap">Seu chalé mobiliado,</span>
+              <span className="block whitespace-nowrap text-amber-400">pronto para uso e renda,</span>
+              <span className="block whitespace-nowrap">dentro do Balneário Lessa.</span>
             </h1>
 
             {/* Destaque de entrada acessível */}

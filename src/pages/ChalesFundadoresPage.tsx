@@ -569,20 +569,20 @@ export default function ChalesFundadoresPage() {
         id="topo"
         className="relative min-h-[calc(100svh-72px)] flex flex-col justify-between overflow-hidden bg-[#022112]"
       >
-        {/* Foto de fundo à direita com zoom suave na entrada */}
+        {/* Foto de fundo em largura total com degradê curto apenas atrás do texto à esquerda */}
         <motion.div
           initial={{ scale: 1.07, opacity: 0.7 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 1.5, ease: [0.2, 0.7, 0.2, 1] }}
-          className="absolute inset-y-0 right-0 w-full lg:w-[70%] pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none"
         >
           <img
             src={MEDIA_SLOTS.heroBg}
             alt="Chalé Harmonia mobiliado no Balneário Lessa"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#022112] via-[#022112]/80 lg:via-[#022112]/55 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-transparent to-[#022112]/35" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,33,18,0.92)_0%,rgba(2,33,18,0.68)_26%,rgba(2,33,18,0.15)_44%,transparent_58%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#022112]/80 via-[#022112]/25 to-transparent" />
         </motion.div>
 
         {/* Copy principal alinhada bem à lateral esquerda para valorizar a imagem à direita */}
@@ -591,7 +591,7 @@ export default function ChalesFundadoresPage() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.12 }}
-            className="max-w-[460px] space-y-6"
+            className="max-w-[540px] space-y-6"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-xs font-bold text-white backdrop-blur-sm">
               <span className="relative flex h-2 w-2 shrink-0">
@@ -602,10 +602,10 @@ export default function ChalesFundadoresPage() {
               <span>Restam apenas <strong className="text-amber-300">3 Chalés Harmonia</strong> para pronta entrega</span>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-black tracking-[-0.025em] leading-[1.08] text-white">
-              <span className="block">Seu chalé mobiliado,</span>
-              <span className="block text-amber-400">pronto para uso e renda,</span>
-              <span className="block">dentro do Balneário Lessa.</span>
+            <h1 className="font-display text-[25px] sm:text-4xl lg:text-[42px] xl:text-[46px] font-black tracking-[-0.025em] leading-[1.1] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
+              <span className="block whitespace-nowrap">Seu chalé mobiliado,</span>
+              <span className="block whitespace-nowrap text-amber-400">pronto para uso e renda,</span>
+              <span className="block whitespace-nowrap">dentro do Balneário Lessa.</span>
             </h1>
 
             <p className="text-base sm:text-lg text-emerald-50/85 leading-relaxed max-w-[540px]">
