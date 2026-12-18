@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Troque para false quando quiser restaurar o carrossel de fotos na capa inicial
@@ -434,16 +434,25 @@ export function HeroSection() {
         >
           {/* Bloco do Grande Lançamento dos Chalés (bem à lateral esquerda no desktop) */}
           <div className="max-w-[540px] space-y-3 sm:space-y-4 text-left">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[10.5px] sm:text-xs font-bold text-white backdrop-blur-sm whitespace-nowrap">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-              </span>
-              <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span>
-                <span className="hidden sm:inline">Lançamento • </span>
-                Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> pronta entrega
-              </span>
+            <div className="flex flex-col items-start gap-2">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-red-600/35 border border-red-400/60 text-[11px] sm:text-xs font-bold text-white backdrop-blur-sm">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                </span>
+                <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>
+                  2 vendidos • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong>
+                  <br className="sm:hidden" />{' '}
+                  <span className="whitespace-nowrap">à pronta entrega</span>
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/45 text-[10.5px] sm:text-[11px] font-bold text-amber-100 backdrop-blur-sm">
+                <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+                <span>
+                  Na planta (7 unid.): <strong className="text-white">1 vendido</strong> • Restam <strong className="text-amber-300">6 disponíveis</strong>
+                </span>
+              </div>
             </div>
 
             <h1 className="font-display text-[25px] sm:text-4xl lg:text-[42px] xl:text-[46px] font-black tracking-[-0.025em] leading-[1.1] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
