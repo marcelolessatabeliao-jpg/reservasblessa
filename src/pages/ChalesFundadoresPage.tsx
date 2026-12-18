@@ -1084,20 +1084,46 @@ export default function ChalesFundadoresPage() {
                         </button>
                       ))}
                     </div>
-                    <div
-                      className={`rounded-xl px-3 py-2 text-[11px] leading-snug flex items-start gap-2 border ${
+                    <button
+                      type="button"
+                      onClick={() => unitQty === 1 && setUnitQty(2)}
+                      className={`w-full text-left rounded-2xl p-3.5 flex items-start gap-3 border-2 transition-all ${
                         unitQty >= 2
-                          ? 'bg-gradient-to-r from-amber-200/80 via-amber-100 to-yellow-50 border-amber-500/70 text-[#022112] font-bold'
-                          : 'bg-amber-50/60 border-amber-200/70 text-amber-950/80'
+                          ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 border-amber-500 text-[#022112] shadow-lg shadow-amber-500/20'
+                          : 'bg-gradient-to-r from-[#022112] via-[#073b21] to-[#022112] border-amber-400 text-white shadow-lg cursor-pointer hover:border-amber-300 hover:shadow-amber-500/20'
                       }`}
                     >
-                      <Crown className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                      <span>
-                        {unitQty >= 2
-                          ? `Condição especial ativa para investidores (${unitQty} unidades): negociação diferenciada direto com o consultor na proposta.`
-                          : 'Investidor: condições especiais para quem adquirir a partir de 2 unidades. Selecione 2+ acima para simular.'}
+                      <span
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                          unitQty >= 2
+                            ? 'bg-[#022112] text-amber-300'
+                            : 'bg-amber-400 text-[#022112]'
+                        }`}
+                      >
+                        <Crown className="w-4 h-4" />
                       </span>
-                    </div>
+                      <div className="space-y-0.5 min-w-0">
+                        <span
+                          className={`text-[10px] font-black uppercase tracking-widest block ${
+                            unitQty >= 2 ? 'text-[#022112]/80' : 'text-amber-300'
+                          }`}
+                        >
+                          {unitQty >= 2
+                            ? `★ Condição Especial Ativa (${unitQty} unidades)`
+                            : '★ Condição Especial para Investidores'}
+                        </span>
+                        <p className="text-xs sm:text-[13px] font-extrabold leading-snug">
+                          {unitQty >= 2
+                            ? `Negociação diferenciada liberada para ${unitQty} chalés! Envie sua simulação ao consultor.`
+                            : 'Condições exclusivas para quem adquirir a partir de 2 unidades.'}
+                        </p>
+                        {unitQty === 1 && (
+                          <span className="text-[11px] font-bold text-amber-200 underline underline-offset-2 inline-block pt-0.5">
+                            Clique aqui ou selecione 2+ acima para simular ›
+                          </span>
+                        )}
+                      </div>
+                    </button>
                   </div>
 
                   <div className="space-y-2">
@@ -1204,11 +1230,29 @@ export default function ChalesFundadoresPage() {
                         </button>
                       ))}
                     </div>
-                    {unitQty >= 2 && (
-                      <p className="text-[11px] text-amber-200 font-semibold leading-snug">
-                        ⭐ Investidor multi-unidades: condições especiais aplicáveis na contratação de {unitQty} chalés.
-                      </p>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => unitQty === 1 && setUnitQty(2)}
+                      className={`w-full text-left rounded-xl px-3 py-2.5 flex items-start gap-2.5 border transition-all ${
+                        unitQty >= 2
+                          ? 'bg-gradient-to-r from-amber-400/25 via-yellow-400/15 to-amber-500/20 border-amber-300 text-amber-100 shadow-md'
+                          : 'bg-amber-400/10 border-amber-400/50 text-amber-100 hover:bg-amber-400/20 cursor-pointer'
+                      }`}
+                    >
+                      <Crown className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                      <div className="text-[11px] leading-snug">
+                        <strong className="text-amber-300 uppercase tracking-wider text-[10px] block">
+                          {unitQty >= 2
+                            ? `★ Condição Especial Ativa (${unitQty} unidades)`
+                            : '★ Condição Especial para Investidores'}
+                        </strong>
+                        <span className="font-semibold">
+                          {unitQty >= 2
+                            ? `Negociação diferenciada na contratação de ${unitQty} chalés.`
+                            : 'Condições exclusivas a partir de 2 unidades — toque para simular 2+.'}
+                        </span>
+                      </div>
+                    </button>
                   </div>
 
                   {/* Slider Pagamento Inicial */}
@@ -1893,20 +1937,29 @@ export default function ChalesFundadoresPage() {
                     </button>
                   ))}
                 </div>
-                <div
-                  className={`rounded-xl px-3 py-2 text-[11px] leading-snug flex items-start gap-2 border ${
+                <button
+                  type="button"
+                  onClick={() => unitQty === 1 && setUnitQty(2)}
+                  className={`w-full text-left rounded-xl px-3 py-2.5 flex items-start gap-2.5 border transition-all ${
                     unitQty >= 2
-                      ? 'bg-amber-400/20 border-amber-400/60 text-amber-200 font-semibold'
-                      : 'bg-white/5 border-white/10 text-emerald-100/75'
+                      ? 'bg-gradient-to-r from-amber-400/25 via-yellow-400/15 to-amber-500/20 border-amber-300 text-amber-100 shadow-md'
+                      : 'bg-amber-400/10 border-amber-400/50 text-amber-100 hover:bg-amber-400/20 cursor-pointer'
                   }`}
                 >
-                  <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-                  <span>
-                    {unitQty >= 2
-                      ? `Condição especial ativa para investidores (${unitQty} unidades): negociação diferenciada direto com o consultor.`
-                      : 'Condições especiais para investidores a partir de 2 unidades.'}
-                  </span>
-                </div>
+                  <Crown className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                  <div className="text-[11px] leading-snug">
+                    <strong className="text-amber-300 uppercase tracking-wider text-[10px] block">
+                      {unitQty >= 2
+                        ? `★ Condição Especial Ativa (${unitQty} unidades)`
+                        : '★ Condição Especial para Investidores'}
+                    </strong>
+                    <span className="font-semibold">
+                      {unitQty >= 2
+                        ? `Negociação diferenciada na contratação de ${unitQty} chalés.`
+                        : 'Condições exclusivas a partir de 2 unidades — toque para simular 2+.'}
+                    </span>
+                  </div>
+                </button>
               </div>
 
               <div className="space-y-1.5">
