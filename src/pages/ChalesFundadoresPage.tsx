@@ -64,7 +64,7 @@ const MANAGEMENT_OPTIONS: {
   id: ManagementMode;
   label: string;
   shortLabel: string;
-  pct: 0 | 25;
+  pct: 0 | 16 | 25;
   badge: string;
   dreLabel: string;
   whatsappLabel: string;
@@ -72,14 +72,14 @@ const MANAGEMENT_OPTIONS: {
 }[] = [
   {
     id: 'airbnb',
-    label: 'Airbnb (0%)',
+    label: 'Airbnb (16%)',
     shortLabel: 'Airbnb',
-    pct: 0,
-    badge: '0% (Airbnb • Melhor Retorno)',
-    dreLabel: '0% • Airbnb',
-    whatsappLabel: '0% — Airbnb (taxa paga pelo hóspede)',
+    pct: 16,
+    badge: '16% (Airbnb Brasil • Taxa Única)',
+    dreLabel: '16% • Airbnb',
+    whatsappLabel: '16% — Airbnb Brasil (taxa única oficial do anfitrião)',
     description:
-      '✓ Foco no Airbnb (0% de administração): você anuncia na plataforma, recebe o valor líquido das diárias (taxa de serviço paga pelo hóspede) e maximiza seu resultado financeiro.',
+      '✓ Foco no Airbnb (taxa única oficial de 16% no Brasil em 2026): inclui processamento de pagamentos, divulgação na plataforma e atendimento 24h — com retorno financeiro superior à administração terceirizada (25%).',
   },
   {
     id: 'propria',
@@ -137,7 +137,7 @@ const BUYER_PROFILES = [
     bullets: [
       'Você escolhe suas datas de uso',
       'Diárias reais entre R$ 320 e R$ 470',
-      'Alugue pelo Airbnb (0%), gestão própria ou administrada (25%)',
+      'Alugue pelo Airbnb (16%), gestão própria (0%) ou administrada (25%)',
     ],
     preset: { nights: 8, dailyRate: 420, managementMode: 'airbnb' as ManagementMode },
     ctaLabel: 'Simular cenário Híbrido (8\u00A0noites)',
@@ -289,7 +289,7 @@ const FAQ_MANUAL: FaqItem[] = [
     category: 'Locação & Renda',
     question: 'Como funciona a locação no Airbnb, gestão própria ou administrada (25%)?',
     answer:
-      'Você tem total liberdade: pode anunciar no Airbnb (0% de taxa de administração, recebendo líquido), fazer gestão própria (0%), ou optar pela gestão administrada do Balneário (25% sobre a receita de hospedagem, já incluindo limpeza, troca de enxoval, check-in/out e operação).',
+      'Você tem total liberdade: pode anunciar no Airbnb (taxa única oficial de 16% para anúncios no Brasil em 2026), fazer gestão própria (0%), ou optar pela gestão administrada do Balneário (25% sobre a receita de hospedagem, já incluindo limpeza, troca de enxoval, check-in/out e operação).',
   },
   {
     id: 'locacao-diarias',
@@ -1877,16 +1877,16 @@ export default function ChalesFundadoresPage() {
               <span className="block text-[#7da390]">No aluguel por temporada.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80">
-              Baseado nas diárias reais praticadas no Balneário Lessa (Qui R$ 340 · Sex R$ 440 · Sáb R$ 470 · Dom R$ 320 · Combo 2n R$ 819).
+              Alugue nos finais de semana e também por temporada.
             </p>
           </motion.div>
 
           {/* 3 Cenários Prontos sincronizados com os botões dos perfis (foco no Airbnb primeiro) */}
           <div className="flex flex-wrap items-center justify-center gap-3">
             {[
-              { id: 'conservador' as const, label: 'Conservador (Regional)', sub: '4 noites · R$ 400 · Airbnb 0%', nights: 4, rate: 400, mode: 'airbnb' as ManagementMode },
-              { id: 'intermediario' as const, label: 'Intermediário (Híbrido)', sub: '8 noites · R$ 420 · Airbnb 0%', nights: 8, rate: 420, mode: 'airbnb' as ManagementMode },
-              { id: 'otimista' as const, label: 'Otimista (Investidor)', sub: '12 noites · R$ 440 · Airbnb 0%', nights: 12, rate: 440, mode: 'airbnb' as ManagementMode },
+              { id: 'conservador' as const, label: 'Conservador (Regional)', sub: '4 noites · R$ 400 · Airbnb 16%', nights: 4, rate: 400, mode: 'airbnb' as ManagementMode },
+              { id: 'intermediario' as const, label: 'Intermediário (Híbrido)', sub: '8 noites · R$ 420 · Airbnb 16%', nights: 8, rate: 420, mode: 'airbnb' as ManagementMode },
+              { id: 'otimista' as const, label: 'Otimista (Investidor)', sub: '12 noites · R$ 440 · Airbnb 16%', nights: 12, rate: 440, mode: 'airbnb' as ManagementMode },
             ].map((item) => {
               const active = scenario === item.id;
               return (
