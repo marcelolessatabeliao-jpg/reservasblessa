@@ -58,6 +58,52 @@ const CATALOG_PAGES = Array.from({ length: 11 }, (_, i) => {
 });
 
 type ScenarioId = 'conservador' | 'intermediario' | 'otimista' | 'personalizado';
+type ManagementMode = 'airbnb' | 'propria' | 'administrada';
+
+const MANAGEMENT_OPTIONS: {
+  id: ManagementMode;
+  label: string;
+  shortLabel: string;
+  pct: 0 | 25;
+  badge: string;
+  dreLabel: string;
+  whatsappLabel: string;
+  description: string;
+}[] = [
+  {
+    id: 'airbnb',
+    label: 'Airbnb (0%)',
+    shortLabel: 'Airbnb',
+    pct: 0,
+    badge: '0% (Airbnb • Melhor Retorno)',
+    dreLabel: '0% • Airbnb',
+    whatsappLabel: '0% — Airbnb (taxa paga pelo hóspede)',
+    description:
+      '✓ Foco no Airbnb (0% de administração): você anuncia na plataforma, recebe o valor líquido das diárias (taxa de serviço paga pelo hóspede) e maximiza seu resultado financeiro.',
+  },
+  {
+    id: 'propria',
+    label: 'Gestão Própria (0%)',
+    shortLabel: 'Própria',
+    pct: 0,
+    badge: '0% (Gestão Própria)',
+    dreLabel: '0% • própria',
+    whatsappLabel: '0% — gestão própria',
+    description:
+      'Na gestão própria (0%), o proprietário cuida diretamente das reservas particulares e da limpeza do chalé.',
+  },
+  {
+    id: 'administrada',
+    label: 'Administrada (25%)',
+    shortLabel: '25%',
+    pct: 25,
+    badge: '25% (Administração Balneário)',
+    dreLabel: '25% • administrada',
+    whatsappLabel: '25% — administração do Balneário (limpeza e operação inclusas)',
+    description:
+      'Opcional: na administração do Balneário (25%), nossa equipe cuida de reservas, limpeza, enxoval e toda a operação — sem custo extra de limpeza por noite.',
+  },
+];
 
 const BUYER_PROFILES = [
   {
@@ -73,7 +119,7 @@ const BUYER_PROFILES = [
       'Piscinas, cachoeira e lazer completo',
       'Pronto e mobiliado para usar hoje',
     ],
-    preset: { nights: 4, dailyRate: 400, managementPct: 0 as const },
+    preset: { nights: 4, dailyRate: 400, managementMode: 'airbnb' as ManagementMode },
     ctaLabel: 'Simular cenário Regional (4\u00A0noites)',
     buttonClass:
       'bg-white hover:bg-emerald-50 text-[#022112] border-2 border-white shadow-md',
@@ -85,15 +131,15 @@ const BUYER_PROFILES = [
     scenario: 'intermediario' as const,
     tag: 'Perfil 02 • Mais Procurado',
     title: 'Comprador Híbrido',
-    subtitle: 'Usa com a família + aluga nos dias livres',
+    subtitle: 'Usa com a família + aluga no Airbnb nos dias livres',
     summary:
-      'Aproveite quando quiser e disponibilize nos períodos livres para abater a mensalidade e amortizar as parcelas.',
+      'Aproveite quando quiser e anuncie no Airbnb nos períodos livres para abater as mensalidades e amortizar as parcelas com maior retorno.',
     bullets: [
       'Você escolhe suas datas de uso',
       'Diárias reais entre R$ 320 e R$ 470',
-      'Gestão 25% já inclui limpeza e operação',
+      'Alugue pelo Airbnb (0%), gestão própria ou administrada (25%)',
     ],
-    preset: { nights: 8, dailyRate: 420, managementPct: 25 as const },
+    preset: { nights: 8, dailyRate: 420, managementMode: 'airbnb' as ManagementMode },
     ctaLabel: 'Simular cenário Híbrido (8\u00A0noites)',
     buttonClass:
       'bg-amber-400 hover:bg-amber-300 text-[#022112] border-2 border-amber-300 shadow-lg shadow-amber-500/25',
@@ -108,13 +154,13 @@ const BUYER_PROFILES = [
     title: 'Investidor',
     subtitle: 'Mesmo morando em outra cidade ou estado',
     summary:
-      'Ativo real em parque turístico já consolidado, com gestão administrada opcional (25% tudo incluso) e potencial de renda.',
+      'Ativo real em parque turístico já consolidado, com alto potencial no Airbnb, gestão própria ou administração opcional do Balneário (25%).',
     bullets: [
       'Demanda real já ativa no Balneário',
-      'Gestão 25% com repasse e prestação de contas',
+      'Rentabilize no Airbnb ou com administração opcional (25%)',
       'Permanência 20 + 20 anos + Lessa Upgrade',
     ],
-    preset: { nights: 12, dailyRate: 440, managementPct: 25 as const },
+    preset: { nights: 12, dailyRate: 440, managementMode: 'airbnb' as ManagementMode },
     ctaLabel: 'Simular cenário Investidor (12\u00A0noites)',
     buttonClass:
       'bg-emerald-500 hover:bg-emerald-400 text-[#022112] border-2 border-emerald-400 shadow-md shadow-emerald-500/20',
@@ -126,7 +172,7 @@ const BUYER_PROFILES = [
 const INCLUDED_ITEMS = [
   {
     title: 'Chalé Harmonia 13,50\u00A0m² (3,0\u00A0×\u00A04,5\u00A0m)',
-    desc: 'Unidade individualizada pronta ou sob encomenda em até 90 dias.',
+    desc: 'Unidade individualizada à pronta entrega (restam 3) ou na planta (restam 6) em até 90 dias.',
   },
   {
     title: 'Entrega 100% mobiliada',
@@ -145,12 +191,12 @@ const INCLUDED_ITEMS = [
     desc: 'Renovação garantida em contrato sem novo preço de aquisição nem taxa.',
   },
   {
-    title: 'Mensalidade única protegida (R$\u00A0600)',
-    desc: 'Reajuste anual exclusivo pelo IPCA, sem rateio condominial extra.',
+    title: 'Mensalidades protegidas (R$\u00A0300 + R$\u00A0300)',
+    desc: 'R$ 300 de permanência + R$ 300 de serviços turísticos, com reajuste anual pelo IPCA e sem rateio condominial.',
   },
   {
-    title: 'Hospedagem antecipada (encomenda)',
-    desc: 'Quem compra sob encomenda já se hospeda sem diárias até a entrega.',
+    title: 'Hospedagem antecipada (na planta)',
+    desc: 'Quem compra na planta já se hospeda sem diárias até a entrega definitiva.',
   },
   {
     title: 'Revenda, transferência e Lessa Upgrade',
@@ -164,7 +210,7 @@ const PURCHASE_STEPS = [
   { num: '03', title: 'Pagamento', desc: 'À vista (R$ 82.320) ou entrada de 50% (R$ 41.160) no parcelamento próprio.' },
   { num: '04', title: 'Vistoria conjunta', desc: 'Conferência completa das instalações, mobília e inventário do Anexo I.' },
   { num: '05', title: 'Entrega das chaves', desc: 'Acesso privativo 24h liberado imediatamente para sua família.' },
-  { num: '06', title: 'Uso ou locação', desc: 'Desfrute quando quiser ou ative a locação por temporada (gestão 25%).' },
+  { num: '06', title: 'Uso ou locação', desc: 'Desfrute quando quiser ou alugue pelo Airbnb, gestão própria ou administrada (25%).' },
 ];
 
 const CONTRACT_CLAUSES = [
@@ -178,19 +224,19 @@ const CONTRACT_CLAUSES = [
   },
   {
     title: 'Cláusula 3 — Entrega e Hospedagem Antecipada',
-    text: 'Unidades prontas entregues na data pactuada com vistoria conjunta. Unidades sob encomenda (7 unidades) entregues em até 90 dias, com hospedagem antecipada sem diárias durante a espera (Anexo IV) e sem mensalidade antes da entrega.',
+    text: 'Unidades à pronta entrega (5 no total: 2 vendidas, restam 3) entregues na data pactuada com vistoria conjunta. Unidades na planta / sob encomenda (7 no total: 1 vendida, restam 6) entregues em até 90 dias, com hospedagem antecipada sem diárias durante a espera (Anexo IV) e sem mensalidade antes da entrega.',
   },
   {
     title: 'Cláusula 4 — Permanência de 20 + 20 Anos',
     text: 'Cessão por 20 anos renováveis por mais 20 anos (total potencial de 40 anos), sem novo preço de aquisição nem taxa de renovação.',
   },
   {
-    title: 'Cláusula 5 — Mensalidade Única (R$ 600,00)',
-    text: 'Mensalidade única inicial de R$ 600,00, reajuste anual exclusivamente pelo IPCA/IBGE, sem rateio condominial e sem taxas extras unilaterais.',
+    title: 'Cláusula 5 — Mensalidades (R$ 300 + R$ 300)',
+    text: 'Mensalidade de permanência de R$ 300,00 + mensalidade de serviços turísticos de R$ 300,00 (total R$ 600,00), com reajuste anual exclusivamente pelo IPCA/IBGE, sem rateio condominial e sem taxas extras unilaterais.',
   },
   {
     title: 'Cláusulas 6, 7 e 9 — Uso 24h, Locação, Revenda e Upgrade',
-    text: 'Acesso 24h sem rodízio. Locação facultativa (gestão própria ou administrada de 25% com limpeza/operação inclusas, sem garantia de rendimento fixo). Revenda livre (taxa de transferência R$ 600, isenta em sucessão hereditária e Lessa Upgrade).',
+    text: 'Acesso 24h sem rodízio. Locação facultativa (Airbnb, gestão própria ou administrada opcional de 25% com limpeza/operação inclusas, sem garantia de rendimento fixo). Revenda livre (taxa de transferência R$ 600, isenta em sucessão hereditária e Lessa Upgrade).',
   },
 ];
 
@@ -222,14 +268,14 @@ const FAQ_MANUAL: FaqItem[] = [
     category: 'Aquisição & Contrato',
     question: 'Quais são os valores e formas de pagamento?',
     answer:
-      'À vista: R$ 82.320,00 (16% / R$ 15.680 abaixo do 2º lote previsto de R$ 98.000 sem mobília). Parcelamento próprio direto com o Balneário (sem banco): entrada de R$ 41.160,00 + 12× de R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega.',
+      'À vista: R$ 82.320,00 (16% / R$ 15.680 abaixo do 2º lote previsto de R$ 98.000 sem mobília). Parcelamento próprio direto com o Balneário (sem banco): entrada de R$ 41.160,00 + 12× de R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega. Temos condição especial para quem adquire 2 ou mais unidades.',
   },
   {
     id: 'aquisicao-encomenda',
     category: 'Aquisição & Contrato',
-    question: 'Como funciona após esgotarem as 3 unidades de pronta entrega?',
+    question: 'Quantas unidades ainda estão disponíveis (pronta entrega e na planta)?',
     answer:
-      'As 7 unidades sob encomenda têm entrega em até 90 dias. Durante a espera, você já pode se hospedar sem pagar diárias em chalé do Balneário (Anexo IV) e não paga mensalidade até a entrega definitiva.',
+      'Das 5 unidades à pronta entrega, 2 já foram vendidas e restam 3 disponíveis. Dos 7 chalés na planta (entrega programada em até 90 dias), 1 já foi vendido e restam 6 disponíveis. Na planta, durante a espera você já pode se hospedar sem pagar diárias em chalé do Balneário (Anexo IV) e não paga mensalidade até a entrega definitiva.',
   },
   {
     id: 'uso-acesso',
@@ -241,9 +287,9 @@ const FAQ_MANUAL: FaqItem[] = [
   {
     id: 'locacao-gestao',
     category: 'Locação & Renda',
-    question: 'Como funciona a taxa de 25% na locação administrada?',
+    question: 'Como funciona a locação no Airbnb, gestão própria ou administrada (25%)?',
     answer:
-      'Na gestão administrada facultativa, a taxa única é de 25% sobre a receita de hospedagem — já incluindo limpeza, troca de enxoval, check-in/out e gestão operacional, sem cobrança extra de limpeza por noite. Se preferir, pode fazer gestão própria (0%).',
+      'Você tem total liberdade: pode anunciar no Airbnb (0% de taxa de administração, recebendo líquido), fazer gestão própria (0%), ou optar pela gestão administrada do Balneário (25% sobre a receita de hospedagem, já incluindo limpeza, troca de enxoval, check-in/out e operação).',
   },
   {
     id: 'locacao-diarias',
@@ -257,7 +303,7 @@ const FAQ_MANUAL: FaqItem[] = [
     category: 'Custos & Manutenção',
     question: 'Quanto é a mensalidade e pode haver rateio extra?',
     answer:
-      'Mensalidade única inicial de R$ 600,00, protegida por 20 + 20 anos com reajuste anual exclusivo pelo IPCA. Não é condomínio e não gera rateio de obras ou melhorias do parque.',
+      'São R$ 300,00 de mensalidade de permanência + R$ 300,00 de mensalidade de serviços turísticos (total R$ 600,00/mês), protegidos por 20 + 20 anos com reajuste anual exclusivo pelo IPCA. Não é condomínio e não gera rateio de obras ou melhorias do parque.',
   },
   {
     id: 'revenda-upgrade',
@@ -277,20 +323,23 @@ const FAQ_CATEGORIES: FaqCategory[] = [
   'Revenda & Upgrade',
 ];
 
-const MONTHLY_FEE = 600;
+const PERMANENCE_FEE = 300;
+const TOURISM_SERVICES_FEE = 300;
+const MONTHLY_FEE = PERMANENCE_FEE + TOURISM_SERVICES_FEE;
 const CASH_PRICE = 82320;
 const TOTAL_DOWN_PAYMENT = 41160;
 const INSTALLMENT_VALUE = 3892;
+const UNIT_QTY_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const ENTRY_MODALITIES = [
-  { label: 'Entrada em 1×', detail: 'R$\u00A041.160', initial: 40000, parts: 1, full: true },
-  { label: 'Entrada em 2×', detail: '2×\u00A0R$\u00A020.580', initial: 20580, parts: 1, full: false },
-  { label: 'Entrada em 3×', detail: '3×\u00A0R$\u00A013.720', initial: 13720, parts: 2, full: false },
-  { label: 'Entrada em 4×', detail: '4×\u00A0R$\u00A010.290', initial: 10290, parts: 3, full: false },
-  { label: 'Entrada em 5×', detail: '5×\u00A0R$\u00A08.232', initial: 8232, parts: 4, full: false },
-  { label: 'Entrada em 6×', detail: '6×\u00A0R$\u00A06.860', initial: 6860, parts: 5, full: false },
-  { label: 'Entrada reduzida', detail: 'R$\u00A05.000 + 5×\u00A0R$\u00A07.232', initial: 5000, parts: 5, full: false },
-  { label: 'Personalizada', detail: 'R$\u00A05.000 + intermediárias', initial: 5000, parts: 4, full: false },
+  { label: 'Entrada em 1×', initial: 40000, parts: 1, full: true, custom: false },
+  { label: 'Entrada em 2×', initial: 20580, parts: 1, full: false, custom: false },
+  { label: 'Entrada em 3×', initial: 13720, parts: 2, full: false, custom: false },
+  { label: 'Entrada em 4×', initial: 10290, parts: 3, full: false, custom: false },
+  { label: 'Entrada em 5×', initial: 8232, parts: 4, full: false, custom: false },
+  { label: 'Entrada em 6×', initial: 6860, parts: 5, full: false, custom: false },
+  { label: 'Entrada reduzida', initial: 5000, parts: 5, full: false, custom: false },
+  { label: 'Personalizada', initial: 5000, parts: 4, full: false, custom: true },
 ];
 
 const fadeUp = {
@@ -308,28 +357,45 @@ export default function ChalesFundadoresPage() {
   const [catalogIdx, setCatalogIdx] = useState(0);
   const [contractModalOpen, setContractModalOpen] = useState(false);
 
-  // Estado do Simulador de Entrada Programada (50% = R$ 41.160)
+  // Quantidade de unidades selecionadas (sincronizada entre Composição de Entrada e Simulador)
+  const [unitQty, setUnitQty] = useState<number>(1);
+
+  // Estado do Simulador de Entrada Programada (valor base por unidade: 50% = R$ 41.160)
   const [initialDownPayment, setInitialDownPayment] = useState<number>(5000);
   const [remainingDownParts, setRemainingDownParts] = useState<number>(5);
 
   const downPaymentSim = useMemo(() => {
-    const clampedInitial = Math.min(TOTAL_DOWN_PAYMENT, Math.max(5000, initialDownPayment));
-    const remainingBalance = Math.max(0, TOTAL_DOWN_PAYMENT - clampedInitial);
+    const clampedInitialPerUnit = Math.min(TOTAL_DOWN_PAYMENT, Math.max(5000, initialDownPayment));
+    const totalDownPayment = TOTAL_DOWN_PAYMENT * unitQty;
+    const initial = clampedInitialPerUnit * unitQty;
+    const remainingBalance = Math.max(0, totalDownPayment - initial);
     const partValue = remainingDownParts > 0 ? remainingBalance / remainingDownParts : 0;
+    const installmentTotal = INSTALLMENT_VALUE * unitQty;
     return {
-      initial: clampedInitial,
+      initialPerUnit: clampedInitialPerUnit,
+      initial,
+      totalDownPayment,
       remainingBalance,
       parts: remainingDownParts,
       partValue,
+      installmentTotal,
     };
-  }, [initialDownPayment, remainingDownParts]);
+  }, [initialDownPayment, remainingDownParts, unitQty]);
 
-  // Estado do Simulador (taxa única 25% com limpeza inclusa ou 0% gestão própria)
+  const formatIntCurrency = (value: number) =>
+    `R$\u00A0${Math.round(value).toLocaleString('pt-BR')}`;
+
+  // Estado do Simulador (foco em Airbnb primeiro, depois Gestão Própria, e Administrada 25% por último)
   const [scenario, setScenario] = useState<ScenarioId>('intermediario');
   const [nightsPerMonth, setNightsPerMonth] = useState<number>(8);
   const [dailyRate, setDailyRate] = useState<number>(420);
-  const [managementPct, setManagementPct] = useState<0 | 25>(25);
+  const [managementMode, setManagementMode] = useState<ManagementMode>('airbnb');
   const [showAmortization, setShowAmortization] = useState<boolean>(true);
+
+  const activeManagement = useMemo(
+    () => MANAGEMENT_OPTIONS.find((opt) => opt.id === managementMode) || MANAGEMENT_OPTIONS[0],
+    [managementMode]
+  );
 
   // Estado do Manual Q&A
   const [faqCategory, setFaqCategory] = useState<FaqCategory>('Todas');
@@ -419,50 +485,58 @@ export default function ChalesFundadoresPage() {
     name: Exclude<ScenarioId, 'personalizado'>,
     nights: number,
     rate: number,
-    mgmtPct: 0 | 25 = managementPct
+    mode: ManagementMode = managementMode
   ) => {
     setScenario(name);
     setNightsPerMonth(nights);
     setDailyRate(rate);
-    setManagementPct(mgmtPct);
+    setManagementMode(mode);
   };
 
   const handleSelectProfile = (profile: (typeof BUYER_PROFILES)[number]) => {
     setScenario(profile.scenario);
     setNightsPerMonth(profile.preset.nights);
     setDailyRate(profile.preset.dailyRate);
-    setManagementPct(profile.preset.managementPct);
+    setManagementMode(profile.preset.managementMode);
     const el = document.getElementById('simulador');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const simulation = useMemo(() => {
-    const grossRevenue = nightsPerMonth * dailyRate;
-    const managementCost = Math.round(grossRevenue * (managementPct / 100));
-    const totalCosts = MONTHLY_FEE + managementCost;
+    const grossRevenue = nightsPerMonth * dailyRate * unitQty;
+    const permanenceFeeTotal = PERMANENCE_FEE * unitQty;
+    const tourismServicesFeeTotal = TOURISM_SERVICES_FEE * unitQty;
+    const managementCost = Math.round(grossRevenue * (activeManagement.pct / 100));
+    const totalCosts = permanenceFeeTotal + tourismServicesFeeTotal + managementCost;
     const netMonthly = grossRevenue - totalCosts;
     const netAnnual = netMonthly * 12;
     const occupancyPct = Math.round((nightsPerMonth / 30) * 100);
+    const installmentTotal = INSTALLMENT_VALUE * unitQty;
+    const cashPriceTotal = CASH_PRICE * unitQty;
 
     const installmentCoveragePct =
-      netMonthly > 0 ? Math.min(100, Math.round((netMonthly / INSTALLMENT_VALUE) * 100)) : 0;
-    const netInstallmentOutOfPocket = Math.max(0, INSTALLMENT_VALUE - Math.max(0, netMonthly));
-    const surplusAfterInstallment = Math.max(0, netMonthly - INSTALLMENT_VALUE);
-    const estimatedAnnualYieldPct = netAnnual > 0 ? (netAnnual / CASH_PRICE) * 100 : 0;
+      netMonthly > 0 ? Math.min(100, Math.round((netMonthly / installmentTotal) * 100)) : 0;
+    const netInstallmentOutOfPocket = Math.max(0, installmentTotal - Math.max(0, netMonthly));
+    const surplusAfterInstallment = Math.max(0, netMonthly - installmentTotal);
+    const estimatedAnnualYieldPct = netAnnual > 0 ? (netAnnual / cashPriceTotal) * 100 : 0;
 
     return {
       grossRevenue,
+      permanenceFeeTotal,
+      tourismServicesFeeTotal,
       managementCost,
       totalCosts,
       netMonthly,
       netAnnual,
       occupancyPct,
+      installmentTotal,
+      cashPriceTotal,
       installmentCoveragePct,
       netInstallmentOutOfPocket,
       surplusAfterInstallment,
       estimatedAnnualYieldPct,
     };
-  }, [nightsPerMonth, dailyRate, managementPct]);
+  }, [nightsPerMonth, dailyRate, activeManagement.pct, unitQty]);
 
   const filteredFaqs = useMemo(() => {
     const q = faqSearch.trim().toLowerCase();
@@ -486,18 +560,31 @@ export default function ChalesFundadoresPage() {
   };
 
   const simulationWhatsAppMessage = useMemo(() => {
-    return [
+    const qtyLabel = `${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}`;
+    const lines = [
       '🏡 *Simulação — Coleção Fundadores (Chalé Harmonia)*',
-      `• Cenário: ${scenario.toUpperCase()} (${nightsPerMonth} noites/mês • Diária ${formatCurrency(dailyRate)})`,
+      `• Quantidade: ${qtyLabel}${unitQty > 1 ? ' ⭐ (Condição Especial Multi-Unidades)' : ''}`,
+      `• Cenário: ${scenario.toUpperCase()} (${nightsPerMonth} noites/mês por unidade • Diária ${formatCurrency(dailyRate)})`,
+      `• Modalidade: ${activeManagement.whatsappLabel}`,
       `• Receita bruta: ${formatCurrency(simulation.grossRevenue)}/mês`,
-      `• Mensalidade única: ${formatCurrency(MONTHLY_FEE)}/mês`,
-      `• Administração (${managementPct === 25 ? '25% — limpeza e operação inclusas' : '0% — gestão própria'}): ${formatCurrency(simulation.managementCost)}/mês`,
+      `• Mensalidade de permanência: ${formatCurrency(simulation.permanenceFeeTotal)}/mês`,
+      `• Mensalidade de serviços turísticos: ${formatCurrency(simulation.tourismServicesFeeTotal)}/mês`,
+      `• Taxa de administração (${activeManagement.pct}%): ${formatCurrency(simulation.managementCost)}/mês`,
       `• *Receita líquida estimada:* ${formatCurrency(simulation.netMonthly)}/mês (${formatCurrency(simulation.netAnnual)}/ano)`,
-      `• Amortização da parcela (R$ 3.892): cobre ~${simulation.installmentCoveragePct}%`,
+      `• Amortização da parcela (${formatCurrency(simulation.installmentTotal)}): cobre ~${simulation.installmentCoveragePct}%`,
       '',
-      'Quero falar com um consultor sobre as 3 unidades disponíveis para pronta entrega!',
-    ].join('\n');
-  }, [scenario, nightsPerMonth, dailyRate, managementPct, simulation]);
+    ];
+    if (unitQty > 1) {
+      lines.push(
+        `Quero falar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
+      );
+    } else {
+      lines.push(
+        'Quero falar com um consultor sobre as unidades disponíveis (3 à pronta entrega e 6 na planta)!'
+      );
+    }
+    return lines.join('\n');
+  }, [scenario, nightsPerMonth, dailyRate, activeManagement, simulation, unitQty]);
 
   const handleLeadSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -606,13 +693,23 @@ export default function ChalesFundadoresPage() {
             transition={{ duration: 0.8, delay: 0.12 }}
             className="max-w-[540px] space-y-6"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-xs font-bold text-white backdrop-blur-sm">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-              </span>
-              <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span>Restam apenas <strong className="text-amber-300">3 Chalés Harmonia</strong> para pronta entrega</span>
+            <div className="flex flex-col items-start gap-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/30 border border-red-400/60 text-xs font-bold text-white backdrop-blur-sm">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                </span>
+                <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>
+                  2 vendidos • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> à pronta entrega
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/45 text-[11px] font-bold text-amber-100 backdrop-blur-sm">
+                <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+                <span>
+                  Na planta (7 unid.): <strong className="text-white">1 vendido</strong> • Restam <strong className="text-amber-300">6 disponíveis</strong>
+                </span>
+              </div>
             </div>
 
             <h1 className="font-display text-[25px] sm:text-4xl lg:text-[42px] xl:text-[46px] font-black tracking-[-0.025em] leading-[1.1] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
@@ -706,7 +803,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: true, amount: 'some' }}
             className="max-w-5xl mx-auto text-center space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest shadow-lg">
@@ -762,7 +859,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             className="text-center max-w-5xl mx-auto space-y-3"
           >
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12] text-[#022112]">
@@ -793,7 +890,7 @@ export default function ChalesFundadoresPage() {
                 bigSub: 'anos de permanência',
                 title: 'Lazer de resort sem dor de cabeça',
                 desc: 'Piscinas, cachoeira, área kids, pesca, segurança e manutenção das áreas comuns sem rateio condominial.',
-                footer: 'Mensalidade única R$ 600 • IPCA anual',
+                footer: 'Permanência R$ 300 + Serv. Turísticos R$ 300 • IPCA anual',
               },
             ].map((card, i) => (
               <motion.div
@@ -802,7 +899,7 @@ export default function ChalesFundadoresPage() {
                 custom={i * 0.08}
                 initial="hidden"
                 whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
+                viewport={{ once: true, amount: 'some' }}
                 className="group relative rounded-[28px] overflow-hidden min-h-[420px] sm:min-h-[460px] flex flex-col justify-end p-7 sm:p-9 text-white shadow-xl"
               >
                 <img
@@ -832,14 +929,8 @@ export default function ChalesFundadoresPage() {
             ))}
           </div>
 
-          {/* Bloco resumo centralizado + Novas Modalidades de Entrada Programada */}
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            className="space-y-10 pt-4"
-          >
+          {/* Bloco resumo centralizado + Novas Modalidades de Entrada Programada (sem whileInView no container gigante para nunca travar invisível no mobile) */}
+          <div className="space-y-10 pt-4">
             {/* Chamada Publicitária Principal + Banner Oficial de Entrada Programada (Acabamento Premium Dourado) */}
             <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-emerald-950 via-[#072e1d] to-slate-950 text-white border-2 border-amber-400/80 ring-8 ring-amber-400/10 p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Brilhos dourados decorativos */}
@@ -954,7 +1045,7 @@ export default function ChalesFundadoresPage() {
               {/* Tabela de Modalidades (Card Dourado Premium) */}
               <div className="lg:col-span-6 relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#fffdf7] via-[#fdf9ec] to-[#f8f0d8] border-2 border-amber-400/70 ring-4 ring-amber-400/10 p-6 sm:p-8 shadow-xl space-y-5 flex flex-col justify-between">
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-500/40 text-[11px] font-black uppercase tracking-widest text-amber-900">
                       <Crown className="w-3.5 h-3.5 text-amber-600" /> Flexibilidade na 1ª Etapa
                     </span>
@@ -962,8 +1053,51 @@ export default function ChalesFundadoresPage() {
                       Possibilidades de Composição da Entrada
                     </h4>
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                      Em todas as opções, a entrada total permanece em <strong className="text-[#022112]">R$ 41.160,00</strong> sem acréscimos nesta primeira etapa. Clique em qualquer opção para simular ao lado:
+                      Em todas as opções, a entrada total{unitQty > 1 ? ` (${unitQty} unidades)` : ''} permanece em{' '}
+                      <strong className="text-[#022112]">{formatCurrency(downPaymentSim.totalDownPayment)}</strong> sem acréscimos nesta primeira etapa. Clique em qualquer opção para simular ao lado:
                     </p>
+                  </div>
+
+                  {/* Seletor de Quantidade de Unidades + Condição Especial Investidor (2+ unidades) */}
+                  <div className="rounded-2xl bg-white/90 border border-amber-400/60 p-3.5 space-y-2.5 shadow-sm">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-black uppercase tracking-wider text-[#022112]">
+                        Quantidade de chalés
+                      </span>
+                      <span className="text-[11px] font-bold text-amber-800">
+                        {unitQty} {unitQty === 1 ? 'unidade' : 'unidades'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {UNIT_QTY_OPTIONS.map((qty) => (
+                        <button
+                          key={qty}
+                          type="button"
+                          onClick={() => setUnitQty(qty)}
+                          className={`h-9 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                            unitQty === qty
+                              ? 'bg-[#022112] text-amber-300 border-[#022112] shadow-sm'
+                              : 'bg-amber-50/70 text-[#022112] border-amber-300/60 hover:bg-amber-100'
+                          }`}
+                        >
+                          {qty} {qty === 1 ? 'un.' : 'un.'}
+                        </button>
+                      ))}
+                    </div>
+                    <div
+                      className={`rounded-xl px-3 py-2 text-[11px] leading-snug flex items-start gap-2 border ${
+                        unitQty >= 2
+                          ? 'bg-gradient-to-r from-amber-200/80 via-amber-100 to-yellow-50 border-amber-500/70 text-[#022112] font-bold'
+                          : 'bg-amber-50/60 border-amber-200/70 text-amber-950/80'
+                      }`}
+                    >
+                      <Crown className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        {unitQty >= 2
+                          ? `Condição especial ativa para investidores (${unitQty} unidades): negociação diferenciada direto com o consultor na proposta.`
+                          : 'Investidor: condições especiais para quem adquirir a partir de 2 unidades. Selecione 2+ acima para simular.'}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -971,6 +1105,14 @@ export default function ChalesFundadoresPage() {
                       const isSelected = mod.full
                         ? initialDownPayment >= 40000 && remainingDownParts === 1
                         : initialDownPayment === mod.initial && remainingDownParts === mod.parts;
+                      const detailText = mod.full
+                        ? formatIntCurrency(41160 * unitQty)
+                        : mod.custom
+                          ? `${formatIntCurrency(5000 * unitQty)} + intermediárias`
+                          : mod.initial === 5000 && mod.parts === 5
+                            ? `${formatIntCurrency(5000 * unitQty)} + 5×\u00A0${formatIntCurrency(7232 * unitQty)}`
+                            : `${mod.parts + 1}×\u00A0${formatIntCurrency(mod.initial * unitQty)}`;
+
                       return (
                         <button
                           key={mod.label}
@@ -1007,7 +1149,7 @@ export default function ChalesFundadoresPage() {
                                 : 'bg-amber-100/70 text-[#022112]'
                             }`}
                           >
-                            {mod.detail}
+                            {detailText}
                           </span>
                         </button>
                       );
@@ -1023,19 +1165,59 @@ export default function ChalesFundadoresPage() {
 
                 <div className="relative z-10 space-y-5">
                   <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 text-[11px] font-black uppercase tracking-widest shadow">
-                      <Sparkles className="w-3.5 h-3.5" /> Simulador da Entrada Programada
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 text-[11px] font-black uppercase tracking-widest shadow">
+                        <Sparkles className="w-3.5 h-3.5" /> Simulador da Entrada Programada
+                      </span>
+                      {unitQty >= 2 && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-black uppercase tracking-wider">
+                          <Crown className="w-3 h-3 text-amber-300" /> Condição Especial ({unitQty} unid.)
+                        </span>
+                      )}
+                    </div>
                     <h4 className="font-display text-xl sm:text-2xl font-black text-white">
                       Personalize sua entrada
                     </h4>
                   </div>
 
+                  {/* Seletor de Quantidade sincronizado */}
+                  <div className="rounded-2xl bg-white/5 border border-amber-400/25 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-emerald-100">Quantidade de unidades</span>
+                      <span className="font-black text-amber-300">
+                        {unitQty} {unitQty === 1 ? 'chalé' : 'chalés'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {UNIT_QTY_OPTIONS.map((qty) => (
+                        <button
+                          key={qty}
+                          type="button"
+                          onClick={() => setUnitQty(qty)}
+                          className={`h-9 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                            unitQty === qty
+                              ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 border-amber-200 shadow'
+                              : 'bg-white/10 text-white border-amber-400/20 hover:bg-amber-400/15'
+                          }`}
+                        >
+                          {qty}×
+                        </button>
+                      ))}
+                    </div>
+                    {unitQty >= 2 && (
+                      <p className="text-[11px] text-amber-200 font-semibold leading-snug">
+                        ⭐ Investidor multi-unidades: condições especiais aplicáveis na contratação de {unitQty} chalés.
+                      </p>
+                    )}
+                  </div>
+
                   {/* Slider Pagamento Inicial */}
                   <div className="rounded-2xl bg-white/5 border border-amber-400/25 p-4 space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-100">Pagamento inicial na contratação</span>
-                      <span className="font-display font-black text-amber-300 text-lg">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-emerald-100">
+                        Pagamento inicial na contratação{unitQty > 1 ? ` (${unitQty} unid.)` : ''}
+                      </span>
+                      <span className="font-display font-black text-amber-300 text-lg whitespace-nowrap">
                         {formatCurrency(downPaymentSim.initial)}
                       </span>
                     </div>
@@ -1049,9 +1231,9 @@ export default function ChalesFundadoresPage() {
                       className="w-full accent-amber-400 cursor-pointer"
                     />
                     <div className="flex justify-between text-[10px] font-semibold text-amber-200/75">
-                      <span>R$ 5 mil</span>
-                      <span>R$ 20 mil</span>
-                      <span>R$ 40 mil</span>
+                      <span>{formatIntCurrency(5000 * unitQty)}</span>
+                      <span>{formatIntCurrency(20000 * unitQty)}</span>
+                      <span>{formatIntCurrency(40000 * unitQty)}</span>
                     </div>
                   </div>
 
@@ -1082,7 +1264,7 @@ export default function ChalesFundadoresPage() {
                   <div className="rounded-2xl bg-gradient-to-br from-amber-400/20 via-amber-500/10 to-emerald-950/60 border border-amber-400/55 p-4 sm:p-5 space-y-3 shadow-inner">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block">
-                        Composição dos 50% iniciais
+                        Composição dos 50% iniciais{unitQty > 1 ? ` • ${unitQty} unidades` : ''}
                       </span>
                       <div className="font-display text-xl sm:text-2xl font-black text-amber-300 mt-0.5">
                         {formatCurrency(downPaymentSim.initial)} + {downPaymentSim.parts}× {formatCurrency(downPaymentSim.partValue)}
@@ -1096,13 +1278,13 @@ export default function ChalesFundadoresPage() {
                       <div className="min-w-0">
                         <span className="text-amber-200/80 block text-[10px] uppercase font-bold">Entrada total</span>
                         <strong className="text-white font-black text-sm sm:text-base whitespace-nowrap block mt-0.5">
-                          {formatCurrency(TOTAL_DOWN_PAYMENT)}
+                          {formatCurrency(downPaymentSim.totalDownPayment)}
                         </strong>
                       </div>
                       <div className="min-w-0">
                         <span className="text-amber-200/80 block text-[10px] uppercase font-bold">Saldo após a entrada</span>
                         <strong className="text-amber-300 font-black text-sm sm:text-base whitespace-nowrap block mt-0.5">
-                          12× {formatCurrency(INSTALLMENT_VALUE)}
+                          12× {formatCurrency(downPaymentSim.installmentTotal)}
                         </strong>
                       </div>
                     </div>
@@ -1112,7 +1294,17 @@ export default function ChalesFundadoresPage() {
                 <div className="relative z-10 space-y-2 pt-2">
                   <a
                     href={buildWhatsAppUrl(
-                      `🏡 *Simulação de Entrada Programada — Chalé Harmonia*\n• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}\n• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(TOTAL_DOWN_PAYMENT)})\n• Saldo após entrega: 12× ${formatCurrency(INSTALLMENT_VALUE)}\n\nQuero conversar com um consultor sobre esta condição!`
+                      [
+                        '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
+                        `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
+                        `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
+                        `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
+                        `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
+                        '',
+                        unitQty >= 2
+                          ? `Quero conversar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
+                          : 'Quero conversar com um consultor sobre esta condição!',
+                      ].join('\n')
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -1120,7 +1312,11 @@ export default function ChalesFundadoresPage() {
                   >
                     <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 whitespace-normal text-center leading-tight">
                       <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                      <span>Enviar proposta no WhatsApp</span>
+                      <span>
+                        {unitQty >= 2
+                          ? `Enviar proposta (${unitQty} unid. • Condição Especial)`
+                          : 'Enviar proposta no WhatsApp'}
+                      </span>
                     </Button>
                   </a>
                   <p className="text-[10px] text-amber-100/65 text-center">
@@ -1156,7 +1352,7 @@ export default function ChalesFundadoresPage() {
                   {
                     num: '03',
                     title: 'Entrega definitiva',
-                    desc: 'Recebe seu Chalé Harmonia mobiliado, passa a usufruir de todos os benefícios e pode alugar. As 12 parcelas do saldo e a mensalidade (R$ 600) só começam após a entrega.',
+                    desc: 'Recebe seu Chalé Harmonia mobiliado, passa a usufruir de todos os benefícios e pode alugar. As 12 parcelas do saldo e as mensalidades (R$ 300 permanência + R$ 300 serviços turísticos) só começam após a entrega.',
                   },
                 ].map((m) => (
                   <div
@@ -1177,20 +1373,21 @@ export default function ChalesFundadoresPage() {
               </div>
             </div>
 
-            {/* Comparativo: Pronta Entrega (5 unid.) vs Entrega Programada (7 unid.) */}
+            {/* Comparativo: Pronta Entrega (5 unid. • 2 vend. • restam 3) vs Na Planta / Entrega Programada (7 unid. • 1 vend. • restam 6) */}
             <div className="rounded-[28px] bg-white border border-emerald-200/80 p-5 sm:p-7 shadow-md space-y-4">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-widest text-emerald-700 block">
                   Duas Categorias Dentro da Mesma Coleção
                 </span>
                 <h4 className="font-display text-xl sm:text-2xl font-black text-[#022112]">
-                  Pronta Entrega × Entrega Programada
+                  Pronta Entrega × Entrega Programada (Na Planta)
                 </h4>
               </div>
 
               {/* Mobile: cards empilhados fixos sem barra de rolagem horizontal */}
               <div className="md:hidden space-y-3">
                 {[
+                  ['Disponibilidade atual', '5 unid. (2 vendidas • restam 3)', '7 unid. (1 vendida • restam 6)'],
                   ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
                   ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
                   ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
@@ -1202,13 +1399,13 @@ export default function ChalesFundadoresPage() {
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="rounded-xl bg-white border border-emerald-200/70 p-2.5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">
-                          Pronta Entrega (5 unid.)
+                          Pronta Entrega (restam 3)
                         </span>
                         <span className="text-[11px] text-slate-700 leading-snug block mt-0.5">{v1}</span>
                       </div>
                       <div className="rounded-xl bg-amber-50/70 border border-amber-300/60 p-2.5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
-                          Programada (7 unid.)
+                          Na Planta (restam 6)
                         </span>
                         <span className="text-[11px] text-slate-700 leading-snug block mt-0.5">{v2}</span>
                       </div>
@@ -1223,8 +1420,12 @@ export default function ChalesFundadoresPage() {
                   <thead>
                     <tr className="border-b-2 border-emerald-200 text-[#022112]">
                       <th className="py-2.5 pr-4 font-black">Benefício</th>
-                      <th className="py-2.5 px-4 font-black text-emerald-800">Pronta Entrega (5 unid. • 3 disp.)</th>
-                      <th className="py-2.5 pl-4 font-black text-amber-700">Entrega Programada (7 unid.)</th>
+                      <th className="py-2.5 px-4 font-black text-emerald-800">
+                        Pronta Entrega (5 unid. • 2 vend. • restam 3)
+                      </th>
+                      <th className="py-2.5 pl-4 font-black text-amber-700">
+                        Na Planta / Programada (7 unid. • 1 vend. • restam 6)
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -1251,7 +1452,7 @@ export default function ChalesFundadoresPage() {
               {/* Passaporte Família Fundadora */}
               <div className="rounded-[28px] bg-[#022112] text-white border border-amber-400/40 p-6 sm:p-7 shadow-xl space-y-4">
                 <span className="inline-block px-3 py-1 rounded-full bg-amber-400 text-[#022112] text-[10px] font-black uppercase tracking-wider">
-                  Benefício Integrado à Mensalidade Única
+                  Benefício Integrado às Mensalidades
                 </span>
                 <h4 className="font-display text-2xl font-black text-white">
                   Passaporte Família Fundadora
@@ -1263,7 +1464,7 @@ export default function ChalesFundadoresPage() {
                   {[
                     'Acesso às atrações incluídas para o titular e dependentes cadastrados',
                     'Independência entre o uso familiar do parque e a ocupação do chalé',
-                    'Benefício integrado à mensalidade única (R$ 600)',
+                    'Benefício integrado às mensalidades (R$ 300 permanência + R$ 300 serviços turísticos)',
                     'Validade durante toda a vigência contratual, observadas as regras de uso',
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2">
@@ -1300,7 +1501,7 @@ export default function ChalesFundadoresPage() {
                 </ul>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -1315,7 +1516,7 @@ export default function ChalesFundadoresPage() {
               variants={fadeUp}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 'some' }}
               className="text-center max-w-5xl mx-auto space-y-3"
             >
               <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
@@ -1335,7 +1536,7 @@ export default function ChalesFundadoresPage() {
                   custom={idx * 0.08}
                   initial="hidden"
                   whileInView="visible"
-                  viewport={{ once: true, amount: 0.15 }}
+                  viewport={{ once: true, amount: 'some' }}
                   className={`rounded-[28px] p-7 flex flex-col justify-between gap-6 transition-all ${profile.cardClass}`}
                 >
                   <div className="space-y-4">
@@ -1378,7 +1579,7 @@ export default function ChalesFundadoresPage() {
               variants={fadeUp}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 'some' }}
               className="flex flex-col md:flex-row md:items-end justify-between gap-4"
             >
               <div className="space-y-2 max-w-3xl">
@@ -1494,7 +1695,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             className="text-center max-w-5xl mx-auto space-y-3"
           >
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
@@ -1518,7 +1719,7 @@ export default function ChalesFundadoresPage() {
                   custom={idx * 0.04}
                   initial="hidden"
                   whileInView="visible"
-                  viewport={{ once: true, amount: 0.15 }}
+                  viewport={{ once: true, amount: 'some' }}
                   className="flex items-start gap-3.5 pb-4 border-b border-white/10"
                 >
                   <span className="w-6 h-6 rounded-full bg-amber-400 text-[#022112] flex items-center justify-center shrink-0 mt-0.5">
@@ -1544,7 +1745,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             className="text-center max-w-5xl mx-auto space-y-3"
           >
             <h2 className="font-display text-[21px] sm:text-4xl lg:text-5xl font-black tracking-[-0.025em] leading-[1.15]">
@@ -1562,7 +1763,7 @@ export default function ChalesFundadoresPage() {
                 custom={idx * 0.06}
                 initial="hidden"
                 whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
+                viewport={{ once: true, amount: 'some' }}
                 className="relative bg-white rounded-2xl border border-amber-300/60 p-4 sm:p-5 shadow-sm space-y-2"
               >
                 <div className="flex items-center gap-2.5">
@@ -1587,7 +1788,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             className="rounded-[28px] bg-white border border-emerald-200/80 p-6 sm:p-8 shadow-md space-y-5"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1616,7 +1817,7 @@ export default function ChalesFundadoresPage() {
       </section>
 
       {/* =====================================================================
-          7. SIMULADOR DE RENTABILIDADE (DARK · TAXA 25% TUDO INCLUSO)
+          7. SIMULADOR DE RENTABILIDADE (DARK · FOCO AIRBNB PRIMEIRO, ADM POR ÚLTIMO)
       ===================================================================== */}
       <section id="simulador" className="bg-[#022112] text-white py-20 sm:py-24 px-4">
         <div className="container mx-auto max-w-[1200px] space-y-10">
@@ -1624,7 +1825,7 @@ export default function ChalesFundadoresPage() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             className="text-center max-w-5xl mx-auto space-y-3"
           >
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12]">
@@ -1636,19 +1837,19 @@ export default function ChalesFundadoresPage() {
             </p>
           </motion.div>
 
-          {/* 3 Cenários Prontos sincronizados com os botões dos perfis */}
+          {/* 3 Cenários Prontos sincronizados com os botões dos perfis (foco no Airbnb primeiro) */}
           <div className="flex flex-wrap items-center justify-center gap-3">
             {[
-              { id: 'conservador' as const, label: 'Conservador (Regional)', sub: '4 noites · R$ 400 · 0%', nights: 4, rate: 400, mgmt: 0 as const },
-              { id: 'intermediario' as const, label: 'Intermediário (Híbrido)', sub: '8 noites · R$ 420 · 25%', nights: 8, rate: 420, mgmt: 25 as const },
-              { id: 'otimista' as const, label: 'Otimista (Investidor)', sub: '12 noites · R$ 440 · 25%', nights: 12, rate: 440, mgmt: 25 as const },
+              { id: 'conservador' as const, label: 'Conservador (Regional)', sub: '4 noites · R$ 400 · Airbnb 0%', nights: 4, rate: 400, mode: 'airbnb' as ManagementMode },
+              { id: 'intermediario' as const, label: 'Intermediário (Híbrido)', sub: '8 noites · R$ 420 · Airbnb 0%', nights: 8, rate: 420, mode: 'airbnb' as ManagementMode },
+              { id: 'otimista' as const, label: 'Otimista (Investidor)', sub: '12 noites · R$ 440 · Airbnb 0%', nights: 12, rate: 440, mode: 'airbnb' as ManagementMode },
             ].map((item) => {
               const active = scenario === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => applyPreset(item.id, item.nights, item.rate, item.mgmt)}
+                  onClick={() => applyPreset(item.id, item.nights, item.rate, item.mode)}
                   className={`px-5 py-2.5 rounded-full border-2 text-left transition-all cursor-pointer ${
                     active
                       ? 'bg-amber-400 text-[#022112] border-amber-300 shadow-lg scale-[1.03]'
@@ -1668,9 +1869,51 @@ export default function ChalesFundadoresPage() {
           <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start shadow-2xl">
             {/* Controles */}
             <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+              {/* Seletor de Quantidade + Condição Especial Investidor (2+ unidades) */}
+              <div className="rounded-2xl bg-[#022112]/65 border border-amber-400/35 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-emerald-100">Quantidade de chalés</span>
+                  <span className="font-black text-amber-400 text-xs sm:text-sm whitespace-nowrap">
+                    {unitQty} {unitQty === 1 ? 'unidade' : 'unidades'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {UNIT_QTY_OPTIONS.map((qty) => (
+                    <button
+                      key={qty}
+                      type="button"
+                      onClick={() => setUnitQty(qty)}
+                      className={`h-9 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                        unitQty === qty
+                          ? 'bg-amber-400 text-[#022112] border-amber-300 shadow'
+                          : 'bg-[#063b21] text-emerald-100 border-white/15 hover:border-amber-400/50'
+                      }`}
+                    >
+                      {qty}×
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className={`rounded-xl px-3 py-2 text-[11px] leading-snug flex items-start gap-2 border ${
+                    unitQty >= 2
+                      ? 'bg-amber-400/20 border-amber-400/60 text-amber-200 font-semibold'
+                      : 'bg-white/5 border-white/10 text-emerald-100/75'
+                  }`}
+                >
+                  <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                  <span>
+                    {unitQty >= 2
+                      ? `Condição especial ativa para investidores (${unitQty} unidades): negociação diferenciada direto com o consultor.`
+                      : 'Condições especiais para investidores a partir de 2 unidades.'}
+                  </span>
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-emerald-100">Noites alugadas no mês</span>
+                  <span className="font-bold text-emerald-100">
+                    Noites alugadas no mês{unitQty > 1 ? ' (por chalé)' : ''}
+                  </span>
                   <span className="font-black text-amber-400 text-sm sm:text-base whitespace-nowrap">
                     {nightsPerMonth} {nightsPerMonth === 1 ? 'noite' : 'noites'} ({simulation.occupancyPct}%)
                   </span>
@@ -1721,46 +1964,33 @@ export default function ChalesFundadoresPage() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-emerald-100">Taxa de administração</span>
+                <div className="flex items-center justify-between gap-2 text-xs gap-y-1 flex-wrap">
+                  <span className="font-bold text-emerald-100">Gestão e taxa de administração</span>
                   <span className="font-black text-amber-400 text-xs sm:text-sm whitespace-nowrap">
-                    {managementPct === 25 ? '25% (Tudo Incluso)' : '0% (Gestão Própria)'}
+                    {activeManagement.badge}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScenario('personalizado');
-                      setManagementPct(25);
-                    }}
-                    className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap transition-all cursor-pointer ${
-                      managementPct === 25
-                        ? 'bg-amber-400 text-[#022112] border-amber-300'
-                        : 'bg-[#022112]/60 text-emerald-100 border-white/15 hover:bg-white/10'
-                    }`}
-                  >
-                    Administrada (25%)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScenario('personalizado');
-                      setManagementPct(0);
-                    }}
-                    className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap transition-all cursor-pointer ${
-                      managementPct === 0
-                        ? 'bg-amber-400 text-[#022112] border-amber-300'
-                        : 'bg-[#022112]/60 text-emerald-100 border-white/15 hover:bg-white/10'
-                    }`}
-                  >
-                    Gestão Própria (0%)
-                  </button>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {MANAGEMENT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setScenario('personalizado');
+                        setManagementMode(opt.id);
+                      }}
+                      className={`py-2.5 px-1.5 sm:px-2 rounded-xl text-[11px] sm:text-xs font-black border text-center leading-tight transition-all cursor-pointer ${
+                        managementMode === opt.id
+                          ? 'bg-amber-400 text-[#022112] border-amber-300 shadow-md'
+                          : 'bg-[#022112]/60 text-emerald-100 border-white/15 hover:bg-white/10'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
-                <p className="text-[11px] text-emerald-200/75 leading-snug">
-                  {managementPct === 25
-                    ? '✓ A taxa de 25% já inclui limpeza, enxoval e toda a operação — sem custo extra de limpeza por noite.'
-                    : 'Na gestão própria (0%), o proprietário cuida diretamente das reservas e da limpeza.'}
+                <p className="text-[11px] text-emerald-200/80 leading-snug">
+                  {activeManagement.description}
                 </p>
               </div>
 
@@ -1769,7 +1999,11 @@ export default function ChalesFundadoresPage() {
                 <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
                   <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
                     <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                    <span>Enviar simulação para o consultor</span>
+                    <span>
+                      {unitQty >= 2
+                        ? `Enviar simulação (${unitQty} unid. • Condição Especial)`
+                        : 'Enviar simulação para o consultor'}
+                    </span>
                   </Button>
                 </a>
                 <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
@@ -1784,35 +2018,55 @@ export default function ChalesFundadoresPage() {
             {/* Resultado ao Vivo */}
             <div className="lg:col-span-7 border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/15 lg:pl-8 space-y-4 sm:space-y-5">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 block">
-                  Receita líquida estimada por mês
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 block">
+                    Receita líquida estimada por mês{unitQty > 1 ? ` (${unitQty} unidades)` : ''}
+                  </span>
+                  {unitQty >= 2 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-black uppercase">
+                      <Crown className="w-3 h-3 text-amber-300" /> Condição Especial Investidor
+                    </span>
+                  )}
+                </div>
                 <div className="font-display text-4xl sm:text-6xl font-black text-amber-400 mt-0.5 tabular-nums">
                   {formatCurrency(simulation.netMonthly)}
                 </div>
                 <span className="text-xs text-emerald-100/75 block mt-1">
                   Projeção anual estimada: <strong className="text-white whitespace-nowrap">{formatCurrency(simulation.netAnnual)}/ano</strong>
-                  {simulation.estimatedAnnualYieldPct > 0 && ` (~${simulation.estimatedAnnualYieldPct.toFixed(1)}% a.a. sobre R$ 82.320)`}
+                  {simulation.estimatedAnnualYieldPct > 0 &&
+                    ` (~${simulation.estimatedAnnualYieldPct.toFixed(1)}% a.a. sobre ${formatCurrency(simulation.cashPriceTotal)})`}
                 </span>
               </div>
 
               {/* DRE enxuto */}
               <div className="space-y-2 border-y border-white/15 py-3.5 text-xs sm:text-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-emerald-100/80">Receita bruta ({nightsPerMonth}× {formatCurrency(dailyRate)})</span>
+                  <span className="text-emerald-100/80">
+                    Receita bruta ({unitQty > 1 ? `${unitQty} unid. × ` : ''}{nightsPerMonth}× {formatCurrency(dailyRate)})
+                  </span>
                   <strong className="text-white whitespace-nowrap shrink-0 tabular-nums">
                     {formatCurrency(simulation.grossRevenue)}
                   </strong>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-emerald-100/70">(-) Mensalidade única de permanência</span>
+                  <span className="text-emerald-100/70">
+                    (-) Mensalidade de permanência{unitQty > 1 ? ` (${unitQty}× R$ 300)` : ''}
+                  </span>
                   <span className="text-rose-300 font-bold whitespace-nowrap shrink-0 tabular-nums">
-                    -{formatCurrency(MONTHLY_FEE)}
+                    -{formatCurrency(simulation.permanenceFeeTotal)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-emerald-100/70">
-                    (-) Administração ({managementPct === 25 ? '25% • tudo incluso' : '0% • própria'})
+                    (-) Mensalidade de serviços turísticos{unitQty > 1 ? ` (${unitQty}× R$ 300)` : ''}
+                  </span>
+                  <span className="text-rose-300 font-bold whitespace-nowrap shrink-0 tabular-nums">
+                    -{formatCurrency(simulation.tourismServicesFeeTotal)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-emerald-100/70">
+                    (-) Administração ({activeManagement.dreLabel})
                   </span>
                   <span className="text-rose-300 font-bold whitespace-nowrap shrink-0 tabular-nums">
                     -{formatCurrency(simulation.managementCost)}
@@ -1822,7 +2076,7 @@ export default function ChalesFundadoresPage() {
 
               <label className="flex items-center justify-between gap-3 rounded-xl bg-[#022112]/60 border border-white/10 px-3.5 py-2.5 cursor-pointer">
                 <span className="text-xs font-bold text-emerald-100">
-                  Simular amortização das 12 parcelas (R$ 3.892)
+                  Simular amortização das 12 parcelas ({formatCurrency(simulation.installmentTotal)})
                 </span>
                 <input
                   type="checkbox"
@@ -1836,7 +2090,7 @@ export default function ChalesFundadoresPage() {
                 <div className="rounded-2xl bg-[#022112]/70 border border-amber-400/35 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-black text-amber-300 flex items-center gap-1.5">
-                      <Wallet className="w-4 h-4" /> Amortização da parcela (R$ 3.892/mês)
+                      <Wallet className="w-4 h-4" /> Amortização da parcela ({formatCurrency(simulation.installmentTotal)}/mês)
                     </span>
                     <span className="font-black text-white">Cobre {simulation.installmentCoveragePct}%</span>
                   </div>
@@ -1861,7 +2115,11 @@ export default function ChalesFundadoresPage() {
                 <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
                   <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
                     <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                    <span>Enviar simulação para o consultor</span>
+                    <span>
+                      {unitQty >= 2
+                        ? `Enviar simulação (${unitQty} unid. • Condição Especial)`
+                        : 'Enviar simulação para o consultor'}
+                    </span>
                   </Button>
                 </a>
                 <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
@@ -1997,7 +2255,7 @@ export default function ChalesFundadoresPage() {
               <span className="block text-[#7da390]">Receba sua proposta.</span>
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/80 leading-relaxed">
-              Responda 3 perguntas rápidas. Assim o consultor já chega na conversa sabendo qual das 3 unidades de pronta entrega combina melhor com você.
+              Responda 3 perguntas rápidas. Assim o consultor já chega na conversa sabendo qual das unidades disponíveis (3 à pronta entrega ou 6 na planta) combina melhor com você.
             </p>
             <div className="text-[11px] sm:text-xs text-emerald-200/75 flex items-center gap-1.5 whitespace-nowrap">
               <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />

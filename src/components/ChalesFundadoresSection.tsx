@@ -97,7 +97,7 @@ export function ChalesFundadoresSection() {
           </p>
 
           {/* Alerta de Escassez / Urgência */}
-          <div className="pt-1 flex justify-center">
+          <div className="pt-1 flex flex-col items-center gap-2">
             <div className="inline-flex items-center justify-center gap-2.5 px-4 sm:px-6 py-2.5 rounded-2xl bg-gradient-to-r from-red-600/30 via-amber-600/25 to-red-600/30 border border-red-400/60 shadow-lg shadow-red-950/50 backdrop-blur-sm">
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-85" />
@@ -105,8 +105,14 @@ export function ChalesFundadoresSection() {
               </span>
               <Flame className="w-4 h-4 text-amber-300 shrink-0" />
               <p className="text-xs sm:text-sm font-semibold text-white text-center leading-snug lg:whitespace-nowrap">
-                Restam apenas <strong className="text-amber-300 font-black">3 Chalés Harmonia mobiliados para pronta entrega</strong> no 1º lote — garanta o seu antes que esgote!
+                2 vendidos • Restam apenas <strong className="text-amber-300 font-black">3 Chalés Harmonia mobiliados para pronta entrega</strong> no 1º lote!
               </p>
+            </div>
+            <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-xs font-semibold text-amber-100">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>
+                Na planta (7 unidades): <strong className="text-white">1 vendido</strong> • Restam <strong className="text-amber-300">6 disponíveis</strong>
+              </span>
             </div>
           </div>
         </div>
@@ -165,7 +171,10 @@ export function ChalesFundadoresSection() {
                     <span className="block text-amber-200/90 font-semibold">(1º lote — 5 unidades)</span>
                     <span className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500/25 border border-red-400/55 text-[11px] font-black text-red-200 uppercase tracking-wide">
                       <Flame className="w-3 h-3 text-amber-300" />
-                      Restam apenas 3 para pronta entrega
+                      2 vendidos • Restam 3 à pronta entrega
+                    </span>
+                    <span className="block text-[11px] text-emerald-200/90 font-semibold mt-1">
+                      Na planta (7 unid.): 1 vendido • Restam 6
                     </span>
                   </div>
                 </div>
