@@ -1368,10 +1368,17 @@ export default function ChalesFundadoresPage() {
                       <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block">
                         Composição dos 50% iniciais{unitQty > 1 ? ` • ${unitQty} unidades` : ''}
                       </span>
-                      <div className="font-display text-xl sm:text-2xl font-black text-amber-300 mt-0.5">
-                        {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
-                          ? `${formatCurrency(downPaymentSim.totalDownPayment)} (à vista na entrada)`
-                          : `${formatCurrency(downPaymentSim.initial)} + ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)}`}
+                      <div className="font-display text-lg sm:text-xl xl:text-2xl font-black text-amber-300 mt-0.5 leading-snug">
+                        {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0 ? (
+                          `${formatCurrency(downPaymentSim.totalDownPayment)} (à vista na entrada)`
+                        ) : (
+                          <>
+                            <span className="whitespace-nowrap">{formatCurrency(downPaymentSim.initial)} +</span>{' '}
+                            <span className="whitespace-nowrap">
+                              {downPaymentSim.parts}× {formatCurrency(downPaymentSim.partValue)}
+                            </span>
+                          </>
+                        )}
                       </div>
                       <span className="text-xs text-amber-100/80 block">
                         {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
