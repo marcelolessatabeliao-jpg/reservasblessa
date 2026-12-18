@@ -1927,10 +1927,62 @@ export default function ChalesFundadoresPage() {
 
           {/* Painel 2 Colunas (estilo HA Casa #rentabilidade) */}
           <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start shadow-2xl">
-            {/* Controles */}
+            {/* Controles (Coluna Esquerda) */}
             <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-              {/* Seletor de Quantidade + Condição Especial Investidor (2+ unidades) */}
-              <div className="rounded-2xl bg-[#022112]/65 border border-amber-400/35 p-3.5 space-y-2.5">
+              {/* Título Premium no topo da coluna para atrair investidores (2+ unidades) */}
+              <button
+                type="button"
+                onClick={() => unitQty === 1 && setUnitQty(2)}
+                className={`w-full text-left relative overflow-hidden rounded-2xl p-4 sm:p-5 border-2 transition-all ${
+                  unitQty >= 2
+                    ? 'bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border-amber-100 text-[#022112] shadow-xl shadow-amber-500/25'
+                    : 'bg-gradient-to-br from-[#022112] via-[#042d18] to-[#022112] border-amber-400/80 text-white shadow-xl cursor-pointer hover:border-amber-300 hover:shadow-amber-500/20'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+                      unitQty >= 2
+                        ? 'bg-[#022112] text-amber-300'
+                        : 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#022112]'
+                    }`}
+                  >
+                    <Crown className="w-5 h-5" />
+                  </span>
+                  <div className="space-y-1 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest ${
+                        unitQty >= 2 ? 'text-[#022112]/80' : 'text-amber-300'
+                      }`}
+                    >
+                      {unitQty >= 2
+                        ? `★ Condição Especial Ativa (${unitQty} unidades)`
+                        : '★ Condição Especial para Investidores'}
+                    </span>
+                    <h3
+                      className={`font-display text-base sm:text-lg font-black leading-snug ${
+                        unitQty >= 2 ? 'text-[#022112]' : 'text-white'
+                      }`}
+                    >
+                      {unitQty >= 2
+                        ? `Negociação diferenciada na contratação de ${unitQty} chalés`
+                        : 'Condições exclusivas a partir de 2 unidades'}
+                    </h3>
+                    <p
+                      className={`text-xs font-semibold leading-snug ${
+                        unitQty >= 2 ? 'text-[#022112]/85' : 'text-amber-200/90'
+                      }`}
+                    >
+                      {unitQty >= 2
+                        ? 'Valores abaixo já multiplicados para sua carteira de chalés.'
+                        : 'Toque aqui para simular 2+ unidades e desbloquear condição especial.'}
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              {/* Seletor de Quantidade */}
+              <div className="rounded-2xl bg-[#022112]/65 border border-amber-400/35 p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-emerald-100">Quantidade de chalés</span>
                   <span className="font-black text-amber-400 text-xs sm:text-sm whitespace-nowrap">
@@ -1953,29 +2005,6 @@ export default function ChalesFundadoresPage() {
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => unitQty === 1 && setUnitQty(2)}
-                  className={`w-full text-left rounded-xl px-3 py-2.5 flex items-start gap-2.5 border transition-all ${
-                    unitQty >= 2
-                      ? 'bg-gradient-to-r from-amber-400/25 via-yellow-400/15 to-amber-500/20 border-amber-300 text-amber-100 shadow-md'
-                      : 'bg-amber-400/10 border-amber-400/50 text-amber-100 hover:bg-amber-400/20 cursor-pointer'
-                  }`}
-                >
-                  <Crown className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                  <div className="text-[11px] leading-snug">
-                    <strong className="text-amber-300 uppercase tracking-wider text-[10px] block">
-                      {unitQty >= 2
-                        ? `★ Condição Especial Ativa (${unitQty} unidades)`
-                        : '★ Condição Especial para Investidores'}
-                    </strong>
-                    <span className="font-semibold">
-                      {unitQty >= 2
-                        ? `Negociação diferenciada na contratação de ${unitQty} chalés.`
-                        : 'Condições exclusivas a partir de 2 unidades — toque para simular 2+.'}
-                    </span>
-                  </div>
-                </button>
               </div>
 
               <div className="space-y-1.5">
@@ -2062,29 +2091,9 @@ export default function ChalesFundadoresPage() {
                   {activeManagement.description}
                 </p>
               </div>
-
-              {/* No desktop, botão WhatsApp + aviso ficam na coluna esquerda (ao lado da Amortização) */}
-              <div className="hidden lg:block space-y-3 pt-4 border-t border-white/10">
-                <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
-                  <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
-                    <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                    <span>
-                      {unitQty >= 2
-                        ? `Enviar simulação (${unitQty} unid. • Condição Especial)`
-                        : 'Enviar simulação para o consultor'}
-                    </span>
-                  </Button>
-                </a>
-                <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
-                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
-                  <span>
-                    Simulação ilustrativa baseada nas diárias praticadas pelo Balneário Lessa. A locação é facultativa e não representa garantia de rendimento, ocupação ou valorização.
-                  </span>
-                </p>
-              </div>
             </div>
 
-            {/* Resultado ao Vivo */}
+            {/* Resultado ao Vivo (Coluna Direita) */}
             <div className="lg:col-span-7 border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/15 lg:pl-8 space-y-4 sm:space-y-5">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2179,8 +2188,8 @@ export default function ChalesFundadoresPage() {
                 </div>
               )}
 
-              {/* No mobile, botão WhatsApp + aviso ficam abaixo da Amortização */}
-              <div className="lg:hidden space-y-3">
+              {/* Botão WhatsApp + aviso abaixo da Amortização na coluna direita (desktop e mobile) */}
+              <div className="space-y-3 pt-1">
                 <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
                   <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
                     <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
