@@ -332,7 +332,7 @@ const INSTALLMENT_VALUE = 3892;
 const UNIT_QTY_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const ENTRY_MODALITIES = [
-  { label: 'Entrada personalizada de sua preferência', initial: 5000, parts: 4, full: false, custom: true },
+  { label: 'Entrada personalizada', initial: 5000, parts: 4, full: false, custom: true },
   { label: 'Entrada em 1×', initial: 41160, parts: 0, full: true, custom: false },
   { label: 'Entrada em 2×', initial: 20580, parts: 1, full: false, custom: false },
   { label: 'Entrada em 3×', initial: 13720, parts: 2, full: false, custom: false },
@@ -701,7 +701,9 @@ export default function ChalesFundadoresPage() {
                 </span>
                 <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>
-                  2 vendidos • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong> à pronta entrega
+                  2 vendidos • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong>
+                  <br className="sm:hidden" />{' '}
+                  <span className="whitespace-nowrap">à pronta entrega</span>
                 </span>
               </div>
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/45 text-[11px] font-bold text-amber-100 backdrop-blur-sm">
@@ -1164,7 +1166,7 @@ export default function ChalesFundadoresPage() {
                       const detailText = mod.full
                         ? formatIntCurrency(41160 * unitQty)
                         : mod.custom
-                          ? `${formatIntCurrency(5000 * unitQty)} + intermediárias`
+                          ? 'Sua escolha'
                           : mod.initial === 5000 && mod.parts === 5
                             ? `${formatIntCurrency(5000 * unitQty)} + 5×\u00A0${formatIntCurrency(7232 * unitQty)}`
                             : `${mod.parts + 1}×\u00A0${formatIntCurrency(mod.initial * unitQty)}`;
