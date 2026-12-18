@@ -848,33 +848,23 @@ export default function ChalesFundadoresPage() {
               <span className="block text-[#7da390]">Garanta o 1º lote antes da virada.</span>
             </h2>
 
-            <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed max-w-5xl mx-auto">
+            <p className="text-sm sm:text-base text-emerald-50/85 leading-relaxed max-w-4xl mx-auto">
               A próxima fase de expansão do Balneário Lessa trará os novos{' '}
-              <strong className="text-white">chalés no alagado com deck privativo à beira d&apos;água</strong> — um cenário pensado especialmente para quem adora pescar e descansar cercado pela natureza, com{' '}
-              <strong className="text-white">preço-base previsto de R$ 98.000,00 sem mobília</strong>. Quem entra agora na{' '}
-              <strong className="text-amber-300">Coleção 12 Fundadores</strong> garante o Chalé Harmonia{' '}
-              <strong className="text-white">100% mobiliado por R$ 82.320,00</strong> (economia de R$ 15.680 / 16%) e assegura{' '}
-              <strong className="text-amber-300">prioridade exclusiva</strong> para os chalés do alagado e <em>Lessa Upgrade</em>.
+              <strong className="text-white">chalés no alagado com deck privativo à beira d&apos;água</strong> — um cenário pensado especialmente para quem adora pescar e descansar cercado pela natureza.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <a href="#contato">
-                <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full px-6 h-12 shadow-xl">
-                  Garantir condição do 1º Lote <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </a>
               <a
                 href={buildWhatsAppUrl(
-                  '🏡 Olá! Vi a prévia do *2º Lote (Em Breve)* no site do Balneário Lessa e quero informações sobre a lista de prioridade e as condições do 1º Lote!'
+                  '🏡 Olá! Vi a prévia do *2º Lote (Em Breve — Chalés no Alagado)* no site do Balneário Lessa e quero entrar na lista de prioridade!'
                 )}
                 target="_blank"
                 rel="noreferrer"
               >
                 <Button
-                  variant="outline"
-                  className="bg-white/10 hover:bg-white/15 text-white border-white/25 font-bold text-xs sm:text-sm rounded-full px-5 h-12"
+                  className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full px-6 h-12 shadow-xl"
                 >
-                  Lista de prioridade do 2º Lote
+                  Lista de prioridade do 2º Lote <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Button>
               </a>
             </div>
