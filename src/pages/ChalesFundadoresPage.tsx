@@ -332,6 +332,7 @@ const INSTALLMENT_VALUE = 3892;
 const UNIT_QTY_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const ENTRY_MODALITIES = [
+  { label: 'Personalizada', initial: 5000, parts: 4, full: false, custom: true },
   { label: 'Entrada em 1×', initial: 41160, parts: 0, full: true, custom: false },
   { label: 'Entrada em 2×', initial: 20580, parts: 1, full: false, custom: false },
   { label: 'Entrada em 3×', initial: 13720, parts: 2, full: false, custom: false },
@@ -339,7 +340,6 @@ const ENTRY_MODALITIES = [
   { label: 'Entrada em 5×', initial: 8232, parts: 4, full: false, custom: false },
   { label: 'Entrada em 6×', initial: 6860, parts: 5, full: false, custom: false },
   { label: 'Entrada reduzida', initial: 5000, parts: 5, full: false, custom: false },
-  { label: 'Personalizada', initial: 5000, parts: 4, full: false, custom: true },
 ];
 
 const fadeUp = {
