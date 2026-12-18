@@ -981,32 +981,44 @@ export default function ChalesFundadoresPage() {
 
                 {/* 3 Resumos Financeiros com tons dourados premium */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-left">
-                  <div className="rounded-2xl bg-gradient-to-b from-amber-400/20 to-amber-500/5 border border-amber-400/50 p-4 shadow-inner">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block">
-                      Chalé Mobiliado (À Vista)
+                  <div className="rounded-2xl bg-gradient-to-b from-amber-400/20 to-amber-500/5 border border-amber-400/50 p-3.5 sm:p-4 shadow-inner flex flex-col justify-between gap-1.5">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block">
+                        Chalé Mobiliado (À Vista)
+                      </span>
+                      <strong className="font-display text-lg sm:text-xl xl:text-[22px] font-black text-amber-300 block mt-1 whitespace-nowrap">
+                        R$ 82.320,00
+                      </strong>
+                    </div>
+                    <span className="text-[11px] text-amber-100/80 leading-snug">
+                      16% OFF vs 2º lote (R$ 98 mil)
                     </span>
-                    <strong className="font-display text-xl sm:text-2xl font-black text-amber-300 block mt-0.5">
-                      R$ 82.320,00
-                    </strong>
-                    <span className="text-[11px] text-amber-100/80">16% OFF vs 2º lote (R$ 98 mil)</span>
                   </div>
-                  <div className="rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-amber-400/30 p-4">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 block">
-                      Entrada Total de 50%
+                  <div className="rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-amber-400/30 p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 block">
+                        Entrada Total de 50%
+                      </span>
+                      <strong className="font-display text-lg sm:text-xl xl:text-[22px] font-black text-white block mt-1 whitespace-nowrap">
+                        R$ 41.160,00
+                      </strong>
+                    </div>
+                    <span className="text-[11px] text-emerald-100/75 leading-snug">
+                      Sem acréscimos na 1ª etapa
                     </span>
-                    <strong className="font-display text-xl sm:text-2xl font-black text-white block mt-0.5">
-                      R$ 41.160,00
-                    </strong>
-                    <span className="text-[11px] text-emerald-100/75">Sem acréscimos na 1ª etapa</span>
                   </div>
-                  <div className="rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-amber-400/30 p-4">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 block">
-                      Saldo (Sem Banco)
+                  <div className="rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-amber-400/30 p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 block">
+                        Saldo (Sem Banco)
+                      </span>
+                      <strong className="font-display text-lg sm:text-xl xl:text-[22px] font-black text-white block mt-1 whitespace-nowrap">
+                        12× R$ 3.892,00
+                      </strong>
+                    </div>
+                    <span className="text-[11px] text-emerald-100/75 leading-snug">
+                      Total R$ 87.864 • 30d pós-entrega
                     </span>
-                    <strong className="font-display text-xl sm:text-2xl font-black text-white block mt-0.5">
-                      12× R$ 3.892,00
-                    </strong>
-                    <span className="text-[11px] text-emerald-100/75">Total R$ 87.864 • 30d após entrega</span>
                   </div>
                 </div>
 
@@ -1212,19 +1224,19 @@ export default function ChalesFundadoresPage() {
                 <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-emerald-500/15 blur-3xl rounded-full pointer-events-none" />
 
                 <div className="relative z-10 space-y-5">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 text-[11px] font-black uppercase tracking-widest shadow">
+                  <div className="text-center flex flex-col items-center space-y-2.5 pt-1">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 text-xs font-black uppercase tracking-widest shadow">
                         <Sparkles className="w-3.5 h-3.5" /> Simulador da Entrada Programada
                       </span>
                       {unitQty >= 2 && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-black uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-black uppercase tracking-wider">
                           <Crown className="w-3 h-3 text-amber-300" /> Condição Especial ({unitQty} unid.)
                         </span>
                       )}
                     </div>
-                    <h4 className="font-display text-xl sm:text-2xl font-black text-white">
-                      Personalize sua entrada
+                    <h4 className="font-display text-2xl sm:text-3xl lg:text-[32px] font-black text-white leading-tight">
+                      Personalize sua entrada de 50%
                     </h4>
                   </div>
 
