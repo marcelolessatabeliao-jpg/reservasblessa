@@ -332,7 +332,7 @@ const INSTALLMENT_VALUE = 3892;
 const UNIT_QTY_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const ENTRY_MODALITIES = [
-  { label: 'Personalizada', initial: 5000, parts: 4, full: false, custom: true },
+  { label: 'Entrada personalizada de sua preferência', initial: 5000, parts: 4, full: false, custom: true },
   { label: 'Entrada em 1×', initial: 41160, parts: 0, full: true, custom: false },
   { label: 'Entrada em 2×', initial: 20580, parts: 1, full: false, custom: false },
   { label: 'Entrada em 3×', initial: 13720, parts: 2, full: false, custom: false },
@@ -1188,18 +1188,18 @@ export default function ChalesFundadoresPage() {
                               : 'bg-white/90 hover:bg-amber-50/70 border-amber-300/50 hover:border-amber-400'
                           }`}
                         >
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
                               className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 ${
                                 isSelected ? 'bg-amber-500 ring-4 ring-amber-400/30' : 'bg-emerald-700/30'
                               }`}
                             />
-                            <span className="text-xs sm:text-sm font-bold text-[#022112] whitespace-nowrap">
+                            <span className="text-xs sm:text-sm font-bold text-[#022112] leading-tight">
                               {mod.label}
                             </span>
                           </div>
                           <span
-                            className={`text-[11px] sm:text-sm font-black text-right leading-tight px-2.5 py-1 rounded-lg ${
+                            className={`text-[11px] sm:text-sm font-black text-right leading-tight px-2.5 py-1 rounded-lg shrink-0 ${
                               isSelected
                                 ? 'bg-[#022112] text-amber-300'
                                 : 'bg-amber-100/70 text-[#022112]'
