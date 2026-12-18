@@ -332,7 +332,7 @@ const INSTALLMENT_VALUE = 3892;
 const UNIT_QTY_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const ENTRY_MODALITIES = [
-  { label: 'Entrada em 1×', initial: 40000, parts: 1, full: true, custom: false },
+  { label: 'Entrada em 1×', initial: 41160, parts: 0, full: true, custom: false },
   { label: 'Entrada em 2×', initial: 20580, parts: 1, full: false, custom: false },
   { label: 'Entrada em 3×', initial: 13720, parts: 2, full: false, custom: false },
   { label: 'Entrada em 4×', initial: 10290, parts: 3, full: false, custom: false },
@@ -1159,7 +1159,7 @@ export default function ChalesFundadoresPage() {
                   <div className="space-y-2">
                     {ENTRY_MODALITIES.map((mod) => {
                       const isSelected = mod.full
-                        ? initialDownPayment >= 40000 && remainingDownParts === 1
+                        ? initialDownPayment >= TOTAL_DOWN_PAYMENT && remainingDownParts === 0
                         : initialDownPayment === mod.initial && remainingDownParts === mod.parts;
                       const detailText = mod.full
                         ? formatIntCurrency(41160 * unitQty)
@@ -1175,8 +1175,8 @@ export default function ChalesFundadoresPage() {
                           type="button"
                           onClick={() => {
                             if (mod.full) {
-                              setInitialDownPayment(40000);
-                              setRemainingDownParts(1);
+                              setInitialDownPayment(TOTAL_DOWN_PAYMENT);
+                              setRemainingDownParts(0);
                             } else {
                               setInitialDownPayment(mod.initial);
                               setRemainingDownParts(mod.parts);
@@ -1294,39 +1294,65 @@ export default function ChalesFundadoresPage() {
                     <input
                       type="range"
                       min={5000}
-                      max={40000}
+                      max={TOTAL_DOWN_PAYMENT}
                       step={500}
                       value={initialDownPayment}
-                      onChange={(e) => setInitialDownPayment(Number(e.target.value))}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setInitialDownPayment(val);
+                        if (val >= TOTAL_DOWN_PAYMENT) {
+                          setRemainingDownParts(0);
+                        } else if (remainingDownParts === 0) {
+                          setRemainingDownParts(1);
+                        }
+                      }}
                       className="w-full accent-amber-400 cursor-pointer"
                     />
                     <div className="flex justify-between text-[10px] font-semibold text-amber-200/75">
                       <span>{formatIntCurrency(5000 * unitQty)}</span>
-                      <span>{formatIntCurrency(20000 * unitQty)}</span>
-                      <span>{formatIntCurrency(40000 * unitQty)}</span>
+                      <span>{formatIntCurrency(20580 * unitQty)}</span>
+                      <span>{formatIntCurrency(TOTAL_DOWN_PAYMENT * unitQty)}</span>
                     </div>
                   </div>
 
-                  {/* Parcelas restantes da entrada (1 a 5) */}
+                  {/* Total de parcelas da entrada (1× a 6× — sincronizado 1:1 com a tabela ao lado) */}
                   <div className="space-y-2">
-                    <span className="text-xs font-bold text-emerald-100 block">
-                      Parcelas mensais restantes da entrada
-                    </span>
-                    <div className="grid grid-cols-5 gap-2">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => setRemainingDownParts(n)}
-                          className={`h-11 rounded-xl font-black text-sm border transition-all cursor-pointer ${
-                            remainingDownParts === n
-                              ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 border-amber-200 shadow-lg shadow-amber-500/25'
-                              : 'bg-white/10 text-white border-amber-400/20 hover:bg-amber-400/15 hover:border-amber-400/50'
-                          }`}
-                        >
-                          {n}×
-                        </button>
-                      ))}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-emerald-100">
+                        Total de parcelas da entrada
+                      </span>
+                      <span className="font-black text-amber-300">
+                        {remainingDownParts === 0
+                          ? '1× (à vista)'
+                          : `${remainingDownParts + 1}× (1 inicial + ${remainingDownParts} ${remainingDownParts === 1 ? 'mensal' : 'mensais'})`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {[1, 2, 3, 4, 5, 6].map((totalParts) => {
+                        const targetRemaining = totalParts - 1;
+                        const isActive = remainingDownParts === targetRemaining;
+                        return (
+                          <button
+                            key={totalParts}
+                            type="button"
+                            onClick={() => {
+                              setRemainingDownParts(targetRemaining);
+                              if (totalParts === 1) {
+                                setInitialDownPayment(TOTAL_DOWN_PAYMENT);
+                              } else if (initialDownPayment >= TOTAL_DOWN_PAYMENT) {
+                                setInitialDownPayment(Math.round(TOTAL_DOWN_PAYMENT / totalParts));
+                              }
+                            }}
+                            className={`h-11 rounded-xl font-black text-sm border transition-all cursor-pointer ${
+                              isActive
+                                ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 border-amber-200 shadow-lg shadow-amber-500/25'
+                                : 'bg-white/10 text-white border-amber-400/20 hover:bg-amber-400/15 hover:border-amber-400/50'
+                            }`}
+                          >
+                            {totalParts}×
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1337,10 +1363,14 @@ export default function ChalesFundadoresPage() {
                         Composição dos 50% iniciais{unitQty > 1 ? ` • ${unitQty} unidades` : ''}
                       </span>
                       <div className="font-display text-xl sm:text-2xl font-black text-amber-300 mt-0.5">
-                        {formatCurrency(downPaymentSim.initial)} + {downPaymentSim.parts}× {formatCurrency(downPaymentSim.partValue)}
+                        {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
+                          ? `${formatCurrency(downPaymentSim.totalDownPayment)} (à vista na entrada)`
+                          : `${formatCurrency(downPaymentSim.initial)} + ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)}`}
                       </div>
                       <span className="text-xs text-amber-100/80 block">
-                        Saldo da entrada: {formatCurrency(downPaymentSim.remainingBalance)}
+                        {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
+                          ? 'Entrada 100% integralizada na contratação'
+                          : `Saldo restante da entrada: ${formatCurrency(downPaymentSim.remainingBalance)}`}
                       </span>
                     </div>
 
@@ -1368,7 +1398,9 @@ export default function ChalesFundadoresPage() {
                         '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
                         `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
                         `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
-                        `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
+                        downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
+                          ? `• Entrada à vista (50%): ${formatCurrency(downPaymentSim.totalDownPayment)}`
+                          : `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
                         `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
                         '',
                         unitQty >= 2
