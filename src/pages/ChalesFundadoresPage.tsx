@@ -777,25 +777,45 @@ export default function ChalesFundadoresPage() {
         id="segundo-lote"
         className="w-full bg-[#022112] text-white border-t border-white/10"
       >
-        {/* Imagem 100% limpa ocupando toda a largura da tela, sem degradê nem texto por cima */}
-        <button
-          type="button"
-          onClick={() =>
-            setLightboxImage({
-              src: MEDIA_SLOTS.secondLotTeaser,
-              title: 'Em Breve — 2º Lote de Expansão Balneário Lessa',
-            })
-          }
-          className="block w-full overflow-hidden cursor-zoom-in bg-[#022112]"
-          aria-label="Ampliar prévia do 2º Lote"
-        >
-          <img
-            src={MEDIA_SLOTS.secondLotTeaser}
-            alt="Em Breve — 2º Lote de Expansão dos Chalés do Balneário Lessa"
-            className="w-full h-auto block object-cover"
-            loading="lazy"
-          />
-        </button>
+        {/* Imagem em largura total com card amarelo destacado posicionado sobre a água do alagado */}
+        <div className="relative w-full overflow-hidden bg-[#022112]">
+          <button
+            type="button"
+            onClick={() =>
+              setLightboxImage({
+                src: MEDIA_SLOTS.secondLotTeaser,
+                title: 'Em Breve — 2º Lote de Expansão Balneário Lessa',
+              })
+            }
+            className="block w-full overflow-hidden cursor-zoom-in bg-[#022112]"
+            aria-label="Ampliar prévia do 2º Lote"
+          >
+            <img
+              src={MEDIA_SLOTS.secondLotTeaser}
+              alt="Em Breve — 2º Lote de Expansão dos Chalés do Balneário Lessa"
+              className="w-full h-auto block object-cover"
+              loading="lazy"
+            />
+          </button>
+
+          {/* Sombra suave apenas na faixa inferior da água para dar leitura e profundidade ao card */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#022112]/80 via-[#022112]/25 to-transparent" />
+
+          {/* Card amarelo sobre a área do alagado com fundo escuro de apoio e tipografia elegante */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 sm:bottom-6 md:bottom-10 lg:bottom-14 flex justify-center px-3">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 px-3.5 py-1.5 sm:px-7 sm:py-3.5 md:px-9 md:py-4 rounded-2xl sm:rounded-full bg-[#022112]/75 backdrop-blur-md border border-amber-300/45 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3.5 py-1.5 sm:px-6 sm:py-2.5 rounded-xl sm:rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-[#022112] shadow-lg shadow-amber-500/30 border border-amber-100/80">
+                <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-0.5 rounded-full bg-[#022112] text-amber-300 text-[10px] sm:text-xs font-black uppercase tracking-widest shrink-0">
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  Em Breve
+                </span>
+                <span className="font-display text-[11px] sm:text-base md:text-lg lg:text-xl font-black tracking-tight text-[#022112] text-center leading-tight">
+                  2º Lote de Expansão <span className="text-[#063b21]/70 px-0.5">•</span> Chalés no Alagado
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Texto e CTAs posicionados abaixo da imagem */}
         <div className="container mx-auto max-w-[1200px] px-4 py-12 sm:py-16">
@@ -806,10 +826,6 @@ export default function ChalesFundadoresPage() {
             viewport={{ once: true, amount: 'some' }}
             className="max-w-5xl mx-auto text-center space-y-5"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400 text-[#022112] text-xs font-black uppercase tracking-widest shadow-lg">
-              <Sparkles className="w-3.5 h-3.5" />
-              Em Breve • 2º Lote de Expansão • Chalés no Alagado
-            </div>
 
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-[-0.025em] leading-[1.12] text-white">
               <span className="block">Chalés no alagado para quem ama pescar.</span>
