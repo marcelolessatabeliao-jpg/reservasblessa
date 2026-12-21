@@ -1579,8 +1579,11 @@ function ChaleSelectorInner({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            {readyUnits.map((unit) => {
+          {(() => {
+            const alvenariaUnits = readyUnits.filter((u) => u.id <= 6);
+            const harmoniaUnits = readyUnits.filter((u) => u.id >= 7);
+
+            const renderUnitCard = (unit: typeof readyUnits[0], isHarmoniaCategory: boolean) => {
               const isUnitSelected = selectedChaleUnits.includes(unit.id);
               const status = getUnitStatus(unit.id);
               const isOccupied = status.isOccupied;
@@ -1592,22 +1595,24 @@ function ChaleSelectorInner({
                   key={unit.id}
                   onClick={() => handleToggleUnitSelection(unit.id, isOccupied, isMaintenance)}
                   className={cn(
-                    "p-3 sm:p-4 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[115px] sm:min-h-[125px] select-none shadow-md",
+                    "p-3 sm:p-4 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[100px] sm:min-h-[110px] select-none shadow-md",
                     isHarmoniaUnavailable
-                      ? "opacity-65 bg-slate-900 border-slate-700 cursor-not-allowed text-slate-300"
+                      ? "bg-gradient-to-b from-[#072617]/90 to-[#03160d]/95 border-amber-400/30 cursor-not-allowed text-amber-100/80"
                       : isMaintenance
-                        ? "opacity-65 bg-[#241b0b] border-amber-700/70 cursor-not-allowed text-amber-200"
+                        ? "opacity-70 bg-[#241b0b] border-amber-700/70 cursor-not-allowed text-amber-200"
                         : isOccupied
-                          ? "opacity-65 bg-[#1f1315] border-red-900/60 cursor-not-allowed text-red-200"
+                          ? "opacity-70 bg-[#1f1315] border-red-900/60 cursor-not-allowed text-red-200"
                           : isUnitSelected
                             ? "bg-gradient-to-br from-amber-400 via-amber-300 to-amber-500 text-slate-950 border-amber-200 shadow-xl scale-[1.03] cursor-pointer ring-2 ring-amber-400/50"
-                            : "bg-gradient-to-b from-[#063321] to-[#032014] text-white border-emerald-700/60 hover:border-amber-400 hover:shadow-lg hover:scale-[1.02] cursor-pointer group"
+                            : isHarmoniaCategory
+                              ? "bg-gradient-to-b from-[#093622] to-[#041f13] text-white border-amber-400/50 hover:border-amber-300 hover:shadow-lg hover:scale-[1.02] cursor-pointer group"
+                              : "bg-gradient-to-b from-[#063321] to-[#032014] text-white border-emerald-700/60 hover:border-amber-400 hover:shadow-lg hover:scale-[1.02] cursor-pointer group"
                   )}
                 >
                   <div className={cn(
                     "absolute -top-2.5 right-1 sm:-right-2 font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-md border flex items-center gap-1 z-10",
                     isHarmoniaUnavailable
-                      ? "bg-slate-700 text-slate-100 border-slate-500"
+                      ? "bg-amber-950/90 text-amber-200 border-amber-400/40"
                       : isMaintenance
                         ? "bg-amber-400 text-slate-950 border-amber-300"
                         : isOccupied
@@ -1617,7 +1622,7 @@ function ChaleSelectorInner({
                             : "bg-emerald-500 text-emerald-950 border-emerald-300"
                   )}>
                     {isHarmoniaUnavailable ? (
-                      <Lock className="w-2.5 h-2.5" />
+                      <Lock className="w-2.5 h-2.5 text-amber-300" />
                     ) : isMaintenance ? (
                       <AlertTriangle className="w-2.5 h-2.5" />
                     ) : isOccupied ? (
@@ -1631,50 +1636,145 @@ function ChaleSelectorInner({
                   </div>
 
                   <div>
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className={cn(
-                        "font-black text-sm uppercase tracking-tight block font-sans",
-                        isHarmoniaUnavailable ? "text-slate-200" : isMaintenance ? "text-amber-300" : isOccupied ? "text-red-300" : isUnitSelected ? "text-slate-950" : "text-white group-hover:text-amber-300"
-                      )}>
-                        Chalé {String(unit.id).padStart(2, '0')}
-                      </span>
-                    </div>
                     <span className={cn(
-                      "text-[9px] font-black uppercase px-2 py-0.5 rounded-md inline-block tracking-wider",
+                      "font-black text-base uppercase tracking-tight block font-sans",
                       isHarmoniaUnavailable
-                        ? "bg-slate-800 text-slate-300 border border-slate-600"
+                        ? "text-amber-200/90"
                         : isMaintenance
-                          ? "bg-amber-950/70 text-amber-300 border border-amber-700/50"
+                          ? "text-amber-300"
                           : isOccupied
-                            ? "bg-red-950/60 text-red-300 border border-red-800/40"
+                            ? "text-red-300"
                             : isUnitSelected
-                              ? "bg-slate-950 text-amber-300"
-                              : "bg-emerald-900/90 text-emerald-200 border border-emerald-700/60"
+                              ? "text-slate-950"
+                              : "text-white group-hover:text-amber-300"
                     )}>
-                      {unit.id >= 7 ? 'Chalé Harmonia • Fundadores' : 'Alvenaria Tradicional'}
+                      Chalé {String(unit.id).padStart(2, '0')}
                     </span>
                   </div>
 
                   <div className="pt-2">
                     <span className={cn(
-                      "text-[10px] font-bold block",
+                      "text-[11px] font-extrabold block",
                       isHarmoniaUnavailable
-                        ? "text-slate-400"
+                        ? "text-amber-200/60"
                         : isMaintenance
                           ? "text-amber-300/90"
                           : isOccupied
                             ? "text-red-300/90"
                             : isUnitSelected
                               ? "text-slate-950 font-black"
-                              : "text-emerald-300"
+                              : "text-emerald-300 group-hover:text-amber-300"
                     )}>
-                      {isOccupied ? status.subtext : isUnitSelected ? '✓ Incluso na reserva (clique p/ remover)' : '+ Clique para adicionar'}
+                      {isOccupied
+                        ? isHarmoniaUnavailable
+                          ? 'Em breve'
+                          : status.subtext
+                        : isUnitSelected
+                          ? '✓ Selecionado'
+                          : 'Quero este'}
                     </span>
                   </div>
                 </div>
               );
-            })}
-          </div>
+            };
+
+            return (
+              <div className="space-y-5">
+                {/* CATEGORIA 1: ALVENARIA TRADICIONAL */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 sm:p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-black uppercase tracking-wide text-emerald-950">
+                        Alvenaria Tradicional (Chalés 01 ao 06)
+                      </h4>
+                      <p className="text-[11px] font-semibold text-emerald-800">
+                        Suíte completa com cama de casal • Até 2 adultos (+ crianças)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomMedia({
+                          type: 'image',
+                          src: '/images/chale-novo.jpg',
+                          title: 'Chalés de Alvenaria Tradicional — Balneário Lessa',
+                          alt: 'Foto dos Chalés de Alvenaria Tradicional',
+                        })
+                      }
+                      className="group flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-950 border border-emerald-300 hover:border-amber-400 px-2.5 py-1.5 shadow-xs transition-all cursor-pointer"
+                    >
+                      <img
+                        src="/images/chale-novo.jpg"
+                        alt="Foto Alvenaria Tradicional"
+                        className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0"
+                      />
+                      <div className="text-left">
+                        <span className="block text-[11px] font-black text-emerald-950 group-hover:text-amber-300">
+                          Ver foto do chalé
+                        </span>
+                        <span className="block text-[10px] font-semibold text-emerald-700 group-hover:text-emerald-200">
+                          Alvenaria Tradicional
+                        </span>
+                      </div>
+                      <ZoomIn className="w-3.5 h-3.5 text-emerald-700 group-hover:text-amber-300 ml-1" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
+                    {alvenariaUnits.map((unit) => renderUnitCard(unit, false))}
+                  </div>
+                </div>
+
+                {/* CATEGORIA 2: CHALÉ HARMONIA • COLEÇÃO FUNDADORES (VISUAL PREMIUM) */}
+                <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-[#021d11] via-[#042a18] to-[#02180e] p-3.5 sm:p-5 space-y-4 shadow-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-300">
+                        ★ Coleção Especial Fundadores
+                      </span>
+                      <h4 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                        Chalé Harmonia (Chalés 07 ao 11)
+                      </h4>
+                      <p className="text-[11px] font-medium text-emerald-200/80">
+                        Arquitetura A-Frame exclusiva com acabamento premium
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomMedia({
+                          type: 'image',
+                          src: '/chales-fundadores/chale-exterior-entardecer.webp',
+                          title: 'Chalé Harmonia — Coleção Fundadores (Balneário Lessa)',
+                          alt: 'Foto do Chalé Harmonia da Coleção Fundadores',
+                        })
+                      }
+                      className="group flex items-center gap-2.5 rounded-xl bg-[#063b21] hover:bg-amber-400 border border-amber-400/60 px-2.5 py-1.5 shadow-md transition-all cursor-pointer"
+                    >
+                      <img
+                        src="/chales-fundadores/chale-exterior-entardecer.webp"
+                        alt="Foto Chalé Harmonia"
+                        className="w-10 h-10 rounded-lg object-cover border border-amber-300/60 shrink-0"
+                      />
+                      <div className="text-left">
+                        <span className="block text-[11px] font-black text-amber-300 group-hover:text-[#022112]">
+                          Ver foto do chalé
+                        </span>
+                        <span className="block text-[10px] font-semibold text-emerald-200/90 group-hover:text-[#022112]/80">
+                          Chalé Harmonia
+                        </span>
+                      </div>
+                      <ZoomIn className="w-3.5 h-3.5 text-amber-300 group-hover:text-[#022112] ml-1" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-1">
+                    {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
           {readyUnits.every((unit) => getUnitStatus(unit.id).isOccupied) && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
