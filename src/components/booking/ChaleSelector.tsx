@@ -1696,16 +1696,16 @@ function ChaleSelectorInner({
                       onClick={() =>
                         setZoomMedia({
                           type: 'image',
-                          src: '/images/chale-novo.jpg',
-                          title: 'Chalés de Alvenaria Tradicional — Balneário Lessa',
-                          alt: 'Foto dos Chalés de Alvenaria Tradicional',
+                          src: '/images/poster-chales-lessa.png',
+                          title: 'Pôster Promocional — Chalés Alvenaria Tradicional (Balneário Lessa)',
+                          alt: 'Pôster Promocional dos Chalés Balneário Lessa',
                         })
                       }
                       className="group flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-950 border border-emerald-300 hover:border-amber-400 px-2.5 py-1.5 shadow-xs transition-all cursor-pointer"
                     >
                       <img
-                        src="/images/chale-novo.jpg"
-                        alt="Foto Alvenaria Tradicional"
+                        src="/images/poster-chales-lessa.png"
+                        alt="Pôster Promocional dos Chalés Balneário Lessa"
                         className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0"
                       />
                       <div className="text-left">
