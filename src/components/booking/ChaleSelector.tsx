@@ -363,7 +363,7 @@ function ChaleSelectorInner({
         return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
       }),
     ]);
-    for (let hid = 7; hid <= 12; hid++) {
+    for (let hid = 7; hid <= 18; hid++) {
       const ho = harmoniaOwners.find((o) => o.chaleId === hid);
       if (!(ho?.status === 'OWNED' && ho.allowThirdPartyRentals)) {
         blockedSet.add(hid);
@@ -664,7 +664,7 @@ function ChaleSelectorInner({
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
     const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
     const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
-    if (unitId >= 7 && unitId <= 11 && !isHarmoniaOpen) {
+    if (unitId >= 7 && unitId <= 18 && !isHarmoniaOpen) {
       toast({
         title: "Chalé Indisponível",
         description: `O Chalé ${String(unitId).padStart(2, '0')} (${harmoniaOwner?.customName || 'Harmonia — Coleção Fundadores'}) está indisponível para reservas online no momento.`,
@@ -786,14 +786,14 @@ function ChaleSelectorInner({
     onUpdate({ guestNames: currentNames });
   };
 
-  // Chalés 01 a 06 (Alvenaria) + Chalés 07 a 11 (Harmonia / Coleção Fundadores)
+  // Chalés 01 a 06 (Alvenaria) + Chalés 07 a 18 (12 Chalés Harmonia / Coleção Fundadores)
   const readyUnits = useMemo(() => {
-    return CHALE_UNITS.slice(0, 11);
+    return CHALE_UNITS;
   }, []);
 
   // Status de ocupação para cada chalé
   const getUnitStatus = (unitId: number) => {
-    if (unitId >= 7 && unitId <= 11) {
+    if (unitId >= 7 && unitId <= 18) {
       const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
       const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
       if (!isHarmoniaOpen) {
@@ -819,7 +819,7 @@ function ChaleSelectorInner({
     }
     const isHarmoniaOpen =
       unitId >= 7 &&
-      unitId <= 12 &&
+      unitId <= 18 &&
       Boolean(harmoniaOwners.find((o) => o.chaleId === unitId && o.status === 'OWNED' && o.allowThirdPartyRentals));
     const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
@@ -1775,7 +1775,7 @@ function ChaleSelectorInner({
                         ★ Coleção Especial Fundadores
                       </span>
                       <h4 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
-                        Chalé Harmonia (Chalés 07 ao 11)
+                        Chalé Harmonia (Chalés 07 ao 18)
                       </h4>
                       <p className="text-[11px] font-medium text-emerald-200/80">
                         Arquitetura A-Frame exclusiva com acabamento premium
@@ -1810,7 +1810,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
                     {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
                   </div>
                 </div>

@@ -473,13 +473,19 @@ export const CHALE_UNITS: ChaleUnit[] = [
   { id: 5, name: 'Chalé 05 - Alvenaria Tradicional', type: 'alvenaria', modelLabel: 'Alvenaria', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: false },
   { id: 6, name: 'Chalé 06 - Alvenaria Tradicional', type: 'alvenaria', modelLabel: 'Alvenaria', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Ocupado', tag: 'Ocupado' },
 
-  // Chalés 07 ao 11: Coleção Fundadores — Chalés Harmonia (todos indisponíveis para reserva online)
+  // Chalés 07 ao 18: Coleção Fundadores — 12 Chalés Harmonia
   { id: 7,  name: 'Chalé 07 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
   { id: 8,  name: 'Chalé 08 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
   { id: 9,  name: 'Chalé 09 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
   { id: 10, name: 'Chalé 10 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
   { id: 11, name: 'Chalé 11 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
   { id: 12, name: 'Chalé 12 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 13, name: 'Chalé 13 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 14, name: 'Chalé 14 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 15, name: 'Chalé 15 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 16, name: 'Chalé 16 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 17, name: 'Chalé 17 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
+  { id: 18, name: 'Chalé 18 - Harmonia (Coleção Fundadores)', type: 'vidro', modelLabel: 'Chalé Harmonia • Fundadores', capacity: 'Até 2 adultos', maxAdults: 2, doubleBeds: 1, singleBeds: 0, isInitiallyUnavailable: true, unavailableReason: 'Indisponível', tag: 'Indisponível' },
 ];
 
 
