@@ -304,6 +304,13 @@ export function BookingOverview({
   }, [chaleAcceptedAtDate]);
 
   useEffect(() => {
+    if (!hasSelectedChaleBooking) return;
+    import('@/lib/chale-owner-service')
+      .then((m) => m.fetchHarmoniaOwners())
+      .catch(() => {});
+  }, [hasSelectedChaleBooking]);
+
+  useEffect(() => {
     if (!persistedOrderId || paymentConfirmed) return;
  
     const channel = supabase

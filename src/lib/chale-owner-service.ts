@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap } from '@/lib/booking-service';
+import { RuntimeHarmoniaRateConfig, setRuntimeHarmoniaOwnerRates } from '@/lib/booking-types';
 
 export const HARMONIA_CHALE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const HARMONIA_ADMIN_FEE_PCT = 25; // 25% taxa administrativa do Balneário Lessa
@@ -194,11 +195,28 @@ export const normalizeHarmoniaOwners = (raw: any): HarmoniaOwnerRecord[] => {
   return HARMONIA_CHALE_IDS.map((id) => byId.get(id)!);
 };
 
+const syncRuntimeRatesFromOwners = (owners: HarmoniaOwnerRecord[]) => {
+  const map: Record<number, RuntimeHarmoniaRateConfig> = {};
+  owners.forEach((o) => {
+    if (o.status === 'OWNED' && o.allowThirdPartyRentals && o.rates) {
+      map[o.chaleId] = {
+        thursday: o.rates.thursday,
+        friday: o.rates.friday,
+        saturday: o.rates.saturday,
+        sunday: o.rates.sunday,
+        packages: o.rates.packages,
+      };
+    }
+  });
+  setRuntimeHarmoniaOwnerRates(map);
+};
+
 export async function fetchHarmoniaOwners(): Promise<HarmoniaOwnerRecord[]> {
   try {
     const remote = await getGlobalSetting(OWNERS_SETTING_KEY, null);
     if (Array.isArray(remote)) {
       const normalized = normalizeHarmoniaOwners(remote);
+      syncRuntimeRatesFromOwners(normalized);
       try {
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(normalized));
       } catch {}
@@ -210,14 +228,21 @@ export async function fetchHarmoniaOwners(): Promise<HarmoniaOwnerRecord[]> {
 
   try {
     const local = localStorage.getItem(LOCAL_CACHE_KEY);
-    if (local) return normalizeHarmoniaOwners(JSON.parse(local));
+    if (local) {
+      const parsed = normalizeHarmoniaOwners(JSON.parse(local));
+      syncRuntimeRatesFromOwners(parsed);
+      return parsed;
+    }
   } catch {}
 
-  return buildDefaultHarmoniaOwners();
+  const defaults = buildDefaultHarmoniaOwners();
+  syncRuntimeRatesFromOwners(defaults);
+  return defaults;
 }
 
 export async function saveHarmoniaOwners(owners: HarmoniaOwnerRecord[]): Promise<HarmoniaOwnerRecord[]> {
   const normalized = normalizeHarmoniaOwners(owners);
+  syncRuntimeRatesFromOwners(normalized);
   try {
     localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(normalized));
   } catch {}

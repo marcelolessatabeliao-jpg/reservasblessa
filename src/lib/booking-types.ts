@@ -583,6 +583,35 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
   };
 }
 
+export interface RuntimeHarmoniaRateConfig {
+  thursday: number;
+  friday: number;
+  saturday: number;
+  sunday: number;
+  packages?: Record<string, { casal: number; individual: number }>;
+}
+
+let runtimeHarmoniaOwnerRates: Record<number, RuntimeHarmoniaRateConfig> = {};
+
+export function setRuntimeHarmoniaOwnerRates(next: Record<number, RuntimeHarmoniaRateConfig>) {
+  runtimeHarmoniaOwnerRates = { ...next };
+}
+
+function getHarmoniaUnitPriceOverride(
+  chaleId: number,
+  packageType: ChalePackageType,
+  occ: 'casal' | 'individual',
+  nightsCount: number
+): number | null {
+  const cfg = runtimeHarmoniaOwnerRates[chaleId];
+  if (!cfg) return null;
+  const pkgOverride = cfg.packages?.[packageType]?.[occ];
+  if (typeof pkgOverride === 'number' && pkgOverride > 0) {
+    return pkgOverride;
+  }
+  return null;
+}
+
 export function calculateChaleTotal(
   packageType: ChalePackageType | null,
   adultsCount: number,
@@ -610,11 +639,16 @@ export function calculateChaleTotal(
       if (chaleOccupancies && Object.keys(chaleOccupancies).length > 0) {
         basePrice = ids.reduce((acc, id) => {
           const occ = chaleOccupancies[id] || (adultsCount === 1 && count === 1 ? 'individual' : 'casal');
-          return acc + (occ === 'individual' ? pricing.totalIndividual : pricing.totalCasal);
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (occ === 'individual' ? pricing.totalIndividual : pricing.totalCasal));
         }, 0);
       } else {
         const isIndividual = adultsCount === 1 && count === 1;
-        basePrice = isIndividual ? pricing.totalIndividual : (pricing.totalCasal * count);
+        const occ = isIndividual ? 'individual' : 'casal';
+        basePrice = ids.reduce((acc, id) => {
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (isIndividual ? pricing.totalIndividual : pricing.totalCasal));
+        }, 0);
       }
     }
   }
@@ -626,11 +660,16 @@ export function calculateChaleTotal(
       if (chaleOccupancies && Object.keys(chaleOccupancies).length > 0) {
         basePrice = ids.reduce((acc, id) => {
           const occ = chaleOccupancies[id] || (adultsCount === 1 && count === 1 ? 'individual' : 'casal');
-          return acc + (occ === 'individual' ? pkg.priceIndividual : pkg.priceCasal);
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (occ === 'individual' ? pkg.priceIndividual : pkg.priceCasal));
         }, 0);
       } else {
         const isIndividual = adultsCount === 1 && count === 1;
-        basePrice = isIndividual ? pkg.priceIndividual : (pkg.priceCasal * count);
+        const occ = isIndividual ? 'individual' : 'casal';
+        basePrice = ids.reduce((acc, id) => {
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (isIndividual ? pkg.priceIndividual : pkg.priceCasal));
+        }, 0);
       }
     }
   }
@@ -685,11 +724,16 @@ export function calculateChaleGrossTotal(
       if (chaleOccupancies && Object.keys(chaleOccupancies).length > 0) {
         baseGross = ids.reduce((acc, id) => {
           const occ = chaleOccupancies[id] || (adultsCount === 1 && count === 1 ? 'individual' : 'casal');
-          return acc + (occ === 'individual' ? pricing.totalIndividualGross : pricing.totalCasalGross);
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (occ === 'individual' ? pricing.totalIndividualGross : pricing.totalCasalGross));
         }, 0);
       } else {
         const isIndividual = adultsCount === 1 && count === 1;
-        baseGross = isIndividual ? pricing.totalIndividualGross : (pricing.totalCasalGross * count);
+        const occ = isIndividual ? 'individual' : 'casal';
+        baseGross = ids.reduce((acc, id) => {
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (isIndividual ? pricing.totalIndividualGross : pricing.totalCasalGross));
+        }, 0);
       }
     }
   }
@@ -703,11 +747,16 @@ export function calculateChaleGrossTotal(
       if (chaleOccupancies && Object.keys(chaleOccupancies).length > 0) {
         baseGross = ids.reduce((acc, id) => {
           const occ = chaleOccupancies[id] || (adultsCount === 1 && count === 1 ? 'individual' : 'casal');
-          return acc + (occ === 'individual' ? indGross : casalGross);
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (occ === 'individual' ? indGross : casalGross));
         }, 0);
       } else {
         const isIndividual = adultsCount === 1 && count === 1;
-        baseGross = isIndividual ? indGross : (casalGross * count);
+        const occ = isIndividual ? 'individual' : 'casal';
+        baseGross = ids.reduce((acc, id) => {
+          const override = getHarmoniaUnitPriceOverride(id, packageType, occ, nights);
+          return acc + (override !== null ? override : (isIndividual ? indGross : casalGross));
+        }, 0);
       }
     }
   }
