@@ -142,7 +142,18 @@ export function PaymentModal({ open, onOpenChange, orderId, name, email, phone, 
       });
 
       if (response.error) {
-        throw new Error(response.error.message || 'Erro na comunicação com o servidor de pagamento');
+        let serverError: string | null = null;
+        try {
+          if (typeof (response.error as any).context?.json === 'function') {
+            const jsonErr = await (response.error as any).context.json();
+            serverError = jsonErr?.error || jsonErr?.message || null;
+          }
+        } catch (_) {}
+        throw new Error(serverError || response.error.message || 'Erro na comunicação com o servidor de pagamento');
+      }
+
+      if (response.data && response.data.success === false) {
+        throw new Error(response.data.error || 'Não foi possível gerar o pagamento no Asaas.');
       }
 
       const { data: body } = response;
@@ -151,7 +162,7 @@ export function PaymentModal({ open, onOpenChange, orderId, name, email, phone, 
       if (method === 'PIX' && data?.pix) {
         setPixData(data.pix);
         toast({ title: 'Código PIX Gerado', description: 'Escaneie o QR Code ou copie o código.' });
-      } else if (method === 'CREDIT_CARD' && data?.invoiceUrl) {
+      } else if ((method === 'CREDIT_CARD' || method === 'DEBIT_CARD') && data?.invoiceUrl) {
         toast({
           title: 'Redirecionando...',
           description: 'Aguarde um momento.',

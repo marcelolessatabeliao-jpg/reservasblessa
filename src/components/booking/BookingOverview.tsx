@@ -338,6 +338,25 @@ export function BookingOverview({
     return () => { supabase.removeChannel(channel); };
   }, [persistedOrderId, paymentConfirmed, toast, setPersistedConfirmationCode]);
 
+  // Fallback de polling para confirmação automática do PIX caso o Realtime demore ou oscile
+  useEffect(() => {
+    if (!pixData || !persistedOrderId || paymentConfirmed) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('check-payment', {
+          body: { orderId: persistedOrderId },
+        });
+        if (!error && data?.isPaid) {
+          setPaymentConfirmed(true);
+          toast({ title: 'Pagamento Confirmado!', description: 'Sua reserva está garantida!' });
+        }
+      } catch (_) {}
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [pixData, persistedOrderId, paymentConfirmed, toast]);
+
   function calculateMembershipCost(people: { adultsCount: number; halfPriceCount: number }): number {
     const clubPrices = getClubPlanPrices();
     return (people.adultsCount * clubPrices.adultMonthly) + (people.halfPriceCount * clubPrices.halfMonthly);
@@ -369,6 +388,7 @@ export function BookingOverview({
       cpfCnpj: string;
       postalCode: string;
       addressNumber: string;
+      phone?: string;
       installments: number;
     }
   ) => {
@@ -764,14 +784,20 @@ export function BookingOverview({
             ccv: cardData.ccv.trim(),
           };
 
+          const rawHolderPhone = (cardData.phone || cleanPhoneDigits || '').replace(/\D/g, '');
+          const normalizedHolderPhone =
+            (rawHolderPhone.length === 12 || rawHolderPhone.length === 13) && rawHolderPhone.startsWith('55')
+              ? rawHolderPhone.slice(2)
+              : rawHolderPhone;
+
           cardRequestBody.creditCardHolderInfo = {
             name: cardData.holderName.toUpperCase().trim(),
             email: booking.entry.email || 'reserva@balneariolessa.com.br',
             cpfCnpj: (cardData.cpfCnpj || booking.entry.cpf || '').replace(/\D/g, ''),
             postalCode: (cardData.postalCode || '76870000').replace(/\D/g, ''),
             addressNumber: cardData.addressNumber || 'S/N',
-            phone: cleanPhoneDigits,
-            mobilePhone: cleanPhoneDigits,
+            phone: normalizedHolderPhone || cleanPhoneDigits,
+            mobilePhone: normalizedHolderPhone || cleanPhoneDigits,
           };
         }
 
@@ -2190,6 +2216,7 @@ export function BookingOverview({
                                   cpfCnpj: cleanCpf,
                                   postalCode: cardPostalCode,
                                   addressNumber: cardAddressNumber,
+                                  phone: cardHolderPhone || booking.entry.phone,
                                   installments: cardBillingType === 'CREDIT_CARD' ? selectedInstallments : 1,
                                 });
                               }}

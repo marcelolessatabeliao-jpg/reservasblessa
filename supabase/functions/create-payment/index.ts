@@ -542,6 +542,11 @@ Deno.serve(async (req) => {
     }
     const hasValidPhone = rawPhone.length === 10 || rawPhone.length === 11;
     const validPhone = hasValidPhone ? rawPhone : null;
+
+    const rawEmail = String(email || '').trim();
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
+      ? rawEmail
+      : 'cliente@balneariolessa.com.br';
     
     // 2.5 Idempotência: Verificar se já existe um pagamento pendente para este pedido/método (apenas se orderId for UUID válido)
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(orderId || ''));
@@ -606,7 +611,7 @@ Deno.serve(async (req) => {
       const customerPayload: Record<string, any> = {
         name: cleanName,
         cpfCnpj: cleanCpf,
-        email: email || 'cliente@balneariolessa.com.br',
+        email: validEmail,
         notificationDisabled: !hasValidPhone,
       };
       if (validPhone) {
@@ -665,9 +670,16 @@ Deno.serve(async (req) => {
       .trim()
       .slice(0, 500);
 
+    const asaasBillingType =
+      billingType === 'DEBIT_CARD'
+        ? body.creditCard
+          ? 'CREDIT_CARD'
+          : 'UNDEFINED'
+        : billingType;
+
     const paymentBody: Record<string, any> = {
       customer: asaasCustomerId,
-      billingType: billingType,
+      billingType: asaasBillingType,
       dueDate: sanitizedDueDate,
       description: sanitizedDescription,
       externalReference: orderId,
@@ -691,7 +703,23 @@ Deno.serve(async (req) => {
       paymentBody.creditCard = body.creditCard;
     }
     if (body.creditCardHolderInfo) {
-      paymentBody.creditCardHolderInfo = body.creditCardHolderInfo;
+      const holderEmailRaw = String(body.creditCardHolderInfo.email || '').trim();
+      const holderEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(holderEmailRaw)
+        ? holderEmailRaw
+        : validEmail;
+      let holderPhone = String(body.creditCardHolderInfo.phone || body.creditCardHolderInfo.mobilePhone || '').replace(/\D/g, '');
+      if ((holderPhone.length === 12 || holderPhone.length === 13) && holderPhone.startsWith('55')) {
+        holderPhone = holderPhone.slice(2);
+      }
+      if (holderPhone.length !== 10 && holderPhone.length !== 11) {
+        holderPhone = validPhone || '69999999999';
+      }
+      paymentBody.creditCardHolderInfo = {
+        ...body.creditCardHolderInfo,
+        email: holderEmail,
+        phone: holderPhone,
+        mobilePhone: holderPhone,
+      };
     }
 
     let supabaseAdminForLock: ReturnType<typeof createClient> | null = null;
