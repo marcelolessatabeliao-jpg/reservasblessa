@@ -16,6 +16,8 @@
     { "source": "/consultar", "destination": "/index.html" },
     { "source": "/chales", "destination": "/index.html" },
     { "source": "/chales-fundadores", "destination": "/index.html" },
-    { "source": "/fundadores", "destination": "/index.html" }
+    { "source": "/fundadores", "destination": "/index.html" },
+    { "source": "/proprietario", "destination": "/index.html" },
+    { "source": "/chale-proprietario", "destination": "/index.html" }
   ]
 }
