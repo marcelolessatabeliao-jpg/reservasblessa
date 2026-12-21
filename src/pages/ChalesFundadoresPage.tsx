@@ -63,6 +63,15 @@ const MEDIA_SLOTS = {
   contractDocx: '/chales-fundadores/Contrato_V5_Fundadores.docx',
 };
 
+const COMPLEXO_HERO_CAROUSEL = [
+  '/images/hero-webp/cachoeira-nova-larga.webp',
+  '/images/hero-webp/hero-quadriciclo.webp',
+  '/images/hero-webp/hero-restaurante-noite.webp',
+  '/images/hero-webp/hero-piscina-natural.webp',
+  '/images/hero-webp/hero-chale-suite.webp',
+  '/images/hero-webp/hero-cachoeira-familia.webp',
+];
+
 const CATALOG_PAGES = Array.from({ length: 11 }, (_, i) => {
   const num = String(i + 1).padStart(2, '0');
   return {
@@ -173,7 +182,7 @@ const BUYER_PROFILES = [
     bullets: [
       'Demanda real já ativa no Balneário',
       'Rentabilize no Airbnb ou com administração opcional (25%)',
-      'Permanência 20 + 20 anos + Lessa Upgrade',
+      'Acesso privativo 24h + Lessa Upgrade',
     ],
     preset: { nights: 12, dailyRate: 440, managementMode: 'airbnb' as ManagementMode },
     ctaLabel: 'Simular cenário Investidor (12\u00A0noites)',
@@ -202,7 +211,7 @@ const INCLUDED_ITEMS = [
     desc: 'Piscinas, toboáguas, cachoeira, biopiscinas, área kids e áreas verdes.',
   },
   {
-    title: 'Permanência de 20 + 20 anos',
+    title: 'Permanência contratual garantida',
     desc: 'Renovação garantida em contrato sem novo preço de aquisição nem taxa.',
   },
   {
@@ -370,6 +379,14 @@ export default function ChalesFundadoresPage() {
   const { toast } = useToast();
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string } | null>(null);
   const [catalogIdx, setCatalogIdx] = useState(0);
+  const [complexoSlideIdx, setComplexoSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setComplexoSlideIdx((prev) => (prev + 1) % COMPLEXO_HERO_CAROUSEL.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, []);
   const [contractModalOpen, setContractModalOpen] = useState(false);
 
   // Quantidade de unidades selecionadas (sincronizada entre Composição de Entrada e Simulador)
@@ -864,7 +881,7 @@ export default function ChalesFundadoresPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-emerald-50/85 leading-relaxed max-w-[540px]">
-              Natureza exuberante, piscinas, cachoeira, pesca e ambiente familiar cristão a 10 minutos de Ariquemes — com acesso privativo 24h e toda a estrutura do parque sempre pronta para você.
+              As 5 primeiras unidades saem ao preço de lançamento de <strong className="text-amber-300">R$ 82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão <strong className="text-white">R$ 98.000</strong>, também com mobília — com acesso privativo 24h a 10 min de Ariquemes.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1049,10 +1066,11 @@ export default function ChalesFundadoresPage() {
                 footer: 'Propriedade plena do módulo',
               },
               {
-                img: MEDIA_SLOTS.splitCardComplexo,
+                img: COMPLEXO_HERO_CAROUSEL[complexoSlideIdx],
+                isCarousel: true,
                 eyebrow: 'O Complexo Balneário Lessa',
-                big: '20 + 20',
-                bigSub: 'anos de permanência',
+                big: '24h',
+                bigSub: 'acesso privativo ao parque',
                 title: 'Lazer de resort sem dor de cabeça',
                 desc: 'Piscinas, cachoeira, área kids, pesca, segurança e manutenção das áreas comuns sem rateio condominial.',
                 footer: 'Permanência R$ 300 + Serv. Turísticos R$ 300 • IPCA anual',
@@ -1067,11 +1085,24 @@ export default function ChalesFundadoresPage() {
                 viewport={{ once: true, amount: 'some' }}
                 className="group relative rounded-[28px] overflow-hidden min-h-[420px] sm:min-h-[460px] flex flex-col justify-end p-7 sm:p-9 text-white shadow-xl"
               >
-                <img
-                  src={card.img}
-                  alt={card.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                {'isCarousel' in card && card.isCarousel ? (
+                  COMPLEXO_HERO_CAROUSEL.map((src, sIdx) => (
+                    <img
+                      key={src}
+                      src={src}
+                      alt={card.title}
+                      className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+                        sIdx === complexoSlideIdx ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  ))
+                ) : (
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#022112] via-[#022112]/70 to-black/20" />
 
                 <div className="relative z-10 space-y-3">
