@@ -252,9 +252,9 @@ export function AdminCatalogPanel() {
               <Bike className="w-5 h-5" />
             </span>
             <div>
-              <h4 className="text-sm font-black uppercase text-slate-900">Quadriciclos — Quantidade, Modalidades & Preços</h4>
+              <h4 className="text-sm font-black uppercase text-slate-900">Quadriciclos — Frota, Capacidade, Modalidades & Preços</h4>
               <p className="text-[11px] text-slate-500 font-medium">
-                Alterar a quantidade aqui atualiza automaticamente todos os horários no site e no painel admin.
+                Configure a quantidade de quadriciclos, capacidade máxima de pessoas por quadriciclo e valores — tudo sincroniza automaticamente com o site e o painel admin.
               </p>
             </div>
           </div>
@@ -280,42 +280,82 @@ export function AdminCatalogPanel() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Quantidade Total */}
-          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-black uppercase text-slate-500 block">Frota Total / Horário</span>
-              <span className="text-xs font-bold text-slate-800">Máx. {draft.quads.maxPeoplePerUnit} pessoas/quad</span>
+          {/* Quantidade Total e Capacidade por Quadriciclo */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-500 block">Qtd. de Quadriciclos</span>
+                <span className="text-[11px] font-bold text-slate-700">Frota disponível / horário</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      quads: { ...prev.quads, totalUnits: Math.max(1, prev.quads.totalUnits - 1) },
+                    }))
+                  }
+                  className="h-8 w-8 p-0 rounded-lg bg-white"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </Button>
+                <span className="w-8 text-center font-black text-lg text-emerald-950">{draft.quads.totalUnits}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      quads: { ...prev.quads, totalUnits: Math.min(20, prev.quads.totalUnits + 1) },
+                    }))
+                  }
+                  className="h-8 w-8 p-0 rounded-lg bg-white"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    quads: { ...prev.quads, totalUnits: Math.max(1, prev.quads.totalUnits - 1) },
-                  }))
-                }
-                className="h-8 w-8 p-0 rounded-lg bg-white"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </Button>
-              <span className="w-8 text-center font-black text-lg text-emerald-950">{draft.quads.totalUnits}</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    quads: { ...prev.quads, totalUnits: Math.min(20, prev.quads.totalUnits + 1) },
-                  }))
-                }
-                className="h-8 w-8 p-0 rounded-lg bg-white"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </Button>
+
+            <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-500 block">Capacidade / Quadriciclo</span>
+                <span className="text-[11px] font-bold text-slate-700">Máx. de pessoas por quad</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      quads: { ...prev.quads, maxPeoplePerUnit: Math.max(1, prev.quads.maxPeoplePerUnit - 1) },
+                    }))
+                  }
+                  className="h-8 w-8 p-0 rounded-lg bg-white"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </Button>
+                <span className="w-8 text-center font-black text-lg text-emerald-950">{draft.quads.maxPeoplePerUnit}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      quads: { ...prev.quads, maxPeoplePerUnit: Math.min(6, prev.quads.maxPeoplePerUnit + 1) },
+                    }))
+                  }
+                  className="h-8 w-8 p-0 rounded-lg bg-white"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
           </div>
 

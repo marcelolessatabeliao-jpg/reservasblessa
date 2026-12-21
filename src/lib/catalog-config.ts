@@ -73,7 +73,7 @@ export interface CatalogConfig {
 
 export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   quads: {
-    totalUnits: 3,
+    totalUnits: 5,
     maxPeoplePerUnit: 2,
     blackFridayActive: true,
     modalities: [

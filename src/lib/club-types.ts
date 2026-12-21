@@ -131,6 +131,9 @@ export interface ClubInvoice {
   invoiceKind?: 'MENSALIDADE' | 'ADESAO' | 'AVULSA';
   asaasSubscriptionId?: string;
   notes?: string;
+  originMemberName?: string;
+  originMemberCpf?: string;
+  originSubscriptionCode?: string;
   createdAt: string;
 }
 
@@ -210,6 +213,7 @@ export interface DependentLinkRequest {
   sourceCardNumber?: string;
   sourceModalityCode?: string;
   sourceModalityName?: string;
+  sourceInvoicesSnapshot?: ClubInvoice[];
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   requestedAt: string;
   requestedBy: string;
@@ -296,6 +300,7 @@ export interface ClubSubscription {
   /** Pedidos feitos pelo titular no Portal do Sócio para vincular um dependente via CPF (aguardando análise do ADM) */
   dependentLinkRequests?: DependentLinkRequest[];
   invoices: ClubInvoice[];
+  transferredDependentInvoices?: ClubInvoice[];
   attachments?: ClubAttachment[];
   visits?: ClubVisitRecord[];
   additionalServices?: ClubAdditionalService[];

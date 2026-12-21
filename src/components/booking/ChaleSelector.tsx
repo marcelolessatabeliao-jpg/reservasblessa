@@ -117,7 +117,8 @@ function ChaleSelectorInner({
   const { getPrice } = useServices();
   const [selectedChaleUnit, setSelectedChaleUnit] = useState<number | null>(chale.chaleId || null);
   const [bookedChaleIds, setBookedChaleIds] = useState<number[]>([]);
-  const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([6, 7, 8, 9, 10, 11, 12]);
+  const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([7, 8, 9, 10, 11, 12]);
+  const [indeterminateOccupiedIds, setIndeterminateOccupiedIds] = useState<number[]>([6]);
   const [chaleBlockedDatesMap, setChaleBlockedDatesMap] = useState<Record<number, string[]>>(() => {
     const init: Record<number, string[]> = {};
     for (let id = 1; id <= 12; id += 1) {
@@ -237,16 +238,22 @@ function ChaleSelectorInner({
     async function loadAvailability() {
       setIsLoadingBooked(true);
       try {
-        const [ids, disabledIds, blockedMap] = await Promise.all([
+        const [ids, disabledIds, indeterminateIds, blockedMap] = await Promise.all([
           getBookedChaleIds(formattedDate, formattedOutDate),
-          getGlobalSetting('disabled_chale_ids', [6, 7, 8, 9, 10, 11, 12]),
+          getGlobalSetting('disabled_chale_ids', [7, 8, 9, 10, 11, 12]),
+          getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
           getChaleBlockedDatesMap()
         ]);
         setBookedChaleIds(ids);
         setMaintenanceChaleIds(
           Array.isArray(disabledIds)
             ? disabledIds.map(Number).filter((n) => !isNaN(n))
-            : [6, 7, 8, 9, 10, 11, 12]
+            : [7, 8, 9, 10, 11, 12]
+        );
+        setIndeterminateOccupiedIds(
+          Array.isArray(indeterminateIds)
+            ? indeterminateIds.map(Number).filter((n) => !isNaN(n))
+            : [6]
         );
         setChaleBlockedDatesMap(blockedMap);
 
@@ -340,7 +347,7 @@ function ChaleSelectorInner({
   // Remover automaticamente chalés selecionados que foram bloqueados para manutenção, datas específicas ou reservados
   useEffect(() => {
     if (selectedChaleUnits.length === 0) return;
-    const blockedSet = new Set([...bookedChaleIds, ...maintenanceChaleIds, ...disabledChaleIds]);
+    const blockedSet = new Set([...bookedChaleIds, ...maintenanceChaleIds, ...indeterminateOccupiedIds, ...disabledChaleIds, 7, 8, 9, 10, 11, 12]);
     const validSelected = selectedChaleUnits.filter(
       id => !blockedSet.has(id) && !isChaleBlockedForRange(chaleBlockedDatesMap[id], formattedDate, formattedOutDate)
     );
@@ -364,7 +371,7 @@ function ChaleSelectorInner({
         });
       }
     }
-  }, [bookedChaleIds, maintenanceChaleIds, disabledChaleIds, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
+  }, [bookedChaleIds, maintenanceChaleIds, indeterminateOccupiedIds, disabledChaleIds, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
 
   // Mapa de ocupação por chalé ('casal' = 2 adultos, 'individual' = 1 adulto)
   const chaleOccupancies: Record<number, 'casal' | 'individual'> = useMemo(() => {
@@ -634,12 +641,20 @@ function ChaleSelectorInner({
 
   // Toggle de seleção de múltiplos chalés
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
+    if (unitId >= 7 && unitId <= 11) {
+      toast({
+        title: "Chalé Indisponível",
+        description: `O Chalé ${String(unitId).padStart(2, '0')} (Harmonia — Coleção Fundadores) está indisponível para reservas online no momento.`,
+        variant: "destructive"
+      });
+      return;
+    }
     if (isOccupied) {
       toast({
         title: isMaintenance ? "Chalé em Manutenção" : "Chalé Ocupado",
         description: isMaintenance
           ? `O Chalé ${String(unitId).padStart(2, '0')} está temporariamente bloqueado para manutenção. Por favor, escolha outro chalé livre.`
-          : `O Chalé ${String(unitId).padStart(2, '0')} já possui reserva confirmada para este período. Por favor, escolha outro chalé livre.`,
+          : `O Chalé ${String(unitId).padStart(2, '0')} está ocupado neste período. Por favor, escolha outro chalé livre.`,
         variant: "destructive"
       });
       return;
@@ -748,13 +763,33 @@ function ChaleSelectorInner({
     onUpdate({ guestNames: currentNames });
   };
 
-  // Apenas os chalés operacionais (Chalés 01 a 05)
+  // Chalés 01 a 06 (Alvenaria) + Chalés 07 a 11 (Harmonia / Coleção Fundadores)
   const readyUnits = useMemo(() => {
-    return CHALE_UNITS.slice(0, 5);
+    return CHALE_UNITS.slice(0, 11);
   }, []);
 
   // Status de ocupação para cada chalé
   const getUnitStatus = (unitId: number) => {
+    if (unitId >= 7 && unitId <= 11) {
+      return {
+        isOccupied: true,
+        isMaintenance: true,
+        isHarmoniaUnavailable: true,
+        badge: 'Indisponível',
+        subtext: 'Coleção Fundadores',
+        color: 'bg-slate-600 text-white border-slate-500'
+      };
+    }
+    if (indeterminateOccupiedIds.includes(unitId)) {
+      return {
+        isOccupied: true,
+        isMaintenance: false,
+        isHarmoniaUnavailable: false,
+        badge: 'Ocupado',
+        subtext: 'Permanência indeterminada',
+        color: 'bg-red-600 text-white border-red-700'
+      };
+    }
     const isGlobalMaintenance = maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId);
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
@@ -763,6 +798,7 @@ function ChaleSelectorInner({
       return {
         isOccupied: true,
         isMaintenance: true,
+        isHarmoniaUnavailable: false,
         badge: isGlobalMaintenance ? 'Manutenção' : isChristmasBlocked ? 'Natal (Bloqueado)' : isParkClosedRange ? 'Balneário Fechado' : 'Indisponível',
         subtext: isGlobalMaintenance
           ? 'Bloqueado p/ manutenção'
@@ -1543,12 +1579,13 @@ function ChaleSelectorInner({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
             {readyUnits.map((unit) => {
               const isUnitSelected = selectedChaleUnits.includes(unit.id);
               const status = getUnitStatus(unit.id);
               const isOccupied = status.isOccupied;
               const isMaintenance = status.isMaintenance;
+              const isHarmoniaUnavailable = Boolean((status as any).isHarmoniaUnavailable);
 
               return (
                 <div
@@ -1556,26 +1593,32 @@ function ChaleSelectorInner({
                   onClick={() => handleToggleUnitSelection(unit.id, isOccupied, isMaintenance)}
                   className={cn(
                     "p-3 sm:p-4 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[115px] sm:min-h-[125px] select-none shadow-md",
-                    isMaintenance
-                      ? "opacity-65 bg-[#241b0b] border-amber-700/70 cursor-not-allowed text-amber-200"
-                      : isOccupied
-                        ? "opacity-50 bg-[#1f1315] border-red-900/60 cursor-not-allowed text-red-200"
-                        : isUnitSelected
-                          ? "bg-gradient-to-br from-amber-400 via-amber-300 to-amber-500 text-slate-950 border-amber-200 shadow-xl scale-[1.03] cursor-pointer ring-2 ring-amber-400/50"
-                          : "bg-gradient-to-b from-[#063321] to-[#032014] text-white border-emerald-700/60 hover:border-amber-400 hover:shadow-lg hover:scale-[1.02] cursor-pointer group"
+                    isHarmoniaUnavailable
+                      ? "opacity-65 bg-slate-900 border-slate-700 cursor-not-allowed text-slate-300"
+                      : isMaintenance
+                        ? "opacity-65 bg-[#241b0b] border-amber-700/70 cursor-not-allowed text-amber-200"
+                        : isOccupied
+                          ? "opacity-65 bg-[#1f1315] border-red-900/60 cursor-not-allowed text-red-200"
+                          : isUnitSelected
+                            ? "bg-gradient-to-br from-amber-400 via-amber-300 to-amber-500 text-slate-950 border-amber-200 shadow-xl scale-[1.03] cursor-pointer ring-2 ring-amber-400/50"
+                            : "bg-gradient-to-b from-[#063321] to-[#032014] text-white border-emerald-700/60 hover:border-amber-400 hover:shadow-lg hover:scale-[1.02] cursor-pointer group"
                   )}
                 >
                   <div className={cn(
                     "absolute -top-2.5 right-1 sm:-right-2 font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-md border flex items-center gap-1 z-10",
-                    isMaintenance
-                      ? "bg-amber-400 text-slate-950 border-amber-300"
-                      : isOccupied
-                        ? "bg-red-600 text-white border-red-500"
-                        : isUnitSelected
-                          ? "bg-slate-950 text-amber-300 border-slate-800"
-                          : "bg-emerald-500 text-emerald-950 border-emerald-300"
+                    isHarmoniaUnavailable
+                      ? "bg-slate-700 text-slate-100 border-slate-500"
+                      : isMaintenance
+                        ? "bg-amber-400 text-slate-950 border-amber-300"
+                        : isOccupied
+                          ? "bg-red-600 text-white border-red-500"
+                          : isUnitSelected
+                            ? "bg-slate-950 text-amber-300 border-slate-800"
+                            : "bg-emerald-500 text-emerald-950 border-emerald-300"
                   )}>
-                    {isMaintenance ? (
+                    {isHarmoniaUnavailable ? (
+                      <Lock className="w-2.5 h-2.5" />
+                    ) : isMaintenance ? (
                       <AlertTriangle className="w-2.5 h-2.5" />
                     ) : isOccupied ? (
                       <Lock className="w-2.5 h-2.5" />
@@ -1591,35 +1634,39 @@ function ChaleSelectorInner({
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className={cn(
                         "font-black text-sm uppercase tracking-tight block font-sans",
-                        isMaintenance ? "text-amber-300" : isOccupied ? "text-red-300" : isUnitSelected ? "text-slate-950" : "text-white group-hover:text-amber-300"
+                        isHarmoniaUnavailable ? "text-slate-200" : isMaintenance ? "text-amber-300" : isOccupied ? "text-red-300" : isUnitSelected ? "text-slate-950" : "text-white group-hover:text-amber-300"
                       )}>
                         Chalé {String(unit.id).padStart(2, '0')}
                       </span>
                     </div>
                     <span className={cn(
                       "text-[9px] font-black uppercase px-2 py-0.5 rounded-md inline-block tracking-wider",
-                      isMaintenance
-                        ? "bg-amber-950/70 text-amber-300 border border-amber-700/50"
-                        : isOccupied
-                          ? "bg-red-950/60 text-red-300 border border-red-800/40"
-                          : isUnitSelected
-                            ? "bg-slate-950 text-amber-300"
-                            : "bg-emerald-900/90 text-emerald-200 border border-emerald-700/60"
+                      isHarmoniaUnavailable
+                        ? "bg-slate-800 text-slate-300 border border-slate-600"
+                        : isMaintenance
+                          ? "bg-amber-950/70 text-amber-300 border border-amber-700/50"
+                          : isOccupied
+                            ? "bg-red-950/60 text-red-300 border border-red-800/40"
+                            : isUnitSelected
+                              ? "bg-slate-950 text-amber-300"
+                              : "bg-emerald-900/90 text-emerald-200 border border-emerald-700/60"
                     )}>
-                      Alvenaria Tradicional
+                      {unit.id >= 7 ? 'Chalé Harmonia • Fundadores' : 'Alvenaria Tradicional'}
                     </span>
                   </div>
 
                   <div className="pt-2">
                     <span className={cn(
                       "text-[10px] font-bold block",
-                      isMaintenance
-                        ? "text-amber-300/90"
-                        : isOccupied
-                          ? "text-red-300/80"
-                          : isUnitSelected
-                            ? "text-slate-950 font-black"
-                            : "text-emerald-300"
+                      isHarmoniaUnavailable
+                        ? "text-slate-400"
+                        : isMaintenance
+                          ? "text-amber-300/90"
+                          : isOccupied
+                            ? "text-red-300/90"
+                            : isUnitSelected
+                              ? "text-slate-950 font-black"
+                              : "text-emerald-300"
                     )}>
                       {isOccupied ? status.subtext : isUnitSelected ? '✓ Incluso na reserva (clique p/ remover)' : '+ Clique para adicionar'}
                     </span>
@@ -2121,8 +2168,8 @@ function ChaleSelectorInner({
           )}
         </div>
 
-        {/* ATALHOS COMPACTOS ABAIXO DO TERMO: VÍDEO DOS CHALÉS, PÔSTER E TABELA DE VALORES */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+        {/* ATALHOS COMPACTOS ABAIXO DO TERMO: VÍDEO DOS CHALÉS, PÔSTER, TABELA DE VALORES E CHALÉS HARMONIA */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
           {/* 1. Veja o vídeo dos chalés */}
           <button
             type="button"
@@ -2218,6 +2265,37 @@ function ChaleSelectorInner({
             </div>
             <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
           </button>
+
+          {/* 4. Chalés Harmonia (Coleção Fundadores) */}
+          <button
+            type="button"
+            onClick={() =>
+              setZoomMedia({
+                type: 'image',
+                src: '/chales-fundadores/chale-exterior-entardecer.webp',
+                title: 'Chalés Harmonia — Coleção Fundadores (Balneário Lessa)',
+                alt: 'Chalés Harmonia da Coleção Fundadores ao entardecer',
+              })
+            }
+            className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
+          >
+            <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-emerald-500/40 bg-black">
+              <img
+                src="/chales-fundadores/chale-exterior-entardecer.webp"
+                alt="Miniatura Chalés Harmonia"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
+                Chalés Harmonia
+              </span>
+              <span className="block text-[10px] font-semibold text-emerald-200/80">
+                Coleção Fundadores
+              </span>
+            </div>
+            <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+          </button>
         </div>
 
         {/* Modal complementar se quiser ver em tela cheia / imprimir */}
@@ -2242,7 +2320,7 @@ function ChaleSelectorInner({
               </DialogTitle>
             </DialogHeader>
             {zoomMedia && (
-              <div className="max-h-[82vh] overflow-y-auto rounded-xl bg-black flex items-center justify-center">
+              <div className="max-h-[82vh] rounded-xl bg-black flex items-center justify-center p-1">
                 {zoomMedia.type === 'video' ? (
                   <video
                     src={zoomMedia.src}
@@ -2250,7 +2328,7 @@ function ChaleSelectorInner({
                     controls
                     autoPlay
                     playsInline
-                    className="w-full max-h-[80vh] rounded-xl bg-black object-contain"
+                    className="w-full max-h-[78vh] rounded-xl bg-black object-contain"
                   >
                     Seu navegador não suporta a reprodução de vídeo.
                   </video>
@@ -2258,7 +2336,7 @@ function ChaleSelectorInner({
                   <img
                     src={zoomMedia.src}
                     alt={zoomMedia.alt}
-                    className="w-full h-auto rounded-xl"
+                    className="max-h-[76vh] w-auto max-w-full object-contain rounded-xl mx-auto"
                   />
                 )}
               </div>

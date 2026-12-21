@@ -1730,13 +1730,13 @@ export default function ChalesFundadoresPage() {
             </motion.div>
 
             <div className="space-y-5">
-              {/* Palco ajustado exatamente à largura da imagem 4:5 (sem laterais escuras sobrando) */}
-              <div className="relative max-w-[520px] mx-auto">
+              {/* Palco ajustado para caber inteiro na tela em qualquer dispositivo (mobile e desktop) */}
+              <div className="relative max-w-[340px] sm:max-w-[400px] mx-auto">
                 <button
                   type="button"
                   onClick={() => setCatalogIdx((prev) => (prev - 1 + CATALOG_PAGES.length) % CATALOG_PAGES.length)}
                   aria-label="Página anterior"
-                  className="absolute left-2 sm:-left-16 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute left-2 sm:-left-14 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -1744,12 +1744,12 @@ export default function ChalesFundadoresPage() {
                 <button
                   type="button"
                   onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
-                  className="group relative block w-full rounded-[24px] overflow-hidden border-2 border-amber-400/50 shadow-2xl cursor-zoom-in"
+                  className="group relative block w-fit mx-auto rounded-[20px] overflow-hidden border-2 border-amber-400/50 shadow-2xl cursor-zoom-in bg-[#022112]"
                 >
                   <img
                     src={activeCatalogPage.src}
                     alt={activeCatalogPage.title}
-                    className="w-full h-auto block"
+                    className="max-h-[60vh] sm:max-h-[66vh] w-auto max-w-full object-contain block mx-auto"
                   />
                 </button>
 
@@ -1757,7 +1757,7 @@ export default function ChalesFundadoresPage() {
                   type="button"
                   onClick={() => setCatalogIdx((prev) => (prev + 1) % CATALOG_PAGES.length)}
                   aria-label="Próxima página"
-                  className="absolute right-2 sm:-right-16 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute right-2 sm:-right-14 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -1982,6 +1982,26 @@ export default function ChalesFundadoresPage() {
 
           {/* Painel 2 Colunas (estilo HA Casa #rentabilidade) */}
           <div className="rounded-[28px] bg-[#063b21] border border-[#14633c] p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start shadow-2xl">
+            {/* Resumo Fixo no Mobile junto aos botões de configuração para evitar rolar a tela */}
+            <div className="lg:hidden sticky top-16 z-20 -mx-1 px-3.5 py-2.5 rounded-2xl bg-[#022112]/95 backdrop-blur-md border border-amber-400/50 shadow-lg flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/80 block truncate">
+                  Receita líquida/mês{unitQty > 1 ? ` (${unitQty} unid.)` : ''}
+                </span>
+                <span className="font-display text-2xl font-black text-amber-400 tabular-nums leading-tight">
+                  {formatCurrency(simulation.netMonthly)}
+                </span>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-[10px] text-emerald-200/80 block">
+                  {nightsPerMonth} noites · {formatCurrency(dailyRate)}
+                </span>
+                <span className="text-[11px] font-black text-white">
+                  {formatCurrency(simulation.netAnnual)}/ano
+                </span>
+              </div>
+            </div>
+
             {/* Controles (Coluna Esquerda) */}
             <div className="lg:col-span-5 space-y-4 sm:space-y-5">
               {/* Título Premium no topo da coluna para atrair investidores (2+ unidades) */}
@@ -2145,7 +2165,7 @@ export default function ChalesFundadoresPage() {
             </div>
 
             {/* Resultado ao Vivo (Coluna Direita) */}
-            <div className="lg:col-span-7 border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/15 lg:pl-8 space-y-4 sm:space-y-5">
+            <div className="lg:col-span-7 lg:sticky lg:top-24 border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/15 lg:pl-8 space-y-4 sm:space-y-5">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 block">

@@ -6900,6 +6900,173 @@ export const findMemberOrSubscriptionByQuery = (
   return deduped;
 };
 
+export interface ExtendedClubSearchMatch {
+  member: ClubMember;
+  subscription: ClubSubscription;
+  matchKind: 'ACTIVE_OR_LISTED' | 'TRASH' | 'LABCARD_DELETED' | 'LINK_REQUEST';
+  linkRequest?: DependentLinkRequest;
+  trashItem?: ClubTrashItem;
+}
+
+/**
+ * Localiza um cadastro de origem por CPF em assinaturas ativas/inativas, lixeira ou base original do Labcard
+ * (mesmo que tenha sido excluído anteriormente), preservando o acesso ao histórico de mensalidades.
+ */
+export const findSourceSubscriptionByCpf = (
+  state: ClubDatabaseState,
+  cpfDigits: string,
+  excludeSubId?: string
+): {
+  subscription: ClubSubscription;
+  member?: ClubMember;
+  originKind: 'SUBSCRIPTION' | 'TRASH' | 'LABCARD_DELETED';
+} | null => {
+  if (!cpfDigits) return null;
+
+  // 1. Assinaturas em state.subscriptions
+  for (const s of state.subscriptions || []) {
+    if (excludeSubId && s.id === excludeSubId) continue;
+    const m = (s.members || []).find((mem) => cleanDigits(mem.cpf) === cpfDigits);
+    if (m) return { subscription: s, member: m, originKind: 'SUBSCRIPTION' };
+    if (cleanDigits(s.holderCpf) === cpfDigits) {
+      return { subscription: s, member: s.members?.[0], originKind: 'SUBSCRIPTION' };
+    }
+  }
+
+  // 2. Lixeira (state.trash)
+  for (const t of state.trash || []) {
+    if (t.itemType === 'SUBSCRIPTION' && t.originalData) {
+      const s = t.originalData as ClubSubscription;
+      if (excludeSubId && s.id === excludeSubId) continue;
+      const m = (s.members || []).find((mem) => cleanDigits(mem.cpf) === cpfDigits);
+      if (m) return { subscription: s, member: m, originKind: 'TRASH' };
+      if (cleanDigits(s.holderCpf) === cpfDigits) {
+        return { subscription: s, member: s.members?.[0], originKind: 'TRASH' };
+      }
+    }
+  }
+
+  // 3. Base original do Labcard (caso tenha sido marcada em deletedSubscriptionIds)
+  for (const s of getLabcardSubscriptions()) {
+    if (excludeSubId && s.id === excludeSubId) continue;
+    const m = (s.members || []).find((mem) => cleanDigits(mem.cpf) === cpfDigits);
+    if (m) return { subscription: s, member: m, originKind: 'LABCARD_DELETED' };
+    if (cleanDigits(s.holderCpf) === cpfDigits) {
+      return { subscription: s, member: s.members?.[0], originKind: 'LABCARD_DELETED' };
+    }
+  }
+
+  return null;
+};
+
+/**
+ * Busca rápida estendida para o Painel ADM:
+ * Além das assinaturas listadas, também encontra CPFs/nomes/cartões na Lixeira,
+ * na base original Labcard (excluídos) e em Pedidos de Vinculação de Dependentes.
+ */
+export const findExtendedClubSearchMatches = (
+  state: ClubDatabaseState,
+  query: string
+): ExtendedClubSearchMatch[] => {
+  const qRaw = (query || '').trim();
+  if (!qRaw) return [];
+
+  const qNorm = normalizeSearchText(qRaw);
+  const qDigits = cleanDigits(qRaw);
+
+  const primary = findMemberOrSubscriptionByQuery(state, qRaw).map((item) => ({
+    ...item,
+    matchKind: 'ACTIVE_OR_LISTED' as const,
+  }));
+
+  const seenKeys = new Set<string>(
+    primary.map((p) => `${p.subscription.subscriptionCode || p.subscription.id}_${cleanDigits(p.member.cpf || p.member.cardNumber)}`)
+  );
+  const extras: ExtendedClubSearchMatch[] = [];
+
+  const matchesMemberOrSub = (name?: string, cpf?: string, card?: string): boolean => {
+    if (qDigits && qDigits.length >= 3) {
+      const cDigits = cleanDigits(cpf);
+      const cardDigits = cleanDigits(card);
+      if (cDigits === qDigits || cDigits.startsWith(qDigits) || (qDigits.length >= 4 && cDigits.includes(qDigits))) return true;
+      if (cardDigits === qDigits || cardDigits.startsWith(qDigits) || (qDigits.length >= 4 && cardDigits.endsWith(qDigits))) return true;
+    }
+    if (qNorm && name && scoreSearchMatch(name, qRaw) > 0) return true;
+    return false;
+  };
+
+  // 1. Pedidos de vinculação de dependentes (ex: CPF solicitado pelo titular no Portal)
+  for (const sub of state.subscriptions || []) {
+    for (const req of sub.dependentLinkRequests || []) {
+      if (matchesMemberOrSub(req.targetName, req.targetCpf, req.sourceCardNumber)) {
+        const key = `req_${sub.id}_${req.id}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          const syntheticMember: ClubMember = {
+            id: `req-${req.id}`,
+            subscriptionId: sub.id,
+            role: 'DEPENDENTE',
+            modalityCode: req.sourceModalityCode || sub.members?.[0]?.modalityCode || 'DEPENDENTE',
+            modalityName: req.sourceModalityName || sub.planSummaryLabel || 'Dependente Solicitado',
+            planCycleLabel: req.kinship || 'Pedido de Vinculação',
+            fullName: req.targetName,
+            cpf: req.targetCpf,
+            cardNumber: req.sourceCardNumber || sub.subscriptionCode,
+            holderCardNumber: sub.subscriptionCode,
+            qrToken: '',
+            frontCardUrl: '',
+            backCardUrl: '',
+            validityLabel: sub.validityLabel || '',
+            monthlyValue: 0,
+            status: sub.status,
+            createdAt: req.requestedAt,
+          };
+          extras.push({
+            member: syntheticMember,
+            subscription: sub,
+            matchKind: 'LINK_REQUEST',
+            linkRequest: req,
+          });
+        }
+      }
+    }
+  }
+
+  // 2. Lixeira
+  for (const t of state.trash || []) {
+    if (t.itemType === 'SUBSCRIPTION' && t.originalData) {
+      const sub = t.originalData as ClubSubscription;
+      for (const m of sub.members || []) {
+        if (matchesMemberOrSub(m.fullName, m.cpf || sub.holderCpf, m.cardNumber || sub.subscriptionCode)) {
+          const key = `trash_${sub.subscriptionCode || sub.id}_${cleanDigits(m.cpf || m.cardNumber)}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            extras.push({ member: m, subscription: sub, matchKind: 'TRASH', trashItem: t });
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Base Labcard excluída (deletedSubscriptionIds)
+  const activeSubIds = new Set((state.subscriptions || []).map((s) => s.id));
+  const activeCodes = new Set((state.subscriptions || []).map((s) => String(s.subscriptionCode || '').trim()));
+  for (const sub of getLabcardSubscriptions()) {
+    if (activeSubIds.has(sub.id) || activeCodes.has(String(sub.subscriptionCode || '').trim())) continue;
+    for (const m of sub.members || []) {
+      if (matchesMemberOrSub(m.fullName, m.cpf || sub.holderCpf, m.cardNumber || sub.subscriptionCode)) {
+        const key = `${sub.subscriptionCode || sub.id}_${cleanDigits(m.cpf || m.cardNumber)}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          extras.push({ member: m, subscription: sub, matchKind: 'LABCARD_DELETED' });
+        }
+      }
+    }
+  }
+
+  return [...primary, ...extras];
+};
+
 export const getConsultantSlug = (name?: string | null): string => {
   return (name || '')
     .normalize('NFD')
@@ -8959,23 +9126,10 @@ export const createDependentLinkRequest = async (params: {
     throw new Error('Já existe um pedido pendente de análise para este CPF.');
   }
 
-  // Localiza eventual cadastro de origem do CPF
-  let sourceSub: ClubSubscription | undefined;
-  let sourceMember: ClubMember | undefined;
-  for (const s of currentState.subscriptions) {
-    if (s.id === sub.id) continue;
-    const m = (s.members || []).find((mem) => cleanDigits(mem.cpf) === digits);
-    if (m) {
-      sourceSub = s;
-      sourceMember = m;
-      break;
-    }
-    if (cleanDigits(s.holderCpf) === digits) {
-      sourceSub = s;
-      sourceMember = s.members?.[0];
-      break;
-    }
-  }
+  // Localiza eventual cadastro de origem do CPF (inclusive na lixeira ou base original Labcard)
+  const foundSource = findSourceSubscriptionByCpf(currentState, digits, sub.id);
+  const sourceSub = foundSource?.subscription;
+  const sourceMember = foundSource?.member;
 
   const resolvedName = (params.targetName || sourceMember?.fullName || sourceSub?.holderName || '').trim();
   if (!resolvedName) {
@@ -8997,6 +9151,7 @@ export const createDependentLinkRequest = async (params: {
     sourceCardNumber: sourceMember?.cardNumber || sourceSub?.subscriptionCode,
     sourceModalityCode: sourceMember?.modalityCode,
     sourceModalityName: sourceMember?.modalityName || sourceSub?.planSummaryLabel,
+    sourceInvoicesSnapshot: sourceSub?.invoices && sourceSub.invoices.length > 0 ? [...sourceSub.invoices] : undefined,
     status: 'PENDING',
     requestedAt: nowIso,
     requestedBy: sub.holderName,
@@ -9087,17 +9242,17 @@ export const reviewDependentLinkRequest = async (params: {
     );
 
     if (!alreadyInTarget) {
-      // Localiza o cadastro de origem mais recente pelo ID ou pelo CPF
+      // Localiza o cadastro de origem mais recente pelo ID ou pelo CPF (inclusive na lixeira ou base Labcard)
+      let sourceOriginKind: 'SUBSCRIPTION' | 'TRASH' | 'LABCARD_DELETED' = 'SUBSCRIPTION';
       let sourceSub = req.sourceSubscriptionId
         ? nextSubscriptions.find((s) => s.id === req.sourceSubscriptionId && s.id !== targetSub.id)
         : undefined;
       if (!sourceSub) {
-        sourceSub = nextSubscriptions.find(
-          (s) =>
-            s.id !== targetSub.id &&
-            (cleanDigits(s.holderCpf) === targetCpfDigits ||
-              (s.members || []).some((m) => cleanDigits(m.cpf) === targetCpfDigits))
-        );
+        const found = findSourceSubscriptionByCpf(currentState, targetCpfDigits, targetSub.id);
+        if (found) {
+          sourceSub = found.subscription;
+          sourceOriginKind = found.originKind;
+        }
       }
 
       let sourceMember: ClubMember | undefined;
@@ -9107,7 +9262,7 @@ export const reviewDependentLinkRequest = async (params: {
             (m) => (req.sourceMemberId && m.id === req.sourceMemberId) || cleanDigits(m.cpf) === targetCpfDigits
           ) || (cleanDigits(sourceSub.holderCpf) === targetCpfDigits ? sourceSub.members?.[0] : undefined);
 
-        if (sourceMember && sourceMember.role === 'DEPENDENTE') {
+        if (sourceOriginKind === 'SUBSCRIPTION' && sourceMember && sourceMember.role === 'DEPENDENTE') {
           // Remove do cadastro errado onde estava como dependente
           modifiedSourceSub = {
             ...sourceSub,
@@ -9128,7 +9283,7 @@ export const reviewDependentLinkRequest = async (params: {
           nextSubscriptions = nextSubscriptions.map((s) =>
             s.id === modifiedSourceSub!.id ? modifiedSourceSub! : s
           );
-        } else if (sourceMember && sourceMember.role === 'TITULAR' && (sourceSub.members || []).length <= 1) {
+        } else if (sourceOriginKind === 'SUBSCRIPTION' && sourceMember && sourceMember.role === 'TITULAR' && (sourceSub.members || []).length <= 1) {
           // Cadastro avulso / individual sem dependentes: marca como inativo/transferido preservando faturas e histórico
           modifiedSourceSub = {
             ...sourceSub,
@@ -9198,13 +9353,39 @@ export const reviewDependentLinkRequest = async (params: {
         createdAt: sourceMember?.createdAt || nowIso,
       };
 
+      // Importa o histórico de mensalidades do dependente (cadastro de origem) para análise separada
+      const rawSourceInvoices: ClubInvoice[] =
+        (sourceSub?.invoices && sourceSub.invoices.length > 0
+          ? sourceSub.invoices
+          : req.sourceInvoicesSnapshot) || [];
+      const existingTransferred = [...(targetSub.transferredDependentInvoices || [])];
+      const existingTransKeys = new Set(
+        existingTransferred.map((inv) => inv.asaasPaymentId || `${inv.originSubscriptionCode || inv.subscriptionCode}_${inv.id}`)
+      );
+      let importedInvCount = 0;
+      for (const inv of rawSourceInvoices) {
+        const originCode = sourceSub?.subscriptionCode || req.sourceSubscriptionCode || inv.subscriptionCode;
+        const dedupKey = inv.asaasPaymentId || `${originCode}_${inv.id}`;
+        if (existingTransKeys.has(dedupKey)) continue;
+        existingTransKeys.add(dedupKey);
+        existingTransferred.push({
+          ...inv,
+          id: `dep_hist_${originCode}_${inv.id}`,
+          originMemberName: newDependent.fullName,
+          originMemberCpf: newDependent.cpf,
+          originSubscriptionCode: originCode,
+        });
+        importedInvCount += 1;
+      }
+
       updatedTargetSub = {
         ...updatedTargetSub,
         members: [...(targetSub.members || []), newDependent],
+        transferredDependentInvoices: existingTransferred.length > 0 ? existingTransferred : targetSub.transferredDependentInvoices,
         auditLogs: [
           ...(targetSub.auditLogs || []),
           {
-            event: `Dependente ${newDependent.fullName} (${newDependent.cpf}) vinculado via aprovação de pedido por CPF`,
+            event: `Dependente ${newDependent.fullName} (${newDependent.cpf}) vinculado via aprovação de pedido por CPF${importedInvCount > 0 ? ` (+ ${importedInvCount} mensalidade(s) de histórico preservadas)` : ''}`,
             dateIso: nowIso,
             dateDisplay: new Date(nowIso).toLocaleString('pt-BR'),
             responsible: reviewer,

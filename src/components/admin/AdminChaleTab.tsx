@@ -259,7 +259,6 @@ export function AdminChaleTab({
         if (parsed && typeof parsed === 'object') return parsed;
       }
       return {
-        6: 'indisponivel',
         7: 'indisponivel',
         8: 'indisponivel',
         9: 'indisponivel',
@@ -269,7 +268,6 @@ export function AdminChaleTab({
       };
     } catch {
       return {
-        6: 'indisponivel',
         7: 'indisponivel',
         8: 'indisponivel',
         9: 'indisponivel',
@@ -279,6 +277,39 @@ export function AdminChaleTab({
       };
     }
   });
+
+  // Ocupação indeterminada (ex: Chalé 06 com hóspede de permanência indeterminada - só desocupa ao clicar em Desocupar)
+  const [indeterminateOccupiedIds, setIndeterminateOccupiedIds] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem('lessa_admin_chale_indeterminate_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.map(Number).filter((n) => !isNaN(n));
+      }
+    } catch {}
+    return [6];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('lessa_admin_chale_indeterminate_v1', JSON.stringify(indeterminateOccupiedIds));
+    } catch {}
+  }, [indeterminateOccupiedIds]);
+
+  useEffect(() => {
+    let active = true;
+    getGlobalSetting('indeterminate_occupied_chale_ids', null).then((remoteIds) => {
+      if (!active) return;
+      if (Array.isArray(remoteIds)) {
+        setIndeterminateOccupiedIds(remoteIds.map(Number).filter((n) => !isNaN(n)));
+      } else {
+        updateGlobalSetting('indeterminate_occupied_chale_ids', indeterminateOccupiedIds);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -1095,10 +1126,11 @@ export function AdminChaleTab({
       });
 
       const reservation = matchingReservations[0] || null;
+      const isIndeterminateOccupied = indeterminateOccupiedIds.includes(unit.id);
       const isDateBlocked = (chaleBlockedDatesMap[unit.id] || []).includes(mapTargetDateStr);
       const isManualIndisponivel = statuses[unit.id] === 'indisponivel' || isDateBlocked;
-      const isPaidOrConfirmed = reservation && (reservation.status === 'paid' || reservation.status === 'confirmed');
-      const isPendingReservation = Boolean(reservation && !isPaidOrConfirmed);
+      const isPaidOrConfirmed = Boolean((reservation && (reservation.status === 'paid' || reservation.status === 'confirmed')) || isIndeterminateOccupied);
+      const isPendingReservation = Boolean(reservation && !(reservation.status === 'paid' || reservation.status === 'confirmed') && !isIndeterminateOccupied);
 
       let status: 'disponivel' | 'indisponivel' | 'ocupado' = 'disponivel';
       if (isPaidOrConfirmed) {
@@ -1115,10 +1147,11 @@ export function AdminChaleTab({
         capacity: unit.capacity,
         status,
         reservation,
-        isPendingReservation
+        isPendingReservation,
+        isIndeterminateOccupied
       };
     });
-  }, [allActiveReservations, manualStatuses, mapTargetDateStr]);
+  }, [allActiveReservations, manualStatuses, mapTargetDateStr, indeterminateOccupiedIds, chaleBlockedDatesMap]);
 
   const mapCountDisponiveis = chalesOnTargetDate.filter(c => c.status === 'disponivel').length;
   const mapCountOcupados = chalesOnTargetDate.filter(c => c.status === 'ocupado').length;
@@ -1159,7 +1192,8 @@ export function AdminChaleTab({
       });
 
       const reservation = matchingReservations[0] || null;
-      const isPaidOrConfirmed = reservation && (reservation.status === 'paid' || reservation.status === 'confirmed');
+      const isIndeterminateOccupied = indeterminateOccupiedIds.includes(unit.id);
+      const isPaidOrConfirmed = Boolean((reservation && (reservation.status === 'paid' || reservation.status === 'confirmed')) || isIndeterminateOccupied);
       const isDateBlocked = (chaleBlockedDatesMap[unit.id] || []).includes(mapTargetDateStr);
       const isManualIndisponivel = statuses[unit.id] === 'indisponivel' || isDateBlocked;
 
@@ -1176,10 +1210,11 @@ export function AdminChaleTab({
         type: unit.type,
         status,
         reservation,
-        isPendingReservation: Boolean(reservation && !isPaidOrConfirmed)
+        isPendingReservation: Boolean(reservation && !(reservation.status === 'paid' || reservation.status === 'confirmed') && !isIndeterminateOccupied),
+        isIndeterminateOccupied
       };
     });
-  }, [allActiveReservations, manualStatuses, mapTargetDateStr, chaleBlockedDatesMap]);
+  }, [allActiveReservations, manualStatuses, mapTargetDateStr, chaleBlockedDatesMap, indeterminateOccupiedIds]);
 
   // Filtragem
   const filteredChales = useMemo(() => {
@@ -1217,6 +1252,37 @@ export function AdminChaleTab({
   const countDisponiveis = chalesList.filter(c => c.status === 'disponivel').length;
   const countOcupados = chalesList.filter(c => c.status === 'ocupado').length;
   const countIndisponiveis = chalesList.filter(c => c.status === 'indisponivel').length;
+
+  // Toggle Ocupar / Desocupar com permanência indeterminada (ex: Chalé 06)
+  const handleToggleIndeterminateOccupy = async (chaleId: number, occupy: boolean) => {
+    const nextIds = occupy
+      ? Array.from(new Set([...indeterminateOccupiedIds, chaleId])).sort((a, b) => a - b)
+      : indeterminateOccupiedIds.filter((id) => id !== chaleId);
+
+    setIndeterminateOccupiedIds(nextIds);
+    const ok = await updateGlobalSetting('indeterminate_occupied_chale_ids', nextIds);
+    if (!ok) {
+      toast({
+        title: 'Erro ao atualizar ocupação no site',
+        description: 'Não foi possível sincronizar o status do chalé. Tente novamente.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (occupy && manualStatuses[chaleId] === 'indisponivel') {
+      const nextStatuses = { ...manualStatuses, [chaleId]: 'disponivel' as const };
+      setManualStatuses(nextStatuses);
+      const disabledIds = CHALE_UNITS.map((u) => u.id).filter((id) => nextStatuses[id] === 'indisponivel');
+      await updateGlobalSetting('disabled_chale_ids', disabledIds);
+    }
+
+    toast({
+      title: occupy
+        ? `Chalé ${String(chaleId).padStart(2, '0')} marcado como OCUPADO (Permanência Indeterminada)`
+        : `Chalé ${String(chaleId).padStart(2, '0')} desocupado e liberado no site`,
+    });
+  };
 
   // Toggle Bloquear / Liberar Manutenção (libera também bloqueio na data selecionada)
   const handleToggleBlock = async (chaleId: number) => {
@@ -2460,6 +2526,7 @@ export function AdminChaleTab({
     const isAvailable = unit.status === 'disponivel';
     const isMaintenance = unit.status === 'indisponivel';
     const isPending = Boolean(unit.isPendingReservation && unit.reservation);
+    const isIndeterminate = Boolean((unit as any).isIndeterminateOccupied);
     const res = unit.reservation;
 
     return (
@@ -2532,7 +2599,21 @@ export function AdminChaleTab({
 
         {/* CARD CONTENT */}
         <div className="p-4 space-y-3 flex-1 text-xs">
-          {(isOccupied || isPending) && res ? (
+          {isIndeterminate && !res ? (
+            <div className="space-y-3 py-3 text-center">
+              <div className="w-10 h-10 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto shadow-xs">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-black text-red-950 text-xs uppercase tracking-tight">
+                  Ocupado • Permanência Indeterminada
+                </p>
+                <p className="text-[11px] text-red-700 font-medium">
+                  Hóspede com permanência indeterminada. Só desocupa ao clicar em &quot;Desocupar&quot;.
+                </p>
+              </div>
+            </div>
+          ) : (isOccupied || isPending) && res ? (
             <div className="space-y-2.5">
               {isPending && (
                 <div className="bg-amber-100/80 border border-amber-300 text-amber-900 rounded-xl p-2 text-[10px] font-bold flex items-center gap-1.5 leading-snug">
@@ -2675,7 +2756,21 @@ export function AdminChaleTab({
 
         {/* CARD FOOTER ACTIONS */}
         <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-1.5 flex-wrap">
-          {(isOccupied || isPending) && res ? (
+          {isIndeterminate && !res ? (
+            <div className="w-full flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-red-800 uppercase">
+                Permanência indeterminada
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => handleToggleIndeterminateOccupy(unit.id, false)}
+                className="bg-teal-600 hover:bg-teal-700 text-white font-black text-xs h-8 px-3 rounded-lg cursor-pointer flex items-center gap-1"
+              >
+                <DoorOpen className="w-3.5 h-3.5" /> Desocupar
+              </Button>
+            </div>
+          ) : (isOccupied || isPending) && res ? (
             <>
               {isPending && (
                 <button
@@ -2752,6 +2847,15 @@ export function AdminChaleTab({
                     {chaleBlockedDatesMap[unit.id].length}
                   </span>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleIndeterminateOccupy(unit.id, true)}
+                className="text-[10px] font-black text-red-800 bg-red-100 hover:bg-red-200 border border-red-300 px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                title="Ocupar chalé por permanência indeterminada"
+              >
+                <Lock className="w-3 h-3" />
+                Ocupar
               </button>
               <button
                 type="button"
@@ -3558,7 +3662,7 @@ export function AdminChaleTab({
                       Capacidade Máx: 2 adultos (+ até 2 crianças)
                     </span>
 
-                    {isOccupied && res && (
+                    {isOccupied && res ? (
                       <Button
                         size="sm"
                         onClick={() => handleDesocuparChale(res)}
@@ -3568,7 +3672,27 @@ export function AdminChaleTab({
                         <DoorOpen className="w-3.5 h-3.5" />
                         Desocupar Chalé
                       </Button>
-                    )}
+                    ) : (unit as any).isIndeterminateOccupied ? (
+                      <Button
+                        size="sm"
+                        onClick={() => handleToggleIndeterminateOccupy(unit.id, false)}
+                        className="bg-teal-600 hover:bg-teal-700 text-white font-black text-xs uppercase tracking-wider rounded-xl h-9 px-3 shadow-xs flex items-center gap-1.5 border border-teal-700"
+                        title="Desocupar o chalé (permanência indeterminada) e torná-lo livre imediatamente"
+                      >
+                        <DoorOpen className="w-3.5 h-3.5" />
+                        Desocupar Chalé
+                      </Button>
+                    ) : isAvailable ? (
+                      <Button
+                        size="sm"
+                        onClick={() => handleToggleIndeterminateOccupy(unit.id, true)}
+                        className="bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-xl h-9 px-3 shadow-xs flex items-center gap-1.5 border border-red-700"
+                        title="Marcar este chalé como ocupado por permanência indeterminada"
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        Ocupar Chalé
+                      </Button>
+                    ) : null}
                     <div className="flex items-center gap-2 flex-wrap">
                       <Button
                         variant="outline"

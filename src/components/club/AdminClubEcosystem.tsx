@@ -144,6 +144,8 @@ import {
   renderSiteTermsHtml,
   printDocumentHtml,
   findMemberOrSubscriptionByQuery,
+  findExtendedClubSearchMatches,
+  findSourceSubscriptionByCpf,
   scoreSearchMatch,
   formatCurrency,
   formatDateBR,
@@ -3507,10 +3509,10 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
     XLSX.writeFile(wb, `Relatorio_Lessa_Club_${reportType}.xlsx`);
   };
 
-  // Quick search results
+  // Quick search results (inclui ativos, inativos, lixeira, base Labcard excluída e pedidos de vinculação)
   const quickSearchResults = useMemo(() => {
     if (!state || !quickQuery.trim()) return [];
-    return findMemberOrSubscriptionByQuery(state, quickQuery);
+    return findExtendedClubSearchMatches(state, quickQuery);
   }, [state, quickQuery]);
 
   // Calculate preview monthly total in Manual Registration Modal
@@ -7429,11 +7431,15 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           <div className="pt-1">
             {quickSearchResults.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto">
-                {quickSearchResults.slice(0, 30).map(({ member, subscription }, idx) => (
+                {quickSearchResults.slice(0, 30).map(({ member, subscription, matchKind, linkRequest }, idx) => (
                   <div
-                    key={`${subscription.id}_${member.id}_${idx}`}
+                    key={`${subscription.id}_${member.id}_${matchKind}_${idx}`}
                     className={`rounded-xl border-2 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden ${
-                      subscription.status === 'ACTIVE'
+                      matchKind === 'LINK_REQUEST'
+                        ? 'border-indigo-400 bg-indigo-50/60'
+                        : matchKind === 'TRASH' || matchKind === 'LABCARD_DELETED'
+                        ? 'border-slate-400 bg-slate-50'
+                        : subscription.status === 'ACTIVE'
                         ? 'border-emerald-500 bg-emerald-50/60'
                         : subscription.status === 'PENDING_TRANSFER'
                         ? 'border-amber-400 bg-amber-50/60'
@@ -7442,22 +7448,36 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                   >
                     <div className="min-w-0 flex-1 break-words">
                       <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                        <Badge
-                          className={
-                            subscription.status === 'ACTIVE'
-                              ? 'bg-emerald-600 text-white text-[10px]'
+                        {matchKind === 'LINK_REQUEST' ? (
+                          <Badge className="bg-indigo-600 text-white text-[10px]">
+                            ⏳ PEDIDO DE VINCULAÇÃO ({linkRequest?.status === 'PENDING' ? 'PENDENTE' : linkRequest?.status === 'APPROVED' ? 'APROVADO' : 'RECUSADO'})
+                          </Badge>
+                        ) : matchKind === 'TRASH' ? (
+                          <Badge className="bg-slate-700 text-white text-[10px]">
+                            🗑️ NA LIXEIRA
+                          </Badge>
+                        ) : matchKind === 'LABCARD_DELETED' ? (
+                          <Badge className="bg-slate-700 text-white text-[10px]">
+                            📦 CADASTRO EXCLUÍDO (LABCARD)
+                          </Badge>
+                        ) : (
+                          <Badge
+                            className={
+                              subscription.status === 'ACTIVE'
+                                ? 'bg-emerald-600 text-white text-[10px]'
+                                : !subscription.transferCompleted && subscription.status === 'PENDING_TRANSFER'
+                                ? 'bg-amber-600 text-white text-[10px]'
+                                : 'bg-rose-600 text-white text-[10px]'
+                            }
+                          >
+                            {subscription.status === 'ACTIVE'
+                              ? 'ATIVO • LIBERADO'
                               : !subscription.transferCompleted && subscription.status === 'PENDING_TRANSFER'
-                              ? 'bg-amber-600 text-white text-[10px]'
-                              : 'bg-rose-600 text-white text-[10px]'
-                          }
-                        >
-                          {subscription.status === 'ACTIVE'
-                            ? 'ATIVO • LIBERADO'
-                            : !subscription.transferCompleted && subscription.status === 'PENDING_TRANSFER'
-                            ? 'PENDENTE P/ TRANSFERÊNCIA'
-                            : 'INATIVO / AGUARDANDO'}
-                        </Badge>
-                        {subscription.transferCompleted && (
+                              ? 'PENDENTE P/ TRANSFERÊNCIA'
+                              : 'INATIVO / AGUARDANDO'}
+                          </Badge>
+                        )}
+                        {subscription.transferCompleted && matchKind === 'ACTIVE_OR_LISTED' && (
                           <Badge className="bg-teal-600 text-white text-[10px]">
                             ✓ TRANSFERÊNCIA CONCLUÍDA
                           </Badge>
@@ -7474,25 +7494,42 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         <strong>{member.cpf || subscription.holderCpf}</strong> •{' '}
                         {member.planCycleLabel}
                       </p>
-                      {member.role === 'DEPENDENTE' && (
+                      {(member.role === 'DEPENDENTE' || matchKind === 'LINK_REQUEST') && (
                         <p className="text-[11px] font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 mt-1.5 flex items-center gap-1.5 shadow-xs">
-                          👥 Dependente vinculado ao Titular: <strong>{subscription.holderName}</strong> (Cartão #{subscription.subscriptionCode})
+                          👥 {matchKind === 'LINK_REQUEST' ? 'Solicitado como dependente de:' : 'Dependente vinculado ao Titular:'}{' '}
+                          <strong>{subscription.holderName}</strong> (Cartão #{subscription.subscriptionCode})
                         </p>
                       )}
                     </div>
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shrink-0">
+                      {matchKind === 'LINK_REQUEST' && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setLinkRequestsModalOpen(true);
+                            setQuickQuery('');
+                          }}
+                          className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shrink-0"
+                        >
+                          Analisar Vinculação
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         onClick={() => {
                           setSelectedSubForDetail(subscription);
-                          setClientDetailTool('DADOS_CADASTRAIS');
+                          setClientDetailTool(matchKind === 'LABCARD_DELETED' || matchKind === 'TRASH' ? 'FINANCEIRO_CLIENTE' : 'DADOS_CADASTRAIS');
                           setQuickQuery('');
                         }}
                         className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shrink-0"
                       >
-                        {member.role === 'DEPENDENTE' ? 'Abrir Cadastro do Titular' : 'Abrir Cadastro / Situação'}
+                        {matchKind === 'LABCARD_DELETED' || matchKind === 'TRASH'
+                          ? 'Ver Cadastro / Mensalidades'
+                          : member.role === 'DEPENDENTE'
+                          ? 'Abrir Cadastro do Titular'
+                          : 'Abrir Cadastro / Situação'}
                       </Button>
-                      {member.role === 'DEPENDENTE' && (
+                      {member.role === 'DEPENDENTE' && matchKind === 'ACTIVE_OR_LISTED' && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -13780,11 +13817,15 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
             </div>
             {quickSearchResults.length > 0 ? (
               <div className="space-y-2 max-h-80 overflow-y-auto">
-                {quickSearchResults.slice(0, 30).map(({ member, subscription }, idx) => (
+                {quickSearchResults.slice(0, 30).map(({ member, subscription, matchKind }, idx) => (
                   <div
-                    key={`${subscription.id}_${member.id}_${idx}`}
+                    key={`${subscription.id}_${member.id}_${matchKind}_${idx}`}
                     className={`rounded-2xl border-2 p-4 flex items-center justify-between gap-3 ${
-                      subscription.status === 'ACTIVE'
+                      matchKind === 'LINK_REQUEST'
+                        ? 'border-indigo-400 bg-indigo-50/50'
+                        : matchKind === 'TRASH' || matchKind === 'LABCARD_DELETED'
+                        ? 'border-slate-400 bg-slate-50'
+                        : subscription.status === 'ACTIVE'
                         ? 'border-emerald-500 bg-emerald-50/50'
                         : subscription.status === 'PENDING_TRANSFER'
                         ? 'border-amber-400 bg-amber-50/50'
@@ -13792,22 +13833,30 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                     }`}
                   >
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge
-                          className={
-                            subscription.status === 'ACTIVE'
-                              ? 'bg-emerald-600 text-white'
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        {matchKind === 'LINK_REQUEST' ? (
+                          <Badge className="bg-indigo-600 text-white">PEDIDO DE VINCULAÇÃO</Badge>
+                        ) : matchKind === 'TRASH' ? (
+                          <Badge className="bg-slate-700 text-white">🗑️ NA LIXEIRA</Badge>
+                        ) : matchKind === 'LABCARD_DELETED' ? (
+                          <Badge className="bg-slate-700 text-white">📦 EXCLUÍDO (LABCARD)</Badge>
+                        ) : (
+                          <Badge
+                            className={
+                              subscription.status === 'ACTIVE'
+                                ? 'bg-emerald-600 text-white'
+                                : subscription.status === 'PENDING_TRANSFER'
+                                ? 'bg-amber-600 text-white'
+                                : 'bg-rose-600 text-white'
+                            }
+                          >
+                            {subscription.status === 'ACTIVE'
+                              ? 'STATUS: ATIVO (LIBERADO)'
                               : subscription.status === 'PENDING_TRANSFER'
-                              ? 'bg-amber-600 text-white'
-                              : 'bg-rose-600 text-white'
-                          }
-                        >
-                          {subscription.status === 'ACTIVE'
-                            ? 'STATUS: ATIVO (LIBERADO)'
-                            : subscription.status === 'PENDING_TRANSFER'
-                            ? 'STATUS: PENDENTE P/ TRANSFERÊNCIA'
-                            : 'STATUS: INATIVO'}
-                        </Badge>
+                              ? 'STATUS: PENDENTE P/ TRANSFERÊNCIA'
+                              : 'STATUS: INATIVO'}
+                          </Badge>
+                        )}
                         <Badge variant="outline" className="text-xs font-bold">
                           {member.role === 'TITULAR' ? '👑 TITULAR' : '👥 DEPENDENTE'}
                         </Badge>
@@ -13819,13 +13868,25 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                         Cartão #{member.cardNumber} • CPF: {member.cpf || subscription.holderCpf} •{' '}
                         {member.planCycleLabel}
                       </p>
-                      {member.role === 'DEPENDENTE' && (
+                      {(member.role === 'DEPENDENTE' || matchKind === 'LINK_REQUEST') && (
                         <p className="text-[11px] font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 mt-1.5 inline-flex items-center gap-1.5">
-                          👥 Dependente vinculado ao Titular: <strong>{subscription.holderName}</strong> (Cartão #{subscription.subscriptionCode})
+                          👥 {matchKind === 'LINK_REQUEST' ? 'Solicitado como dependente de:' : 'Dependente vinculado ao Titular:'} <strong>{subscription.holderName}</strong> (Cartão #{subscription.subscriptionCode})
                         </p>
                       )}
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-1.5">
+                      {matchKind === 'LINK_REQUEST' && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setQuickSearchOpen(false);
+                            setLinkRequestsModalOpen(true);
+                          }}
+                          className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs"
+                        >
+                          Analisar Vinculação
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         onClick={() => {
@@ -18440,6 +18501,89 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                       </button>
                     </div>
                   </div>
+
+                  {/* HISTÓRICO SEPARADO DE MENSALIDADES DE DEPENDENTES VINCULADOS (CADASTROS DE ORIGEM) */}
+                  {(selectedSubForDetail.transferredDependentInvoices || []).length > 0 && (() => {
+                    const grouped = new Map<string, { name: string; cpf: string; code: string; items: typeof selectedSubForDetail.transferredDependentInvoices }>();
+                    for (const inv of selectedSubForDetail.transferredDependentInvoices || []) {
+                      const key = `${inv.originSubscriptionCode || inv.subscriptionCode}_${inv.originMemberCpf || inv.holderCpf}`;
+                      const existing = grouped.get(key) || {
+                        name: inv.originMemberName || inv.holderName || 'Dependente',
+                        cpf: inv.originMemberCpf || inv.holderCpf || '',
+                        code: inv.originSubscriptionCode || inv.subscriptionCode || '',
+                        items: [],
+                      };
+                      existing.items!.push(inv);
+                      grouped.set(key, existing);
+                    }
+                    return (
+                      <div className="rounded-lg border-2 border-indigo-200 bg-indigo-50/40 p-3 space-y-3">
+                        <div>
+                          <h5 className="text-xs font-black uppercase text-indigo-950 flex items-center gap-1.5">
+                            <History className="w-4 h-4 text-indigo-700" />
+                            Histórico de Mensalidades Anteriores dos Dependentes Vinculados (Separado p/ Análise)
+                          </h5>
+                          <p className="text-[11px] text-indigo-900/80">
+                            Mensalidades trazidas do cadastro antigo de cada dependente antes da vinculação. Use esta referência para conferir até qual mês foi pago antes de gerar novas faturas unificadas.
+                          </p>
+                        </div>
+                        {Array.from(grouped.entries()).map(([gKey, grp]) => (
+                          <div key={gKey} className="rounded-md border border-indigo-200 bg-white overflow-hidden">
+                            <div className="px-3 py-2 bg-indigo-100/70 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-black text-indigo-950">
+                                👤 {grp.name} {grp.cpf ? `• CPF: ${grp.cpf}` : ''}
+                              </span>
+                              <span className="font-mono text-[11px] font-bold text-indigo-800">
+                                Cadastro de origem: #{grp.code} ({grp.items?.length || 0} mensalidade(s))
+                              </span>
+                            </div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-[11px]">
+                                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                  <tr>
+                                    <th className="py-1.5 px-2.5 text-left">Referência</th>
+                                    <th className="py-1.5 px-2.5 text-left">Vencimento</th>
+                                    <th className="py-1.5 px-2.5 text-left">Valor</th>
+                                    <th className="py-1.5 px-2.5 text-left">Status</th>
+                                    <th className="py-1.5 px-2.5 text-left">Pagamento</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {(grp.items || []).map((tInv) => (
+                                    <tr key={tInv.id} className="hover:bg-slate-50">
+                                      <td className="py-1.5 px-2.5 font-bold text-slate-800">
+                                        {tInv.referenceMonth || '—'} {tInv.description ? `• ${tInv.description}` : ''}
+                                      </td>
+                                      <td className="py-1.5 px-2.5 font-mono text-slate-700">
+                                        {tInv.dueDate ? formatDateBR(tInv.dueDate) : '—'}
+                                      </td>
+                                      <td className="py-1.5 px-2.5 font-bold text-slate-900">
+                                        {formatCurrency(tInv.amount)}
+                                      </td>
+                                      <td className="py-1.5 px-2.5">
+                                        <span className={`px-1.5 py-0.5 rounded font-black text-[10px] ${
+                                          tInv.status === 'PAID'
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : tInv.status === 'OVERDUE'
+                                            ? 'bg-rose-100 text-rose-800'
+                                            : 'bg-amber-100 text-amber-800'
+                                        }`}>
+                                          {tInv.status === 'PAID' ? 'PAGA' : tInv.status === 'OVERDUE' ? 'VENCIDA' : tInv.status === 'CANCELLED' ? 'CANCELADA' : 'EM ABERTO'}
+                                        </span>
+                                      </td>
+                                      <td className="py-1.5 px-2.5 text-slate-600">
+                                        {tInv.paidAt ? `Pago em ${formatDateBR(tInv.paidAt.slice(0, 10))}` : tInv.paymentMethod || '—'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* BARRA INFERIOR COM OS 4 BOTÕES AZUIS (IDÊNTICA À IMAGEM ENVIADA) */}
                   <div className="bg-[#e8f4f8] border border-[#bce8f1] rounded-md p-3 flex flex-wrap items-center justify-center gap-3">
@@ -27688,42 +27832,105 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                       </Badge>
                     </div>
 
-                    <div className="rounded-lg bg-white border border-slate-200 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Dependente Solicitado</span>
-                        <div className="font-black text-slate-900">{req.targetName}</div>
-                        <div className="font-mono text-[11px] text-slate-600">
-                          CPF: {req.targetCpf} • {req.kinship || 'Dependente'}
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Cadastro de Origem</span>
-                        {req.sourceSubscriptionCode ? (
-                          <>
-                            <div className="font-bold text-amber-800">
-                              Cartão #{req.sourceSubscriptionCode} ({req.sourceMemberRole === 'DEPENDENTE' ? 'Dependente' : 'Titular Avulso'})
+                    {(() => {
+                      const resolvedSource = state
+                        ? findSourceSubscriptionByCpf(state, cleanDigits(req.targetCpf), sub.id)
+                        : null;
+                      const srcSub = resolvedSource?.subscription;
+                      const srcCode = req.sourceSubscriptionCode || srcSub?.subscriptionCode;
+                      const srcHolder = req.sourceHolderName || srcSub?.holderName;
+                      const srcRole = req.sourceMemberRole || resolvedSource?.member?.role;
+                      const srcPlan = req.sourceModalityName || resolvedSource?.member?.planCycleLabel || srcSub?.planSummaryLabel;
+                      const srcInvoices = (srcSub?.invoices && srcSub.invoices.length > 0 ? srcSub.invoices : req.sourceInvoicesSnapshot) || [];
+                      const paidCount = srcInvoices.filter((i) => i.status === 'PAID').length;
+                      const openCount = srcInvoices.filter((i) => i.status === 'PENDING' || i.status === 'OVERDUE').length;
+                      const holderInvoices = sub.invoices || [];
+                      const holderPaidCount = holderInvoices.filter((i) => i.status === 'PAID').length;
+
+                      return (
+                        <div className="rounded-lg bg-white border border-slate-200 p-3 space-y-2.5 text-xs">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] font-bold uppercase text-slate-400 block">Dependente Solicitado</span>
+                              <div className="font-black text-slate-900">{req.targetName}</div>
+                              <div className="font-mono text-[11px] text-slate-600">
+                                CPF: {req.targetCpf} • {req.kinship || 'Dependente'}
+                              </div>
                             </div>
-                            <div className="text-[11px] text-slate-600">
-                              Titular atual: {req.sourceHolderName || '—'}
+                            <div>
+                              <span className="text-[10px] font-bold uppercase text-slate-400 block">Cadastro de Origem</span>
+                              {srcCode ? (
+                                <>
+                                  <div className="font-bold text-amber-800">
+                                    Cartão #{srcCode} ({srcRole === 'DEPENDENTE' ? 'Dependente' : 'Titular Avulso'})
+                                    {resolvedSource?.originKind === 'LABCARD_DELETED' ? ' • Excluído/Labcard' : resolvedSource?.originKind === 'TRASH' ? ' • Lixeira' : ''}
+                                  </div>
+                                  <div className="text-[11px] text-slate-600">
+                                    Titular atual: {srcHolder || '—'} {srcPlan ? `• ${srcPlan}` : ''}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="text-[11px] text-slate-500">
+                                  Não encontrado em outro cadastro (será incluído como novo dependente)
+                                </div>
+                              )}
                             </div>
-                          </>
-                        ) : (
-                          <div className="text-[11px] text-slate-500">
-                            Não encontrado em outro cadastro (será incluído como novo dependente)
                           </div>
-                        )}
-                      </div>
-                      {req.notes && (
-                        <div className="sm:col-span-2 pt-1 border-t border-slate-100 text-[11px] text-slate-700">
-                          <strong>Obs. do titular:</strong> {req.notes}
+
+                          {/* Mensalidades separadas para análise antes de aprovar e gerar unificadas */}
+                          {(srcInvoices.length > 0 || holderInvoices.length > 0) && (
+                            <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                              <div className="rounded-md bg-emerald-50/70 border border-emerald-200 p-2 space-y-1">
+                                <div className="font-black text-emerald-950">
+                                  Mensalidades do Titular (#{sub.subscriptionCode}):
+                                </div>
+                                <div className="text-emerald-900">
+                                  {holderInvoices.length === 0
+                                    ? 'Nenhuma mensalidade registrada'
+                                    : `${holderPaidCount} paga(s) de ${holderInvoices.length} • Última: ${holderInvoices[holderInvoices.length - 1]?.referenceMonth || formatDateBR(holderInvoices[holderInvoices.length - 1]?.dueDate || '')}`}
+                                </div>
+                              </div>
+                              <div className="rounded-md bg-amber-50/70 border border-amber-200 p-2 space-y-1">
+                                <div className="font-black text-amber-950">
+                                  Mensalidades Anteriores do Dependente ({srcCode ? `#${srcCode}` : 'Origem'}):
+                                </div>
+                                {srcInvoices.length === 0 ? (
+                                  <div className="text-amber-900/80">Nenhuma mensalidade encontrada no cadastro de origem</div>
+                                ) : (
+                                  <div className="space-y-1">
+                                    <div className="font-bold text-amber-900">
+                                      {paidCount} paga(s) • {openCount} em aberto/vencida(s) (Total: {srcInvoices.length})
+                                    </div>
+                                    <div className="max-h-24 overflow-y-auto space-y-0.5 pr-1">
+                                      {srcInvoices.map((inv) => (
+                                        <div key={inv.id} className="flex items-center justify-between gap-2 text-[10px] bg-white/80 px-1.5 py-0.5 rounded border border-amber-200/70">
+                                          <span className="font-mono">{inv.referenceMonth || formatDateBR(inv.dueDate)}</span>
+                                          <span className="font-bold">{formatCurrency(inv.amount)}</span>
+                                          <span className={inv.status === 'PAID' ? 'text-emerald-700 font-black' : inv.status === 'OVERDUE' ? 'text-rose-700 font-black' : 'text-amber-700 font-bold'}>
+                                            {inv.status === 'PAID' ? 'PAGA' : inv.status === 'OVERDUE' ? 'VENCIDA' : 'ABERTA'}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {req.notes && (
+                            <div className="pt-1 border-t border-slate-100 text-[11px] text-slate-700">
+                              <strong>Obs. do titular:</strong> {req.notes}
+                            </div>
+                          )}
+                          {req.reviewNote && !isPending && (
+                            <div className="pt-1 border-t border-slate-100 text-[11px] text-slate-600 italic">
+                              <strong>Nota do ADM ({req.reviewedBy}):</strong> {req.reviewNote}
+                            </div>
+                          )}
                         </div>
-                      )}
-                      {req.reviewNote && !isPending && (
-                        <div className="sm:col-span-2 pt-1 border-t border-slate-100 text-[11px] text-slate-600 italic">
-                          <strong>Nota do ADM ({req.reviewedBy}):</strong> {req.reviewNote}
-                        </div>
-                      )}
-                    </div>
+                      );
+                    })()}
 
                     {isPending && (
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">

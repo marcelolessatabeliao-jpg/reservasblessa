@@ -548,17 +548,23 @@ export async function getBookedChaleIds(
   outDate?: string | null,
   excludeOrderId?: string | null
 ): Promise<number[]> {
-  // Chalés indisponíveis por padrão (6 de alvenaria onde apenas 5 estão disponíveis -> Chalé 06 indisponível; e todos os 6 de vidro 07-12 indisponíveis)
-  const defaultUnavailable = [6, 7, 8, 9, 10, 11, 12];
+  // Chalés indisponíveis por padrão (Chalés 07-12 Coleção Fundadores / Harmonia indisponíveis; Chalé 06 tem ocupação indeterminada)
+  const defaultUnavailable = [7, 8, 9, 10, 11, 12];
   
   try {
-    const [customDisabled, blockedDatesMap] = await Promise.all([
+    const [customDisabled, indeterminateOccupied, blockedDatesMap] = await Promise.all([
       getGlobalSetting('disabled_chale_ids', defaultUnavailable),
+      getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
       getChaleBlockedDatesMap()
     ]);
-    const bookedIds: number[] = Array.isArray(customDisabled) 
-      ? customDisabled.map(Number).filter(n => !isNaN(n)) 
-      : [...defaultUnavailable];
+    const bookedIds: number[] = [
+      ...(Array.isArray(customDisabled)
+        ? customDisabled.map(Number).filter(n => !isNaN(n))
+        : [...defaultUnavailable]),
+      ...(Array.isArray(indeterminateOccupied)
+        ? indeterminateOccupied.map(Number).filter(n => !isNaN(n))
+        : [6]),
+    ];
 
     if (!date) return Array.from(new Set(bookedIds));
 

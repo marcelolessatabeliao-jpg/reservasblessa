@@ -707,7 +707,7 @@ export default function Admin() {
   const agendaMovementsCount = unseenAgendaItems.length;
 
   const [targetDate, setTargetDate] = useState<Date>(new Date());
-  const [totalQuads, setTotalQuads] = useState<number>(3);
+  const [totalQuads, setTotalQuads] = useState<number>(5);
   const [disableFutebolSabao, setDisableFutebolSabao] = useState(false);
   const [disablePesca, setDisablePesca] = useState(false);
   const [parkClosedDates, setParkClosedDates] = useState<string[]>([]);
@@ -3133,54 +3133,20 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Priority Control - Moved to bottom */}
-        <div className="bg-amber-50 md:p-6 p-4 rounded-3xl border-2 border-amber-300 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4 mt-8">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-amber-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-amber-900/20">
-              <Bike className="w-6 h-6" />
+        {/* Configuração de Frota e Valores movida para a aba Bloqueios */}
+        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 flex-wrap mt-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-amber-100 text-amber-800 rounded-xl flex items-center justify-center shrink-0">
+              <Bike className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs md:text-sm font-black text-amber-950 uppercase tracking-wider">Capacidade Prioritária do Sistema</h3>
-              <p className="text-[10px] text-amber-800 font-bold uppercase tracking-tighter">Define o total de quadriciclos disponíveis em todos os sites</p>
+              <p className="text-xs font-black text-slate-800 uppercase tracking-wide">
+                Frota atual: {totalQuads} quadriciclo(s) • Máx. 2 pessoas/quad
+              </p>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Para alterar a quantidade de quadriciclos, capacidade de pessoas ou valores, acesse a aba <strong>Bloqueios</strong>.
+              </p>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col relative" onClick={() => {
-              if(!isCapacityUnlocked) {
-                 if (window.confirm("ATENÇÃO: A alteração da capacidade mestre impactará todas as reservas futuras (site aberto ou painel). Deseja desbloquear a edição?")) {
-                    setIsCapacityUnlocked(true);
-                 }
-              }
-            }}>
-              <span className="text-[9px] font-black text-amber-700 uppercase ml-1 mb-1">Total Disponível</span>
-              <input 
-                type="number" 
-                value={totalQuads} 
-                disabled={!isCapacityUnlocked}
-                onChange={(e) => setTotalQuads(Number(e.target.value))}
-                className={cn("w-24 h-11 rounded-xl border-2 px-4 text-center font-black transition-all outline-none", isCapacityUnlocked ? "border-amber-400 text-amber-900 focus:border-amber-500 bg-white shadow-inner" : "border-amber-200 text-amber-900/50 bg-amber-100/50 cursor-not-allowed")}
-              />
-              {!isCapacityUnlocked && <div className="absolute inset-0 cursor-pointer z-10" title="Clique para desbloquear a edição"></div>}
-            </div>
-            <Button 
-              disabled={!isCapacityUnlocked}
-              onClick={async () => {
-                const safeTotal = Math.max(1, Number(totalQuads) || 3);
-                setTotalQuads(safeTotal);
-                const ok = await updateGlobalSetting('total_quads', safeTotal);
-                if (ok) {
-                   window.dispatchEvent(new CustomEvent('global_setting_updated', { detail: { key: 'total_quads', value: safeTotal } }));
-                   toast({
-                     title: "✓ Capacidade Mestre Atualizada!",
-                     description: `Agora são ${safeTotal} quadriciclo(s) por horário (máx. 2 pessoas/quad) em todo o site de reservas e painel admin.`,
-                   });
-                   setIsCapacityUnlocked(false);
-                } else toast({ title: "Erro ao atualizar", variant: "destructive" });
-              }}
-              className={cn("h-11 px-6 rounded-xl text-white font-black shadow-lg active:scale-95 transition-all text-[11px] uppercase cursor-pointer", isCapacityUnlocked ? "bg-amber-600 hover:bg-amber-700 shadow-amber-900/20" : "bg-amber-400 opacity-50 cursor-not-allowed")}
-            >
-              Salvar Alteração Master
-            </Button>
           </div>
         </div>
       </div>
