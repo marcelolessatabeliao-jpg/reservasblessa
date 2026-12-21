@@ -934,6 +934,120 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
     [allDependentLinkRequests]
   );
 
+  const handleChangeDependentCategory = async (
+    sub: ClubSubscription,
+    depId: string,
+    newModalityCode: string
+  ) => {
+    if (!state) return;
+    const baseSub = (state.subscriptions || []).find((s) => s.id === sub.id) || sub;
+    const dep = (baseSub.members || []).find((m) => m.id === depId);
+    if (!dep) return;
+    const newMod =
+      (state.modalities || []).find((m) => m.code === newModalityCode) || state.modalities?.[0];
+    if (!newMod) return;
+
+    const newAddMonthly =
+      baseSub.billingCycle === 'ANNUAL' ? newMod.annualInstallment : newMod.monthlyPrice;
+    const oldMonthly = dep.monthlyValue || 0;
+    const nowIso = new Date().toISOString();
+
+    const updatedMembers = (baseSub.members || []).map((m) =>
+      m.id === depId
+        ? {
+            ...m,
+            modalityCode: newMod.code,
+            modalityName: newMod.name,
+            planCycleLabel: `${newMod.name} (${baseSub.billingCycle === 'ANNUAL' ? 'Anual' : 'Mensal'})`,
+            monthlyValue: newAddMonthly,
+            frontCardUrl: newMod.dependentFrontCardUrl || newMod.frontCardUrl || m.frontCardUrl,
+            backCardUrl: newMod.dependentBackCardUrl || newMod.backCardUrl || m.backCardUrl,
+          }
+        : m
+    );
+
+    const newMonthlyTotal = Math.max(
+      0,
+      Number((baseSub.monthlyEquivalent - oldMonthly + newAddMonthly).toFixed(2))
+    );
+
+    const updatedSub: ClubSubscription = {
+      ...baseSub,
+      members: updatedMembers,
+      monthlyEquivalent: newMonthlyTotal,
+      totalContractValue:
+        baseSub.billingCycle === 'ANNUAL' ? Number((newMonthlyTotal * 12).toFixed(2)) : newMonthlyTotal,
+      isModifiedFromSeed: true,
+      updatedAt: nowIso,
+    };
+
+    const nextState: ClubDatabaseState = {
+      ...state,
+      subscriptions: (state.subscriptions || []).map((s) => (s.id === updatedSub.id ? updatedSub : s)),
+      updatedAt: nowIso,
+    };
+
+    setState(nextState);
+    setSelectedSubForDetail(updatedSub);
+    const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf;
+    if (permCode) {
+      await saveMemberPermanentDocs(permCode, updatedSub, 'CHANGE_DEPENDENT_CATEGORY');
+    }
+    await persist(nextState, { waitForCloud: true });
+    toast({
+      title: 'Categoria do dependente atualizada!',
+      description: `${dep.fullName} agora é ${newMod.name} (${formatCurrency(newAddMonthly)}/mês).`,
+    });
+  };
+
+  const handleDeleteDependentFromSub = async (sub: ClubSubscription, dep: ClubMember) => {
+    if (!state) return;
+    if (
+      !window.confirm(
+        `Tem certeza que deseja excluir o dependente "${dep.fullName}" (Cartão #${dep.cardNumber}) deste cadastro?`
+      )
+    ) {
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const baseSub = (state.subscriptions || []).find((s) => s.id === sub.id) || sub;
+    const depCardTrim = String(dep.cardNumber || '').trim();
+    const updatedMembers = (baseSub.members || []).filter(
+      (m) => m.id !== dep.id && (!depCardTrim || String(m.cardNumber || '').trim() !== depCardTrim)
+    );
+    const removedMonthly = dep.monthlyValue || 0;
+    const newMonthlyTotal = Math.max(
+      0,
+      Number((baseSub.monthlyEquivalent - removedMonthly).toFixed(2))
+    );
+
+    const updatedSub: ClubSubscription = {
+      ...baseSub,
+      members: updatedMembers,
+      monthlyEquivalent: newMonthlyTotal,
+      totalContractValue:
+        baseSub.billingCycle === 'ANNUAL' ? Number((newMonthlyTotal * 12).toFixed(2)) : newMonthlyTotal,
+      updatedAt: nowIso,
+      isModifiedFromSeed: true,
+    };
+
+    const nextState: ClubDatabaseState = {
+      ...state,
+      subscriptions: (state.subscriptions || []).map((s) => (s.id === updatedSub.id ? updatedSub : s)),
+      updatedAt: nowIso,
+    };
+
+    setState(nextState);
+    setSelectedSubForDetail(updatedSub);
+    const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf;
+    if (permCode) {
+      await saveMemberPermanentDocs(permCode, updatedSub, 'REMOVE_DEPENDENT');
+    }
+    await persist(nextState, { waitForCloud: true });
+    toast({ title: `Dependente "${dep.fullName}" removido do cadastro.` });
+  };
+
   const handleReviewDependentLinkRequest = async (
     subscriptionId: string,
     requestId: string,
@@ -15223,13 +15337,61 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                       >
                                         Tornar Titular Individual
                                       </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          handleDeleteDependentFromSub(selectedSubForDetail, m)
+                                        }
+                                        className="h-6 px-2 text-[10px] font-bold border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer flex items-center gap-1"
+                                        title="Excluir este dependente do cadastro"
+                                      >
+                                        <Trash2 className="w-2.5 h-2.5" /> Excluir
+                                      </Button>
                                     </>
                                   )}
                                 </div>
                               </div>
-                              <div className="text-emerald-900 font-bold">
-                                Plano: {m.planCycleLabel || m.modalityName}
-                              </div>
+                              {isDep ? (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-emerald-900 font-bold text-[11px]">Categoria:</span>
+                                  <select
+                                    value={m.modalityCode || ''}
+                                    onChange={(e) =>
+                                      handleChangeDependentCategory(
+                                        selectedSubForDetail,
+                                        m.id,
+                                        e.target.value
+                                      )
+                                    }
+                                    className="h-7 rounded-lg border border-emerald-300 bg-emerald-50/70 px-2 text-[11px] font-bold text-emerald-950 cursor-pointer"
+                                    title="Alterar categoria / modalidade deste dependente"
+                                  >
+                                    {!(state.modalities || []).some((mod) => mod.code === m.modalityCode) && (
+                                      <option value={m.modalityCode || ''}>
+                                        {m.planCycleLabel || m.modalityName || 'Categoria atual'}
+                                      </option>
+                                    )}
+                                    {(state.modalities || []).map((mod) => (
+                                      <option key={mod.code} value={mod.code}>
+                                        {mod.name} —{' '}
+                                        {mod.isFreeTier
+                                          ? 'GRATUITO'
+                                          : `${formatCurrency(
+                                              selectedSubForDetail.billingCycle === 'ANNUAL'
+                                                ? mod.annualInstallment
+                                                : mod.monthlyPrice
+                                            )}/mês`}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <div className="text-emerald-900 font-bold">
+                                  Plano: {m.planCycleLabel || m.modalityName}
+                                </div>
+                              )}
                               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                                 <span>
                                   Cartão: <strong className="font-mono text-slate-700">{m.cardNumber}</strong> • CPF: {m.cpf || '-'}
@@ -22430,65 +22592,18 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                       }}
                                       className="text-xs font-bold border-amber-600 text-amber-900 hover:bg-amber-100 h-8"
                                     >
-                                      ⚡ {isEditingModality ? 'Fechar Edição' : 'Tornar Pagante / Alterar Modalidade'}
+                                      ⚡ {isEditingModality ? 'Fechar Edição' : 'Alterar Categoria / Modalidade'}
                                     </Button>
 
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={async () => {
-                                      const nowIso = new Date().toISOString();
-                                      const baseSub =
-                                        (state.subscriptions || []).find((s) => s.id === selectedSubForDetail.id) ||
-                                        selectedSubForDetail;
-                                      const depCardTrim = String(dep.cardNumber || '').trim();
-                                      const updatedMembers = (baseSub.members || []).filter(
-                                        (m) =>
-                                          m.id !== dep.id &&
-                                          (!depCardTrim || String(m.cardNumber || '').trim() !== depCardTrim)
-                                      );
-                                      const removedMonthly = dep.monthlyValue || 0;
-                                      const newMonthlyTotal = Math.max(
-                                        0,
-                                        Number(
-                                          (
-                                            baseSub.monthlyEquivalent -
-                                            removedMonthly
-                                          ).toFixed(2)
-                                        )
-                                      );
-                                      const updatedSub: ClubSubscription = {
-                                        ...baseSub,
-                                        members: updatedMembers,
-                                        monthlyEquivalent: newMonthlyTotal,
-                                        totalContractValue:
-                                          baseSub.billingCycle === 'ANNUAL'
-                                            ? Number((newMonthlyTotal * 12).toFixed(2))
-                                            : newMonthlyTotal,
-                                        updatedAt: nowIso,
-                                        isModifiedFromSeed: true,
-                                      };
-                                      const nextState: ClubDatabaseState = {
-                                        ...state,
-                                        subscriptions: (state.subscriptions || []).map((s) =>
-                                          s.id === updatedSub.id ? updatedSub : s
-                                        ),
-                                        updatedAt: nowIso,
-                                      };
-                                      // Atualiza UI instantaneamente e grava atomicamente em public.club_records
-                                      setState(nextState);
-                                      setSelectedSubForDetail(updatedSub);
-                                      const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf;
-                                      if (permCode) {
-                                        await saveMemberPermanentDocs(permCode, updatedSub, 'REMOVE_DEPENDENT');
-                                      }
-                                      await persist(nextState, { waitForCloud: true });
-                                      toast({ title: 'Dependente removido definitivamente.' });
-                                    }}
-                                    className="text-rose-600 hover:bg-rose-50 h-8 text-xs"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5 mr-1" /> Remover
-                                  </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleDeleteDependentFromSub(selectedSubForDetail, dep)}
+                                      className="text-rose-700 border-rose-300 bg-rose-50 hover:bg-rose-100 h-8 text-xs font-bold cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Excluir Dependente
+                                    </Button>
                                 </div>
                               </div>
 
