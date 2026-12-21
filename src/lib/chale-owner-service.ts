@@ -375,3 +375,83 @@ export async function setHarmoniaBlockedDates(chaleId: number, dates: string[]):
   const nextMap = { ...currentMap, [chaleId]: cleanDates };
   return updateGlobalSetting('chale_blocked_dates', nextMap);
 }
+
+export async function adminUpsertHarmoniaOwner(
+  chaleId: number,
+  data: Partial<HarmoniaOwnerRecord>
+): Promise<HarmoniaOwnerRecord> {
+  const list = await fetchHarmoniaOwners();
+  const current = list.find((o) => o.chaleId === chaleId);
+  if (!current) throw new Error('Chalé não encontrado.');
+  const nowIso = new Date().toISOString();
+  const updated: HarmoniaOwnerRecord = {
+    ...current,
+    ...data,
+    chaleId,
+    accessLogin: (data.accessLogin || cleanDigits(data.ownerCpf) || data.ownerEmail || current.accessLogin).trim(),
+    updatedAt: nowIso,
+  };
+  await saveHarmoniaOwners(list.map((o) => (o.chaleId === chaleId ? updated : o)));
+  return updated;
+}
+
+export const DEMO_HARMONIA_OWNER: HarmoniaOwnerRecord = {
+  chaleId: 7,
+  status: 'OWNED',
+  customName: 'Chalé Harmonia Araucária (Demo)',
+  ownerName: 'João Silva (Demonstração)',
+  ownerCpf: '123.456.789-00',
+  ownerEmail: 'proprietario.demo@balneariolessa.com.br',
+  ownerPhone: '(69) 99999-0000',
+  pixKey: '123.456.789-00',
+  accessLogin: 'demo',
+  accessPassword: 'demo',
+  allowThirdPartyRentals: true,
+  rates: { thursday: 380, friday: 440, saturday: 490, sunday: 360 },
+  adminFeePct: 25,
+  purchasePlan: 'A_VISTA',
+  purchaseValue: 82320,
+  purchasedAt: '2026-12-01T12:00:00.000Z',
+  payouts: [],
+  updatedAt: new Date().toISOString(),
+};
+
+export const DEMO_HARMONIA_BOOKINGS: HarmoniaBookingEntry[] = [
+  {
+    orderId: 'demo-order-1',
+    confirmationCode: 'DEMO-8421',
+    chaleId: 7,
+    guestName: 'Mariana Oliveira',
+    guestPhone: '(69) 99211-4455',
+    guestEmail: 'mariana.oliveira@email.com',
+    checkInDate: '2026-12-18',
+    checkOutDate: '2026-12-20',
+    adultsCount: 2,
+    childrenCount: 1,
+    grossAmount: 930,
+    adminFeeAmount: 232.5,
+    netOwnerAmount: 697.5,
+    orderStatus: 'paid',
+    isPaid: true,
+    payoutStatus: 'PAID',
+    payoutPaidAt: '2026-12-21T10:00:00.000Z',
+  },
+  {
+    orderId: 'demo-order-2',
+    confirmationCode: 'DEMO-9104',
+    chaleId: 7,
+    guestName: 'Carlos Eduardo Mendes',
+    guestPhone: '(69) 98422-7788',
+    guestEmail: 'carlos.mendes@email.com',
+    checkInDate: '2026-12-26',
+    checkOutDate: '2026-12-28',
+    adultsCount: 2,
+    childrenCount: 0,
+    grossAmount: 980,
+    adminFeeAmount: 245,
+    netOwnerAmount: 735,
+    orderStatus: 'paid',
+    isPaid: true,
+    payoutStatus: 'PENDING',
+  },
+];

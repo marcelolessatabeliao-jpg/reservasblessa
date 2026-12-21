@@ -91,6 +91,7 @@ import {
   HarmoniaBookingEntry,
   HarmoniaOwnerRecord,
   HARMONIA_ADMIN_FEE_PCT,
+  adminUpsertHarmoniaOwner,
   fetchHarmoniaBookings,
   fetchHarmoniaOwners,
   markHarmoniaPayoutPaid,
@@ -154,6 +155,8 @@ export function AdminChaleTab({
   const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
   const [harmoniaBookings, setHarmoniaBookings] = useState<HarmoniaBookingEntry[]>([]);
   const [isLoadingHarmonia, setIsLoadingHarmonia] = useState(false);
+  const [editingHarmoniaOwner, setEditingHarmoniaOwner] = useState<HarmoniaOwnerRecord | null>(null);
+  const [isSavingHarmoniaOwner, setIsSavingHarmoniaOwner] = useState(false);
 
   const loadHarmoniaAdminData = async () => {
     setIsLoadingHarmonia(true);
@@ -3260,6 +3263,130 @@ export function AdminChaleTab({
         </div>
       )}
 
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
       {activeSubTab === 'harmonia' && (
         <div className="space-y-6">
@@ -3313,9 +3440,35 @@ export function AdminChaleTab({
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      Aguardando aquisição pelo site (/chales).
+                      Aguardando aquisição pelo site (/chales) ou cadastro pelo Admin.
                     </p>
                   )}
+                  <div className="pt-2 flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingHarmoniaOwner({ ...ho })}
+                      className="h-7 px-2.5 text-[11px] font-bold border-emerald-600 text-emerald-900 bg-white hover:bg-emerald-50 cursor-pointer"
+                    >
+                      <Edit className="w-3 h-3 mr-1" /> {ho.status === 'OWNED' ? 'Editar / Acessos' : 'Cadastrar Proprietário'}
+                    </Button>
+                    {ho.status === 'OWNED' && (
+                      <a
+                        href={`/proprietario?chale=${ho.chaleId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2.5 text-[11px] font-black bg-[#022112] hover:bg-[#063b21] text-amber-300 cursor-pointer"
+                        >
+                          Abrir Portal
+                        </Button>
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -3395,6 +3548,130 @@ export function AdminChaleTab({
           </div>
         </div>
       )}
+
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ABA: CHALÉS (MOSTRA TODOS OS 12 CHALÉS NO PAINEL ADMIN) */}
       {activeSubTab === 'chales' && (
@@ -3910,6 +4187,130 @@ export function AdminChaleTab({
         </div>
       )}
 
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
       {activeSubTab === 'harmonia' && (
         <div className="space-y-6">
@@ -3963,9 +4364,35 @@ export function AdminChaleTab({
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      Aguardando aquisição pelo site (/chales).
+                      Aguardando aquisição pelo site (/chales) ou cadastro pelo Admin.
                     </p>
                   )}
+                  <div className="pt-2 flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingHarmoniaOwner({ ...ho })}
+                      className="h-7 px-2.5 text-[11px] font-bold border-emerald-600 text-emerald-900 bg-white hover:bg-emerald-50 cursor-pointer"
+                    >
+                      <Edit className="w-3 h-3 mr-1" /> {ho.status === 'OWNED' ? 'Editar / Acessos' : 'Cadastrar Proprietário'}
+                    </Button>
+                    {ho.status === 'OWNED' && (
+                      <a
+                        href={`/proprietario?chale=${ho.chaleId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2.5 text-[11px] font-black bg-[#022112] hover:bg-[#063b21] text-amber-300 cursor-pointer"
+                        >
+                          Abrir Portal
+                        </Button>
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -4045,6 +4472,130 @@ export function AdminChaleTab({
           </div>
         </div>
       )}
+
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ABA: CAMPING */}
       {activeSubTab === 'camping' && (
@@ -4081,6 +4632,130 @@ export function AdminChaleTab({
         </div>
       )}
 
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
       {activeSubTab === 'harmonia' && (
         <div className="space-y-6">
@@ -4134,9 +4809,35 @@ export function AdminChaleTab({
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      Aguardando aquisição pelo site (/chales).
+                      Aguardando aquisição pelo site (/chales) ou cadastro pelo Admin.
                     </p>
                   )}
+                  <div className="pt-2 flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingHarmoniaOwner({ ...ho })}
+                      className="h-7 px-2.5 text-[11px] font-bold border-emerald-600 text-emerald-900 bg-white hover:bg-emerald-50 cursor-pointer"
+                    >
+                      <Edit className="w-3 h-3 mr-1" /> {ho.status === 'OWNED' ? 'Editar / Acessos' : 'Cadastrar Proprietário'}
+                    </Button>
+                    {ho.status === 'OWNED' && (
+                      <a
+                        href={`/proprietario?chale=${ho.chaleId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2.5 text-[11px] font-black bg-[#022112] hover:bg-[#063b21] text-amber-300 cursor-pointer"
+                        >
+                          Abrir Portal
+                        </Button>
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -4216,6 +4917,130 @@ export function AdminChaleTab({
           </div>
         </div>
       )}
+
+      {/* MODAL ADMIN: CADASTRAR / EDITAR PROPRIETÁRIO E ACESSOS HARMONIA */}
+      <Dialog open={Boolean(editingHarmoniaOwner)} onOpenChange={(o) => !o && !isSavingHarmoniaOwner && setEditingHarmoniaOwner(null)}>
+        <DialogContent className="sm:max-w-lg bg-white text-slate-900 border-2 border-emerald-200 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-950">
+              {editingHarmoniaOwner
+                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {editingHarmoniaOwner && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingHarmoniaOwner(true);
+                try {
+                  await adminUpsertHarmoniaOwner(editingHarmoniaOwner.chaleId, editingHarmoniaOwner);
+                  await loadHarmoniaAdminData();
+                  setEditingHarmoniaOwner(null);
+                  toast({ title: 'Dados e acessos do proprietário salvos!' });
+                } finally {
+                  setIsSavingHarmoniaOwner(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'OWNED' } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'OWNED' ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Vendido / Com Proprietário
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingHarmoniaOwner((prev) => prev ? { ...prev, status: 'AVAILABLE_FOR_SALE', allowThirdPartyRentals: false } : prev)}
+                  className={cn(
+                    "p-2 rounded-xl border-2 font-black cursor-pointer",
+                    editingHarmoniaOwner.status === 'AVAILABLE_FOR_SALE' ? "border-amber-500 bg-amber-50 text-amber-950" : "border-slate-200 text-slate-500"
+                  )}
+                >
+                  Disponível p/ Venda
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Nome do Chalé</label>
+                <Input
+                  value={editingHarmoniaOwner.customName}
+                  onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, customName: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Nome do Proprietário</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerName}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">CPF</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerCpf}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerCpf: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">E-mail</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerEmail}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">WhatsApp</label>
+                  <Input
+                    value={editingHarmoniaOwner.ownerPhone}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, ownerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="font-bold text-slate-700">Chave PIX (para repasse de 75%)</label>
+                  <Input
+                    value={editingHarmoniaOwner.pixKey}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, pixKey: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Login do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessLogin}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessLogin: e.target.value })}
+                    placeholder="CPF ou e-mail"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Senha do Portal</label>
+                  <Input
+                    value={editingHarmoniaOwner.accessPassword}
+                    onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
+                    placeholder="Senha de acesso"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* MODAL COMPLETO: NOVA RESERVA INTERNA DE CHALÉ OU ALTERAR RESERVA */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>

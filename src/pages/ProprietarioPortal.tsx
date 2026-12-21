@@ -27,6 +27,8 @@ import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDateBR } from '@/lib/club-service';
 import { getChaleBlockedDatesMap } from '@/lib/booking-service';
 import {
+  DEMO_HARMONIA_BOOKINGS,
+  DEMO_HARMONIA_OWNER,
   HarmoniaBookingEntry,
   HarmoniaOwnerRecord,
   HARMONIA_ADMIN_FEE_PCT,
@@ -49,6 +51,7 @@ export default function ProprietarioPortal() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [owner, setOwner] = useState<HarmoniaOwnerRecord | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [bookings, setBookings] = useState<HarmoniaBookingEntry[]>([]);
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
@@ -89,13 +92,19 @@ export default function ProprietarioPortal() {
     }
   };
 
-  const applyOwnerState = (rec: HarmoniaOwnerRecord) => {
+  const applyOwnerState = (rec: HarmoniaOwnerRecord, demo = false) => {
+    setIsDemoMode(demo);
     setOwner(rec);
     setCustomNameDraft(rec.customName);
     setAllowRentalsDraft(rec.allowThirdPartyRentals);
     setPixKeyDraft(rec.pixKey);
     setPhoneDraft(rec.ownerPhone);
     setRatesDraft({ ...rec.rates });
+    if (demo) {
+      setBookings(DEMO_HARMONIA_BOOKINGS);
+      setBlockedDates(['2026-12-24', '2026-12-25', '2026-12-31']);
+      return;
+    }
     try {
       sessionStorage.setItem(SESSION_KEY_CHALE, String(rec.chaleId));
     } catch {}
@@ -135,6 +144,7 @@ export default function ProprietarioPortal() {
   };
 
   const handleLogout = () => {
+    setIsDemoMode(false);
     setOwner(null);
     setBookings([]);
     try {
@@ -144,6 +154,18 @@ export default function ProprietarioPortal() {
 
   const handleSaveConfig = async () => {
     if (!owner) return;
+    if (isDemoMode) {
+      setOwner({
+        ...owner,
+        customName: customNameDraft.trim() || owner.customName,
+        allowThirdPartyRentals: allowRentalsDraft,
+        pixKey: pixKeyDraft.trim(),
+        ownerPhone: phoneDraft.trim(),
+        rates: { ...ratesDraft },
+      });
+      toast({ title: 'Modo Demonstração', description: 'Alteração aplicada apenas na prévia fictícia.' });
+      return;
+    }
     setIsSavingConfig(true);
     try {
       const updated = await updateHarmoniaOwnerSettings(owner.chaleId, {
@@ -189,6 +211,13 @@ export default function ProprietarioPortal() {
 
   const handlePersistBlockedDates = async () => {
     if (!owner) return;
+    if (isDemoMode) {
+      toast({
+        title: 'Modo Demonstração',
+        description: `${blockedDates.length} data(s) simulada(s) como bloqueio de uso pessoal.`,
+      });
+      return;
+    }
     setIsSavingBlocks(true);
     try {
       await setHarmoniaBlockedDates(owner.chaleId, blockedDates);
@@ -278,6 +307,22 @@ export default function ProprietarioPortal() {
               {isLoggingIn ? 'Entrando...' : 'Acessar Meu Chalé'}
             </Button>
 
+            <div className="relative py-1 flex items-center justify-center">
+              <span className="border-t border-slate-200 w-full" />
+              <span className="bg-white px-2 text-[10px] font-bold uppercase text-slate-400 shrink-0">ou</span>
+              <span className="border-t border-slate-200 w-full" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => applyOwnerState(DEMO_HARMONIA_OWNER, true)}
+              className="w-full h-10 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs uppercase rounded-xl cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 mr-1.5 text-amber-600" />
+              Visualizar Portal Modelo (Demo Fictício)
+            </Button>
+
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <Link to="/chales" className="text-emerald-800 font-bold hover:underline flex items-center gap-1">
                 <ArrowLeft className="w-3.5 h-3.5" /> Conhecer Chalés Harmonia
@@ -334,6 +379,16 @@ export default function ProprietarioPortal() {
       </header>
 
       <main className="container mx-auto max-w-6xl px-4 py-6 space-y-6">
+        {isDemoMode && (
+          <div className="rounded-2xl bg-amber-100 border-2 border-amber-400 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+            <div>
+              <strong>Modo Demonstração (Portal Fictício):</strong> Você está visualizando um exemplo de como o proprietário gerencia o Chalé Harmonia. Nenhuma alteração aqui afeta os chalés reais.
+            </div>
+            <Button size="sm" variant="outline" onClick={handleLogout} className="bg-white border-amber-500 text-amber-950 font-bold text-xs cursor-pointer">
+              Voltar p/ Login Real
+            </Button>
+          </div>
+        )}
         {/* Card Resumo do Chalé */}
         <div className="bg-white rounded-3xl border-2 border-emerald-200 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
