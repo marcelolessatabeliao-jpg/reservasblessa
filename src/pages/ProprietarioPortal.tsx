@@ -544,21 +544,45 @@ export default function ProprietarioPortal() {
               <div className="space-y-3">
                 {bookings.map((b) => (
                   <div key={`${b.orderId}_${b.chaleId}`} className="rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge className={b.isPaid ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}>
-                          {b.isPaid ? 'PAGO (ASAAS)' : b.orderStatus.toUpperCase()}
-                        </Badge>
-                        <span className="font-mono text-xs font-bold text-slate-600">#{b.confirmationCode}</span>
-                        <span className="text-xs font-black text-slate-900">{b.guestName}</span>
+                      <div className="space-y-1.5 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className={b.isPaid ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}>
+                            {b.isPaid ? 'PAGO (ASAAS)' : b.orderStatus.toUpperCase()}
+                          </Badge>
+                          <span className="font-mono text-xs font-bold text-slate-600">#{b.confirmationCode}</span>
+                          <span className="text-xs font-black text-slate-900">{b.guestName}</span>
+                          {b.guestCpf && (
+                            <span className="text-[11px] font-mono text-slate-500">CPF: {b.guestCpf}</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-700 font-semibold">
+                          {b.packageTitle || 'Hospedagem Chalé Harmonia'} ({b.occupancyType === 'individual' ? 'Individual' : 'Casal'})
+                          {b.includeSundayDayUse ? ' • Day Use Domingo até 17h incluso' : ''}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          Check-in: <strong>{formatDateBR(b.checkInDate)}</strong> ({b.checkInTime || '15:00'}) → Check-out: <strong>{formatDateBR(b.checkOutDate)}</strong> ({b.checkOutTime || '12:00'}) · {b.adultsCount} adulto(s) {b.childrenCount > 0 ? `+ ${b.childrenCount} criança(s)` : ''}
+                        </p>
+                        {b.guestNames && b.guestNames.length > 0 && (
+                          <p className="text-[11px] text-slate-600">
+                            <strong>Hóspedes no voucher:</strong> {b.guestNames.join(', ')}
+                            {b.childrenAges && b.childrenAges.length > 0 ? ` (Idades crianças: ${b.childrenAges.join(', ')})` : ''}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-slate-500">
+                          Tel: <strong>{b.guestPhone || '—'}</strong> {b.guestEmail ? `· E-mail: ${b.guestEmail}` : ''}
+                          {b.termsAcceptedAt ? ` · Termos aceitos em ${formatDateBR(b.termsAcceptedAt.split('T')[0])}` : ''}
+                        </p>
+                        <div className="pt-1">
+                          <a
+                            href={`/voucher?code=${encodeURIComponent(b.confirmationCode)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-800 hover:underline"
+                          >
+                            Ver Voucher Completo ↗
+                          </a>
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-600">
-                        Check-in: <strong>{formatDateBR(b.checkInDate)}</strong> → Check-out: <strong>{formatDateBR(b.checkOutDate)}</strong> · {b.adultsCount} adulto(s) {b.childrenCount > 0 ? `+ ${b.childrenCount} criança(s)` : ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Tel: <strong>{b.guestPhone || '—'}</strong> {b.guestEmail ? `· E-mail: ${b.guestEmail}` : ''}
-                      </p>
-                    </div>
                     <div className="text-left sm:text-right shrink-0 space-y-0.5">
                       <div className="text-xs text-slate-500">
                         Bruto: <strong>{formatCurrency(b.grossAmount)}</strong> · Taxa 25%: <span className="text-rose-600">-{formatCurrency(b.adminFeeAmount)}</span>

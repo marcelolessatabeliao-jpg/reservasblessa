@@ -351,7 +351,24 @@ function ChaleSelectorInner({
   // Remover automaticamente chalés selecionados que foram bloqueados para manutenção, datas específicas ou reservados
   useEffect(() => {
     if (selectedChaleUnits.length === 0) return;
-    const blockedSet = new Set([...bookedChaleIds, ...maintenanceChaleIds, ...indeterminateOccupiedIds, ...disabledChaleIds, 7, 8, 9, 10, 11, 12]);
+    const blockedSet = new Set([
+      ...bookedChaleIds,
+      ...maintenanceChaleIds.filter((id) => {
+        const ho = harmoniaOwners.find((o) => o.chaleId === id);
+        return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
+      }),
+      ...indeterminateOccupiedIds,
+      ...disabledChaleIds.filter((id) => {
+        const ho = harmoniaOwners.find((o) => o.chaleId === id);
+        return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
+      }),
+    ]);
+    for (let hid = 7; hid <= 12; hid++) {
+      const ho = harmoniaOwners.find((o) => o.chaleId === hid);
+      if (!(ho?.status === 'OWNED' && ho.allowThirdPartyRentals)) {
+        blockedSet.add(hid);
+      }
+    }
     const validSelected = selectedChaleUnits.filter(
       id => !blockedSet.has(id) && !isChaleBlockedForRange(chaleBlockedDatesMap[id], formattedDate, formattedOutDate)
     );
@@ -375,7 +392,7 @@ function ChaleSelectorInner({
         });
       }
     }
-  }, [bookedChaleIds, maintenanceChaleIds, indeterminateOccupiedIds, disabledChaleIds, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
+  }, [bookedChaleIds, maintenanceChaleIds, indeterminateOccupiedIds, disabledChaleIds, harmoniaOwners, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
 
   // Mapa de ocupação por chalé ('casal' = 2 adultos, 'individual' = 1 adulto)
   const chaleOccupancies: Record<number, 'casal' | 'individual'> = useMemo(() => {
@@ -800,7 +817,11 @@ function ChaleSelectorInner({
         color: 'bg-red-600 text-white border-red-700'
       };
     }
-    const isGlobalMaintenance = maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId);
+    const isHarmoniaOpen =
+      unitId >= 7 &&
+      unitId <= 12 &&
+      Boolean(harmoniaOwners.find((o) => o.chaleId === unitId && o.status === 'OWNED' && o.allowThirdPartyRentals));
+    const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
     const isParkClosedRange = isParkClosedDate(formattedDate) || (isDateBlocked && !isChristmasBlocked);

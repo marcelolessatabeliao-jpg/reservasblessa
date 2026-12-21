@@ -96,10 +96,19 @@ export interface HarmoniaBookingEntry {
   confirmationCode: string;
   chaleId: number;
   guestName: string;
+  guestCpf?: string;
   guestPhone: string;
   guestEmail: string;
+  packageTitle?: string;
+  occupancyType?: string;
+  guestNames?: string[];
+  childrenAges?: string[];
   checkInDate: string;
+  checkInTime?: string;
   checkOutDate: string;
+  checkOutTime?: string;
+  includeSundayDayUse?: boolean;
+  termsAcceptedAt?: string;
   adultsCount: number;
   childrenCount: number;
   grossAmount: number;
@@ -357,7 +366,7 @@ export async function fetchHarmoniaBookings(
   owners.forEach((o) => ownersById.set(o.chaleId, o));
 
   const { data, error } = await (supabase.from('orders') as any)
-    .select('id, confirmation_code, customer_name, customer_phone, customer_email, status, total_amount, visit_date, order_items(id, product_id, quantity, unit_price, metadata)')
+    .select('id, confirmation_code, customer_name, customer_cpf, customer_phone, customer_email, status, total_amount, visit_date, order_items(id, product_id, quantity, unit_price, metadata)')
     .order('created_at', { ascending: false });
 
   if (error || !Array.isArray(data)) return [];
@@ -407,17 +416,32 @@ export async function fetchHarmoniaBookings(
       matchingUnits.forEach((uId) => {
         const owner = ownersById.get(uId);
         const payout = owner?.payouts?.find((p) => p.orderId === order.id);
+        const rawGuestNames = Array.isArray(meta.guest_names)
+          ? meta.guest_names.map(String).filter(Boolean)
+          : meta.guest_names && typeof meta.guest_names === 'object'
+          ? Object.values(meta.guest_names).flat().map(String).filter(Boolean)
+          : [];
+        const occupancyMap = meta.chale_occupancies && typeof meta.chale_occupancies === 'object' ? meta.chale_occupancies : {};
         results.push({
           orderId: order.id,
           confirmationCode: order.confirmation_code || order.id.slice(0, 8),
           chaleId: uId,
           guestName: order.customer_name || 'Hóspede',
+          guestCpf: order.customer_cpf || '',
           guestPhone: order.customer_phone || '',
           guestEmail: order.customer_email || '',
+          packageTitle: meta.package_title || item.product_id || 'Hospedagem Chalé Harmonia',
+          occupancyType: occupancyMap[uId] || occupancyMap[String(uId)] || 'casal',
+          guestNames: rawGuestNames,
+          childrenAges: Array.isArray(meta.children_ages) ? meta.children_ages.map(String).filter(Boolean) : [],
           checkInDate: (meta.check_in_date || order.visit_date || '').split('T')[0],
+          checkInTime: meta.check_in_time || meta.check_in || '15:00',
           checkOutDate: (meta.check_out_date || meta.check_in_date || order.visit_date || '').split('T')[0],
-          adultsCount: Number(meta.adults_count || 2),
-          childrenCount: Number(meta.children_count || 0),
+          checkOutTime: meta.check_out_time || meta.check_out || '12:00',
+          includeSundayDayUse: Boolean(meta.include_sunday_day_use),
+          termsAcceptedAt: meta.terms_acceptance?.acceptedAt || undefined,
+          adultsCount: Number(meta.adults || meta.adults_count || 2),
+          childrenCount: Number(meta.children || meta.children_count || 0),
           grossAmount: grossPerUnit,
           adminFeeAmount,
           netOwnerAmount,
