@@ -786,7 +786,7 @@ function ChaleSelectorInner({
         isMaintenance: false,
         isHarmoniaUnavailable: false,
         badge: 'Ocupado',
-        subtext: 'Permanência indeterminada',
+        subtext: 'Ocupado',
         color: 'bg-red-600 text-white border-red-700'
       };
     }
