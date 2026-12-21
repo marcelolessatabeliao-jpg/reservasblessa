@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, PlayCircle, Flame, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Ticket, ChevronRight, ChevronLeft, Search, UserPlus, CreditCard, Flame, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Troque para false quando quiser restaurar o carrossel de fotos na capa inicial
@@ -540,23 +540,6 @@ export function HeroSection() {
                 </Link>
               </Button>
             </div>
-
-            <div className="flex flex-col lg:flex-row items-center justify-center gap-2 lg:gap-3 max-w-full">
-              <a
-                href="#video-balneario"
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/20 backdrop-blur-md text-[11px] sm:text-xs font-bold shadow-lg transition-all whitespace-nowrap"
-              >
-                <PlayCircle className="w-4 h-4 text-sun shrink-0" />
-                <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
-              </a>
-
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-black/55 backdrop-blur-md px-3 sm:px-4 py-1.5 rounded-full border border-white/15 shadow-lg max-w-full overflow-hidden">
-                <span className="text-xs sm:text-sm shrink-0">📍</span>
-                <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-wider opacity-95 whitespace-nowrap">
-                  Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
-                </span>
-              </div>
-            </div>
           </div>
         </motion.div>
 
@@ -714,28 +697,6 @@ export function HeroSection() {
               </Link>
             </Button>
           </motion.div>
-
-          {/* Vídeo + Horário: empilhados no mobile e lado a lado no desktop */}
-          <div className="flex flex-col lg:flex-row items-center justify-center gap-2 lg:gap-3 relative z-10 max-w-full px-1">
-            <motion.div variants={itemVariants} className="flex justify-center">
-              <a
-                href="#video-balneario"
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/25 backdrop-blur-md text-[11px] sm:text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
-              >
-                <PlayCircle className="w-4 h-4 text-sun shrink-0" />
-                <span>Conheça o Balneário e todas as atrações em 1 vídeo</span>
-              </a>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="flex justify-center">
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-black/60 backdrop-blur-md px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/15 shadow-xl max-w-full overflow-hidden">
-                <span className="text-xs sm:text-sm shrink-0">📍</span>
-                <span className="text-white font-black text-[8px] min-[380px]:text-[9px] sm:text-xs uppercase tracking-normal sm:tracking-wider opacity-95 whitespace-nowrap">
-                  Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
-                </span>
-              </div>
-            </motion.div>
-          </div>
         </div>
       </motion.div>
 
