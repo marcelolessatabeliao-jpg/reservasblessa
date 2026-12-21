@@ -1125,9 +1125,9 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <Calendar className="h-6 w-6" />
                       </div>
                       <div>
-                        <h3 className="font-gliker text-2xl text-emerald-950">1. Data da Visita & Identificação</h3>
+                        <h3 className="font-gliker text-2xl text-emerald-950">1. Data e Contato</h3>
                         <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                          Defina o dia da sua reserva e seus dados para contato
+                          Escolha o dia e informe seu WhatsApp
                         </p>
                       </div>
                     </div>
