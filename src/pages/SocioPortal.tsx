@@ -2007,7 +2007,10 @@ const SocioPortal: React.FC = () => {
                   Olá, {subscription.holderName}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600">
-                  {subscription.planSummaryLabel} •{' '}
+                  {subscription.members && subscription.members.length > 1
+                    ? `${subscription.members[0]?.modalityName || 'Lessa Club'} (${subscription.billingCycle === 'ANNUAL' ? 'Anual' : 'Mensal'})`
+                    : subscription.planSummaryLabel}{' '}
+                  •{' '}
                   <strong>
                     1 Titular + {Math.max(0, subscription.members.length - 1)} Dependente(s)
                   </strong>
@@ -2022,7 +2025,28 @@ const SocioPortal: React.FC = () => {
                       : 'Mensalidade Recorrente'}
                   </span>
                   <span className="text-lg font-black text-emerald-700">
-                    {formatCurrency(subscription.monthlyEquivalent)}
+                    {(() => {
+                      const nextOpenPlanInvoice = (subscription.invoices || [])
+                        .filter(
+                          (inv) =>
+                            (inv.status === 'PENDING' || inv.status === 'OVERDUE') &&
+                            !isClubInvoiceReservation(inv) &&
+                            inv.invoiceKind !== 'ADESAO' &&
+                            inv.invoiceKind !== 'AVULSA' &&
+                            Number(inv.amount || 0) > 0
+                        )
+                        .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))[0];
+                      const membersSum = (subscription.members || []).reduce(
+                        (acc, m) => acc + (m.status === 'ACTIVE' || m.role === 'TITULAR' ? Number(m.monthlyValue || 0) : 0),
+                        0
+                      );
+                      const effectiveMonthly = nextOpenPlanInvoice
+                        ? Number(nextOpenPlanInvoice.amount)
+                        : membersSum > 0
+                        ? Number(membersSum.toFixed(2))
+                        : Number(subscription.monthlyEquivalent || 0);
+                      return formatCurrency(effectiveMonthly);
+                    })()}
                     <span className="text-xs font-normal text-slate-500">/mês</span>
                   </span>
                 </div>

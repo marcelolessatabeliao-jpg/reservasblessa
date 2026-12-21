@@ -9398,9 +9398,21 @@ export const reviewDependentLinkRequest = async (params: {
         importedInvCount += 1;
       }
 
+      const nextMembersAfterLink = [...(targetSub.members || []), newDependent];
+      const recalculatedMonthly = Number(
+        nextMembersAfterLink.reduce((acc, m) => acc + (Number(m.monthlyValue) || 0), 0).toFixed(2)
+      );
+
       updatedTargetSub = {
         ...updatedTargetSub,
-        members: [...(targetSub.members || []), newDependent],
+        members: nextMembersAfterLink,
+        monthlyEquivalent: recalculatedMonthly > 0 ? recalculatedMonthly : targetSub.monthlyEquivalent,
+        totalContractValue:
+          targetSub.billingCycle === 'ANNUAL'
+            ? Number(((recalculatedMonthly > 0 ? recalculatedMonthly : targetSub.monthlyEquivalent) * 12).toFixed(2))
+            : recalculatedMonthly > 0
+            ? recalculatedMonthly
+            : targetSub.totalContractValue,
         transferredDependentInvoices: existingTransferred.length > 0 ? existingTransferred : targetSub.transferredDependentInvoices,
         auditLogs: [
           ...(targetSub.auditLogs || []),
