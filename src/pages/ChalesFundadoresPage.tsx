@@ -10,18 +10,24 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  CreditCard,
   Crown,
   Download,
+  ExternalLink,
   Eye,
   FileCheck2,
   FileText,
   Flame,
   Info,
   KeyRound,
+  Loader2,
+  Lock,
   MapPin,
   MessageCircle,
   Plus,
+  QrCode,
   Search,
+  ShieldCheck,
   Sparkles,
   Wallet,
   ZoomIn,
@@ -30,11 +36,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { formatCurrency } from '@/lib/booking-types';
 import {
   HarmoniaOwnerRecord,
   fetchHarmoniaOwners,
+  getFounderUnitPricing,
   purchaseHarmoniaChale,
+  saveHarmoniaOwners,
 } from '@/lib/chale-owner-service';
 
 const WHATSAPP_PHONE = '5569992626140';
@@ -419,7 +428,7 @@ export default function ChalesFundadoresPage() {
   // Fluxo de Aquisição Online dos Chalés Harmonia (Coleção Fundadores)
   const [acquireModalOpen, setAcquireModalOpen] = useState(false);
   const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
-  const [selectedUnitToBuy, setSelectedUnitToBuy] = useState<number>(7);
+  const [selectedUnitToBuy, setSelectedUnitToBuy] = useState<number>(1);
   const [buyCustomName, setBuyCustomName] = useState('');
   const [buyOwnerName, setBuyOwnerName] = useState('');
   const [buyOwnerCpf, setBuyOwnerCpf] = useState('');
@@ -428,8 +437,73 @@ export default function ChalesFundadoresPage() {
   const [buyPixKey, setBuyPixKey] = useState('');
   const [buyPassword, setBuyPassword] = useState('');
   const [buyPlan, setBuyPlan] = useState<'A_VISTA' | 'ENTRADA_PROGRAMADA'>('A_VISTA');
+  const [buyInitialEntry, setBuyInitialEntry] = useState<number>(5000);
+  const [buyRemainingParts, setBuyRemainingParts] = useState<number>(5);
+  const [buyCustomInstallments, setBuyCustomInstallments] = useState<number[]>([]);
+  const [buyPaymentMethod, setBuyPaymentMethod] = useState<'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD'>('PIX');
+  const [buyCardInstallments, setBuyCardInstallments] = useState<number>(1);
+  const [buyCardHolderName, setBuyCardHolderName] = useState('');
+  const [buyCardNumber, setBuyCardNumber] = useState('');
+  const [buyCardExpiry, setBuyCardExpiry] = useState('');
+  const [buyCardCvv, setBuyCardCvv] = useState('');
+  const [buyCardHolderCpf, setBuyCardHolderCpf] = useState('');
+  const [buyPixData, setBuyPixData] = useState<{ paymentId: string; encodedImage: string; payload: string; invoiceUrl?: string } | null>(null);
+  const [buyPixCopied, setBuyPixCopied] = useState(false);
+  const [buyPaymentConfirmed, setBuyPaymentConfirmed] = useState(false);
+  const [buyPaymentError, setBuyPaymentError] = useState<string | null>(null);
   const [isBuying, setIsBuying] = useState(false);
   const [purchasedOwner, setPurchasedOwner] = useState<HarmoniaOwnerRecord | null>(null);
+
+  const selectedUnitPricing = useMemo(() => getFounderUnitPricing(selectedUnitToBuy), [selectedUnitToBuy]);
+
+  useEffect(() => {
+    const downTotal = selectedUnitPricing.downPaymentTotal;
+    const clampedInitial = Math.max(5000, Math.min(downTotal, Number(buyInitialEntry) || 5000));
+    if (clampedInitial !== buyInitialEntry) {
+      setBuyInitialEntry(clampedInitial);
+    }
+    const remaining = Math.max(0, downTotal - clampedInitial);
+    if (remaining <= 0 || buyRemainingParts <= 0) {
+      setBuyCustomInstallments([]);
+      return;
+    }
+    const parts = Math.max(1, Math.min(5, buyRemainingParts));
+    const base = Math.floor((remaining / parts) * 100) / 100;
+    const arr = Array.from({ length: parts }, (_, idx) => {
+      if (idx === parts - 1) {
+        const sumPrev = base * (parts - 1);
+        return Number((remaining - sumPrev).toFixed(2));
+      }
+      return base;
+    });
+    setBuyCustomInstallments(arr);
+  }, [selectedUnitPricing.downPaymentTotal, buyInitialEntry, buyRemainingParts]);
+
+  useEffect(() => {
+    if (!buyPixData?.paymentId || buyPaymentConfirmed) return;
+    const interval = setInterval(async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('check-payment', {
+          body: { paymentId: buyPixData.paymentId },
+        });
+        if (!error && data?.isPaid) {
+          setBuyPaymentConfirmed(true);
+          if (purchasedOwner) {
+            const list = await fetchHarmoniaOwners();
+            const updatedList = list.map((o) =>
+              o.chaleId === purchasedOwner.chaleId && o.customEntryPlan
+                ? { ...o, customEntryPlan: { ...o.customEntryPlan, paymentStatus: 'PAID' as const } }
+                : o
+            );
+            await saveHarmoniaOwners(updatedList);
+            setHarmoniaOwners(updatedList);
+          }
+          toast({ title: 'Pagamento PIX confirmado!', description: 'Seu Chalé Harmonia está quitado/confirmado.' });
+        }
+      } catch (_) {}
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [buyPixData?.paymentId, buyPaymentConfirmed, purchasedOwner, toast]);
 
   useEffect(() => {
     fetchHarmoniaOwners().then((list) => {
@@ -671,7 +745,7 @@ export default function ChalesFundadoresPage() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link to="/proprietario">
+            <a href="/proprietario" target="_blank" rel="noopener noreferrer">
               <Button
                 type="button"
                 className="border border-amber-400/60 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] font-bold text-xs rounded-full px-3.5 h-9 sm:h-10 cursor-pointer transition-all whitespace-nowrap shadow-xs"
@@ -680,11 +754,14 @@ export default function ChalesFundadoresPage() {
                 <span className="hidden sm:inline">Portal do Proprietário</span>
                 <span className="sm:hidden">Proprietário</span>
               </Button>
-            </Link>
+            </a>
             <Button
               type="button"
               onClick={() => {
                 setPurchasedOwner(null);
+                setBuyPixData(null);
+                setBuyPaymentConfirmed(false);
+                setBuyPaymentError(null);
                 setAcquireModalOpen(true);
               }}
               className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs rounded-full px-4 sm:px-5 h-9 sm:h-10 shadow-lg shadow-amber-500/20 cursor-pointer whitespace-nowrap"
@@ -2697,12 +2774,65 @@ export default function ChalesFundadoresPage() {
               <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-400 p-4 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-900 font-black text-sm">
                   <Check className="w-5 h-5 text-emerald-600" />
-                  Aquisição registrada com sucesso!
+                  {buyPaymentConfirmed
+                    ? 'Pagamento confirmado e aquisição concluída!'
+                    : 'Aquisição registrada! Conclua o pagamento abaixo.'}
                 </div>
                 <p className="text-xs text-emerald-900">
                   Seu chalé <strong>{purchasedOwner.customName}</strong> (Unidade #{String(purchasedOwner.chaleId).padStart(2, '0')}) foi vinculado ao seu acesso exclusivo de proprietário.
                 </p>
               </div>
+
+              {buyPixData && !buyPaymentConfirmed && (
+                <div className="rounded-2xl border-2 border-emerald-600 bg-white p-4 space-y-3 text-center">
+                  <div className="text-sm font-black uppercase text-emerald-950">
+                    Pague via PIX ({formatCurrency(purchasedOwner.customEntryPlan?.initialAmount || purchasedOwner.purchaseValue || 0)})
+                  </div>
+                  <div className="flex justify-center bg-white p-3 rounded-2xl border border-emerald-100">
+                    <img
+                      src={`data:image/png;base64,${buyPixData.encodedImage}`}
+                      alt="QR Code PIX Chalé Harmonia"
+                      className="w-44 h-44"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(buyPixData.payload);
+                      setBuyPixCopied(true);
+                      setTimeout(() => setBuyPixCopied(false), 2000);
+                      toast({ title: 'Código PIX copiado!' });
+                    }}
+                    className="w-full h-11 rounded-xl bg-[#064e3b] hover:bg-[#022c22] text-white font-black text-xs uppercase cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4 mr-1.5" />
+                    {buyPixCopied ? 'Código PIX Copiado!' : 'Copiar Código PIX (Copia e Cola)'}
+                  </Button>
+                  <div className="text-[11px] text-slate-500">
+                    Assim que você pagar, esta tela confirma automaticamente em alguns segundos.
+                  </div>
+                </div>
+              )}
+
+              {purchasedOwner.customEntryPlan && purchasedOwner.purchasePlan === 'ENTRADA_PROGRAMADA' && (
+                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs">
+                  <div className="font-black text-amber-950 uppercase">Seu Plano Personalizado de Entrada (até 6×)</div>
+                  <div>
+                    1ª Entrada (hoje): <strong>{formatCurrency(purchasedOwner.customEntryPlan.initialAmount)}</strong>
+                  </div>
+                  {purchasedOwner.customEntryPlan.remainingInstallments.length > 0 && (
+                    <div className="text-[11px] text-amber-900">
+                      Parcelas restantes da entrada ({purchasedOwner.customEntryPlan.remainingInstallments.length}×):{' '}
+                      {purchasedOwner.customEntryPlan.remainingInstallments
+                        .map((v, i) => `${i + 2}ª: ${formatCurrency(v)}`)
+                        .join(' • ')}
+                    </div>
+                  )}
+                  <div className="text-[11px] text-amber-900">
+                    Saldo pós-entrega: <strong>{purchasedOwner.customEntryPlan.postDeliveryCount}× de {formatCurrency(purchasedOwner.customEntryPlan.postDeliveryInstallmentValue)}</strong>
+                  </div>
+                </div>
+              )}
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
                 <div className="font-black uppercase text-slate-700">Seus Dados de Acesso ao Portal do Proprietário</div>
@@ -2717,7 +2847,7 @@ export default function ChalesFundadoresPage() {
               <div className="flex flex-wrap gap-2 justify-end">
                 <a
                   href={buildWhatsAppUrl(
-                    `🏡 *Aquisição Chalé Harmonia — Coleção Fundadores*\n• Unidade: Chalé ${String(purchasedOwner.chaleId).padStart(2, '0')} (${purchasedOwner.customName})\n• Proprietário: ${purchasedOwner.ownerName} (CPF: ${purchasedOwner.ownerCpf})\n• Modalidade: ${purchasedOwner.purchasePlan === 'A_VISTA' ? 'À Vista (R$ 82.320)' : 'Entrada Programada'}\nGostaria de prosseguir com a formalização!`
+                    `🏡 *Aquisição Chalé Harmonia — Coleção Fundadores*\n• Unidade: Chalé ${String(purchasedOwner.chaleId).padStart(2, '0')} (${purchasedOwner.customName})\n• Proprietário: ${purchasedOwner.ownerName} (CPF: ${purchasedOwner.ownerCpf})\n• Modalidade: ${purchasedOwner.purchasePlan === 'A_VISTA' ? `À Vista (${formatCurrency(purchasedOwner.purchaseValue || 0)})` : `Entrada Personalizada (${formatCurrency(purchasedOwner.customEntryPlan?.initialAmount || 0)} hoje)`}\nGostaria de prosseguir com a formalização!`
                   )}
                   target="_blank"
                   rel="noreferrer"
@@ -2726,19 +2856,100 @@ export default function ChalesFundadoresPage() {
                     <MessageCircle className="w-4 h-4 mr-1.5" /> Enviar p/ Consultor
                   </Button>
                 </a>
-                <Link to={`/proprietario?chale=${purchasedOwner.chaleId}`}>
+                <a href={`/proprietario?chale=${purchasedOwner.chaleId}`} target="_blank" rel="noopener noreferrer">
                   <Button className="bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black text-xs cursor-pointer">
-                    <KeyRound className="w-4 h-4 mr-1.5" /> Acessar Meu Portal Agora
+                    <KeyRound className="w-4 h-4 mr-1.5" /> Acessar Meu Portal (Nova Guia)
                   </Button>
-                </Link>
+                </a>
               </div>
             </div>
           ) : (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                setBuyPaymentError(null);
+
+                const cleanCpf = buyOwnerCpf.replace(/\D/g, '');
+                if (cleanCpf.length !== 11) {
+                  setBuyPaymentError('Informe um CPF válido com 11 dígitos.');
+                  return;
+                }
+
+                const cleanPhone = buyOwnerPhone.replace(/\D/g, '');
+                if (cleanPhone.length < 10) {
+                  setBuyPaymentError('Informe seu WhatsApp com DDD (mínimo 10 dígitos).');
+                  return;
+                }
+
+                const chargeNow = buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry;
+                if (buyPlan === 'ENTRADA_PROGRAMADA') {
+                  const sumCustom = buyInitialEntry + buyCustomInstallments.reduce((acc, v) => acc + v, 0);
+                  if (Math.abs(sumCustom - selectedUnitPricing.downPaymentTotal) > 1) {
+                    setBuyPaymentError('A soma da entrada + parcelas deve fechar exatamente 50% do valor do chalé.');
+                    return;
+                  }
+                }
+
                 setIsBuying(true);
                 try {
+                  const orderRef = `chale_${String(selectedUnitToBuy).padStart(2, '0')}_${Date.now()}`;
+                  const paymentBody: Record<string, any> = {
+                    orderId: orderRef,
+                    name: buyOwnerName.trim(),
+                    email: buyOwnerEmail.trim(),
+                    phone: cleanPhone,
+                    cpf: cleanCpf,
+                    billingType: buyPaymentMethod,
+                    value: chargeNow,
+                    totalValue: chargeNow,
+                    installmentCount: buyPaymentMethod === 'CREDIT_CARD' ? buyCardInstallments : 1,
+                    installmentValue: Number((chargeNow / (buyPaymentMethod === 'CREDIT_CARD' ? buyCardInstallments : 1)).toFixed(2)),
+                    description: `Aquisição Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} (${buyPlan === 'A_VISTA' ? 'À Vista' : 'Entrada Programada'}) - ${buyOwnerName.trim()}`,
+                  };
+
+                  if (buyPaymentMethod !== 'PIX' && buyCardNumber.replace(/\D/g, '').length >= 13) {
+                    const rawExpiry = buyCardExpiry.trim();
+                    const expiryParts = rawExpiry.split('/');
+                    const expiryMonth = (expiryParts[0] || '').padStart(2, '0');
+                    const rawYear = (expiryParts[1] || '').trim();
+                    const expiryYear = rawYear.length === 2 ? `20${rawYear}` : rawYear;
+
+                    paymentBody.creditCard = {
+                      holderName: (buyCardHolderName || buyOwnerName).toUpperCase().trim(),
+                      number: buyCardNumber.replace(/\D/g, ''),
+                      expiryMonth,
+                      expiryYear,
+                      ccv: buyCardCvv.trim(),
+                    };
+                    paymentBody.creditCardHolderInfo = {
+                      name: (buyCardHolderName || buyOwnerName).toUpperCase().trim(),
+                      email: buyOwnerEmail.trim(),
+                      cpfCnpj: (buyCardHolderCpf || cleanCpf).replace(/\D/g, ''),
+                      postalCode: '76870000',
+                      addressNumber: 'S/N',
+                      phone: cleanPhone,
+                      mobilePhone: cleanPhone,
+                    };
+                  }
+
+                  const response = await supabase.functions.invoke('create-payment', { body: paymentBody });
+                  let serverError: string | null = null;
+                  if (response.error) {
+                    try {
+                      if (typeof (response.error as any).context?.json === 'function') {
+                        const jsonErr = await (response.error as any).context.json();
+                        serverError = jsonErr?.error || jsonErr?.message;
+                      }
+                    } catch (_) {}
+                    if (!serverError) serverError = response.error.message;
+                  } else if (response.data?.error) {
+                    serverError = response.data.error;
+                  }
+                  if (serverError) throw new Error(serverError);
+
+                  const pData = response.data?.data;
+                  const isPaidNow = Boolean(pData?.isPaid || pData?.status === 'CONFIRMED' || pData?.status === 'RECEIVED');
+
                   const created = await purchaseHarmoniaChale({
                     chaleId: selectedUnitToBuy,
                     customName: buyCustomName,
@@ -2749,47 +2960,114 @@ export default function ChalesFundadoresPage() {
                     pixKey: buyPixKey,
                     accessPassword: buyPassword,
                     purchasePlan: buyPlan,
-                    purchaseValue: buyPlan === 'A_VISTA' ? 82320 : 87864,
+                    purchaseValue: buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : selectedUnitPricing.financedTotal,
+                    customEntryPlan: {
+                      initialAmount: chargeNow,
+                      remainingInstallments: buyPlan === 'ENTRADA_PROGRAMADA' ? buyCustomInstallments : [],
+                      postDeliveryCount: buyPlan === 'ENTRADA_PROGRAMADA' ? 12 : 0,
+                      postDeliveryInstallmentValue: buyPlan === 'ENTRADA_PROGRAMADA' ? selectedUnitPricing.postDeliveryInstallment : 0,
+                      paymentMethod: buyPaymentMethod,
+                      asaasPaymentId: pData?.paymentId,
+                      paymentStatus: isPaidNow ? 'PAID' : 'PENDING',
+                    },
                   });
+
                   setPurchasedOwner(created);
                   setHarmoniaOwners(await fetchHarmoniaOwners());
-                  toast({ title: `${created.customName} adquirido com sucesso!` });
+                  setBuyPaymentConfirmed(isPaidNow);
+
+                  if (buyPaymentMethod === 'PIX' && pData?.pix) {
+                    setBuyPixData({
+                      paymentId: pData.paymentId,
+                      encodedImage: pData.pix.encodedImage,
+                      payload: pData.pix.payload,
+                      invoiceUrl: pData.invoiceUrl,
+                    });
+                    toast({ title: 'PIX gerado com sucesso!', description: 'Conclua o pagamento no QR Code abaixo.' });
+                  } else if (!isPaidNow && pData?.invoiceUrl) {
+                    toast({ title: 'Redirecionando para o Asaas...', description: 'Conclua o pagamento na página oficial.' });
+                    window.open(pData.invoiceUrl, '_blank', 'noopener,noreferrer');
+                  } else {
+                    toast({ title: `${created.customName} adquirido com sucesso!` });
+                  }
                 } catch (err: any) {
-                  toast({ title: 'Não foi possível concluir', description: err?.message, variant: 'destructive' });
+                  const msg = err?.message || 'Erro ao processar aquisição.';
+                  setBuyPaymentError(msg);
+                  toast({ title: 'Não foi possível concluir', description: msg, variant: 'destructive' });
                 } finally {
                   setIsBuying(false);
                 }
               }}
               className="space-y-4 py-1"
             >
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700 block">1. Escolha a Unidade Harmonia (07 a 12)</label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {harmoniaOwners.map((u) => {
-                    const isOwned = u.status === 'OWNED';
-                    const isSelected = selectedUnitToBuy === u.chaleId;
-                    return (
-                      <button
-                        key={u.chaleId}
-                        type="button"
-                        disabled={isOwned}
-                        onClick={() => setSelectedUnitToBuy(u.chaleId)}
-                        className={`p-2 rounded-xl border-2 text-center text-xs font-black transition-all ${
-                          isOwned
-                            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                            : isSelected
-                            ? 'bg-amber-400 border-amber-500 text-[#022112] shadow'
-                            : 'bg-white border-emerald-200 text-emerald-950 hover:border-amber-400 cursor-pointer'
-                        }`}
-                      >
-                        <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
-                        <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'Disponível'}</div>
-                      </button>
-                    );
-                  })}
+              {/* 1. Escolha da Unidade (01 a 12) */}
+              <div className="space-y-2.5">
+                <label className="text-xs font-black text-slate-700 block">1. Escolha a Unidade Harmonia (01 a 12)</label>
+
+                <div className="rounded-xl bg-amber-50/80 border border-amber-300 p-2.5 space-y-2">
+                  <div className="text-[11px] font-black uppercase text-amber-900 flex items-center justify-between">
+                    <span>5 Primeiros Fundadores (Lançamento c/ Mobília)</span>
+                    <span>R$ 82.320 à vista</span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {harmoniaOwners.filter((u) => u.chaleId <= 5).map((u) => {
+                      const isOwned = u.status === 'OWNED';
+                      const isSelected = selectedUnitToBuy === u.chaleId;
+                      return (
+                        <button
+                          key={u.chaleId}
+                          type="button"
+                          disabled={isOwned}
+                          onClick={() => setSelectedUnitToBuy(u.chaleId)}
+                          className={`p-2 rounded-xl border-2 text-center text-[11px] font-black transition-all ${
+                            isOwned
+                              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                              : isSelected
+                              ? 'bg-amber-400 border-amber-600 text-[#022112] shadow'
+                              : 'bg-white border-amber-200 text-emerald-950 hover:border-amber-400 cursor-pointer'
+                          }`}
+                        >
+                          <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
+                          <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'R$ 82.320'}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-2.5 space-y-2">
+                  <div className="text-[11px] font-black uppercase text-emerald-900 flex items-center justify-between">
+                    <span>Unidades 06 a 12 (Com Mobília)</span>
+                    <span>R$ 98.000 à vista</span>
+                  </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                    {harmoniaOwners.filter((u) => u.chaleId >= 6).map((u) => {
+                      const isOwned = u.status === 'OWNED';
+                      const isSelected = selectedUnitToBuy === u.chaleId;
+                      return (
+                        <button
+                          key={u.chaleId}
+                          type="button"
+                          disabled={isOwned}
+                          onClick={() => setSelectedUnitToBuy(u.chaleId)}
+                          className={`p-2 rounded-xl border-2 text-center text-[11px] font-black transition-all ${
+                            isOwned
+                              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                              : isSelected
+                              ? 'bg-emerald-700 border-emerald-900 text-white shadow'
+                              : 'bg-white border-emerald-200 text-emerald-950 hover:border-emerald-400 cursor-pointer'
+                          }`}
+                        >
+                          <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
+                          <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'R$ 98.000'}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
+              {/* 2. Nome e Dados */}
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">2. Escolha o Nome do Seu Chalé *</label>
                 <Input
@@ -2827,8 +3105,9 @@ export default function ChalesFundadoresPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Modalidade de Aquisição</label>
+              {/* 3. Modalidade e Entrada Personalizada */}
+              <div className="space-y-2.5">
+                <label className="text-xs font-black text-slate-700 block">3. Modalidade de Aquisição</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2837,8 +3116,10 @@ export default function ChalesFundadoresPage() {
                       buyPlan === 'A_VISTA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
                     }`}
                   >
-                    <div>À Vista — R$ 82.320,00 (5 primeiros)</div>
-                    <div className="text-[10px] text-slate-500 font-normal">Lançamento com mobília • Demais: R$ 98.000</div>
+                    <div>À Vista — {formatCurrency(selectedUnitPricing.cashPrice)}</div>
+                    <div className="text-[10px] text-slate-500 font-normal">
+                      {selectedUnitPricing.isLaunchTier ? '5 primeiros fundadores c/ mobília' : 'Unidade completa c/ mobília'}
+                    </div>
                   </button>
                   <button
                     type="button"
@@ -2847,11 +3128,201 @@ export default function ChalesFundadoresPage() {
                       buyPlan === 'ENTRADA_PROGRAMADA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
                     }`}
                   >
-                    <div>Entrada Programada (50% + 12x)</div>
-                    <div className="text-[10px] text-slate-500 font-normal">Entrada facilitada + 12 parcelas</div>
+                    <div>Entrada Personalizada (até 6×) + 12×</div>
+                    <div className="text-[10px] text-slate-500 font-normal">
+                      50% ({formatCurrency(selectedUnitPricing.downPaymentTotal)}) + 12× de {formatCurrency(selectedUnitPricing.postDeliveryInstallment)}
+                    </div>
                   </button>
                 </div>
+
+                {buyPlan === 'ENTRADA_PROGRAMADA' && (
+                  <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between text-xs font-black text-emerald-950">
+                      <span>Personalize sua Entrada (50% = {formatCurrency(selectedUnitPricing.downPaymentTotal)})</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950">Limite total: 6×</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">
+                          1ª Entrada Hoje (mín. R$ 5.000)
+                        </label>
+                        <Input
+                          type="number"
+                          min={5000}
+                          max={selectedUnitPricing.downPaymentTotal}
+                          step={100}
+                          value={buyInitialEntry}
+                          onChange={(e) => setBuyInitialEntry(Number(e.target.value))}
+                          className="font-black bg-white"
+                        />
+                      </div>
+
+                      {buyInitialEntry < selectedUnitPricing.downPaymentTotal && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold text-slate-700 block">
+                            Parcelas para completar os 50% (até 5×)
+                          </label>
+                          <select
+                            value={buyRemainingParts}
+                            onChange={(e) => setBuyRemainingParts(Number(e.target.value))}
+                            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold"
+                          >
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <option key={n} value={n}>
+                                {n}× restantes (total {n + 1}× na entrada)
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    {buyCustomInstallments.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-bold text-slate-700">
+                          Ajuste o valor de cada parcela restante (a última parcela fecha o saldo automaticamente):
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {buyCustomInstallments.map((val, idx) => {
+                            const isLast = idx === buyCustomInstallments.length - 1;
+                            return (
+                              <div key={idx} className="space-y-1">
+                                <label className="text-[10px] font-bold text-slate-600 block">
+                                  Parcela {idx + 2} {isLast ? '(saldo)' : ''}
+                                </label>
+                                <Input
+                                  type="number"
+                                  min={100}
+                                  step={50}
+                                  disabled={isLast}
+                                  value={val}
+                                  onChange={(e) => {
+                                    const nextVal = Math.max(0, Number(e.target.value) || 0);
+                                    const remainingTotal = Math.max(0, selectedUnitPricing.downPaymentTotal - buyInitialEntry);
+                                    const updated = [...buyCustomInstallments];
+                                    updated[idx] = nextVal;
+                                    const sumExceptLast = updated
+                                      .slice(0, updated.length - 1)
+                                      .reduce((a, b) => a + b, 0);
+                                    updated[updated.length - 1] = Math.max(0, Number((remainingTotal - sumExceptLast).toFixed(2)));
+                                    setBuyCustomInstallments(updated);
+                                  }}
+                                  className="h-9 text-xs font-bold bg-white"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="text-[11px] text-emerald-900 bg-white/80 rounded-xl p-2.5 border border-emerald-200">
+                      <strong>Resumo:</strong> Entrada hoje de <strong>{formatCurrency(buyInitialEntry)}</strong>
+                      {buyCustomInstallments.length > 0 && ` + ${buyCustomInstallments.length}× personalizadas`} + saldo pós-entrega de{' '}
+                      <strong>12× {formatCurrency(selectedUnitPricing.postDeliveryInstallment)}</strong>.
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* 4. Forma de Pagamento (Motor Asaas) */}
+              <div className="space-y-2.5">
+                <label className="text-xs font-black text-slate-700 block">
+                  4. Pagamento Agora ({formatCurrency(buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry)}) — Mesmo Motor Asaas
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { id: 'PIX', label: 'PIX na Hora', icon: QrCode },
+                    { id: 'CREDIT_CARD', label: 'Crédito (até 12×)', icon: CreditCard },
+                    { id: 'DEBIT_CARD', label: 'Débito (à vista)', icon: CreditCard },
+                  ] as const).map((m) => {
+                    const Icon = m.icon;
+                    const active = buyPaymentMethod === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setBuyPaymentMethod(m.id)}
+                        className={`p-2.5 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                          active ? 'border-emerald-700 bg-[#022112] text-amber-300' : 'border-slate-200 text-slate-700 hover:border-emerald-400'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {buyPaymentMethod !== 'PIX' && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                    {buyPaymentMethod === 'CREDIT_CARD' && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">Parcelamento no Cartão</label>
+                        <select
+                          value={buyCardInstallments}
+                          onChange={(e) => setBuyCardInstallments(Number(e.target.value))}
+                          className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold"
+                        >
+                          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => {
+                            const val = (buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry) / n;
+                            return (
+                              <option key={n} value={n}>
+                                {n}× de {formatCurrency(val)}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Input
+                        placeholder="Nome no Cartão (opcional p/ link Asaas)"
+                        value={buyCardHolderName}
+                        onChange={(e) => setBuyCardHolderName(e.target.value.toUpperCase())}
+                        className="bg-white text-xs"
+                      />
+                      <Input
+                        placeholder="Número do Cartão"
+                        value={buyCardNumber}
+                        onChange={(e) => setBuyCardNumber(e.target.value)}
+                        className="bg-white text-xs font-mono"
+                      />
+                      <Input
+                        placeholder="Validade MM/AA"
+                        value={buyCardExpiry}
+                        onChange={(e) => setBuyCardExpiry(e.target.value)}
+                        className="bg-white text-xs font-mono"
+                      />
+                      <Input
+                        placeholder="CVV"
+                        type="password"
+                        maxLength={4}
+                        value={buyCardCvv}
+                        onChange={(e) => setBuyCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        className="bg-white text-xs font-mono"
+                      />
+                    </div>
+                    <Input
+                      placeholder="CPF do Titular do Cartão (se diferente)"
+                      value={buyCardHolderCpf}
+                      onChange={(e) => setBuyCardHolderCpf(e.target.value)}
+                      className="bg-white text-xs font-mono"
+                    />
+                    <div className="text-[10px] text-slate-500 flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      Se deixar os dados do cartão em branco, abriremos a página oficial segura do Asaas para concluir.
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {buyPaymentError && (
+                <div className="rounded-xl bg-rose-50 border border-rose-300 p-3 text-xs text-rose-900 font-bold">
+                  {buyPaymentError}
+                </div>
+              )}
 
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-950">
                 <strong>Operação de Locação:</strong> Ao disponibilizar seu chalé para terceiros no Portal do Proprietário, os pagamentos entram no Asaas do Balneário Lessa com taxa administrativa de <strong>25%</strong> e repasse de <strong>75%</strong> para sua chave PIX.
@@ -2860,9 +3331,23 @@ export default function ChalesFundadoresPage() {
               <Button
                 type="submit"
                 disabled={isBuying || harmoniaOwners.every((u) => u.status === 'OWNED')}
-                className="w-full h-11 bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black uppercase rounded-xl cursor-pointer"
+                className="w-full h-11 bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black uppercase rounded-xl cursor-pointer flex items-center justify-center gap-2"
               >
-                {isBuying ? 'Registrando Aquisição...' : 'Confirmar Aquisição & Gerar Meu Portal'}
+                {isBuying ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Processando Pagamento...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>
+                      {buyPaymentMethod === 'PIX'
+                        ? `Gerar PIX (${formatCurrency(buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry)})`
+                        : `Pagar ${formatCurrency(buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry)} & Adquirir`}
+                    </span>
+                  </>
+                )}
               </Button>
             </form>
           )}

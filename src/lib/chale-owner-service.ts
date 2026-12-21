@@ -1,10 +1,37 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap } from '@/lib/booking-service';
 
-export const HARMONIA_CHALE_IDS = [7, 8, 9, 10, 11, 12] as const;
+export const HARMONIA_CHALE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const HARMONIA_ADMIN_FEE_PCT = 25; // 25% taxa administrativa do Balneário Lessa
 const OWNERS_SETTING_KEY = 'harmonia_chales_owners_v1';
 const LOCAL_CACHE_KEY = 'lessa_harmonia_owners_v1';
+
+export interface FounderUnitPricing {
+  isLaunchTier: boolean;
+  cashPrice: number;
+  downPaymentTotal: number;
+  postDeliveryInstallment: number;
+  financedTotal: number;
+}
+
+export function getFounderUnitPricing(chaleId: number): FounderUnitPricing {
+  if (chaleId >= 1 && chaleId <= 5) {
+    return {
+      isLaunchTier: true,
+      cashPrice: 82320,
+      downPaymentTotal: 41160,
+      postDeliveryInstallment: 3892,
+      financedTotal: 87864,
+    };
+  }
+  return {
+    isLaunchTier: false,
+    cashPrice: 98000,
+    downPaymentTotal: 49000,
+    postDeliveryInstallment: 4633,
+    financedTotal: 104596,
+  };
+}
 
 export interface HarmoniaDailyRates {
   thursday: number;
@@ -44,6 +71,15 @@ export interface HarmoniaOwnerRecord {
   adminFeePct: number;
   purchasePlan?: 'A_VISTA' | 'ENTRADA_PROGRAMADA';
   purchaseValue?: number;
+  customEntryPlan?: {
+    initialAmount: number;
+    remainingInstallments: number[];
+    postDeliveryCount: number;
+    postDeliveryInstallmentValue: number;
+    paymentMethod?: 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD';
+    asaasPaymentId?: string;
+    paymentStatus?: 'PENDING' | 'PAID';
+  };
   purchasedAt?: string;
   payouts: HarmoniaPayoutRecord[];
   updatedAt: string;
@@ -170,6 +206,7 @@ export async function purchaseHarmoniaChale(params: {
   accessPassword: string;
   purchasePlan: 'A_VISTA' | 'ENTRADA_PROGRAMADA';
   purchaseValue: number;
+  customEntryPlan?: HarmoniaOwnerRecord['customEntryPlan'];
 }): Promise<HarmoniaOwnerRecord> {
   const list = await fetchHarmoniaOwners();
   const target = list.find((o) => o.chaleId === params.chaleId);
@@ -195,6 +232,7 @@ export async function purchaseHarmoniaChale(params: {
     allowThirdPartyRentals: false, // proprietário habilita no portal quando quiser abrir para terceiros
     purchasePlan: params.purchasePlan,
     purchaseValue: params.purchaseValue,
+    customEntryPlan: params.customEntryPlan,
     purchasedAt: nowIso,
     updatedAt: nowIso,
   };
@@ -326,9 +364,12 @@ export async function fetchHarmoniaBookings(
           ? [Number(meta.chale_id)].filter((n: number) => !isNaN(n) && n > 0)
           : [];
 
-      const matchingUnits = unitIds.filter((id) =>
-        chaleId ? id === chaleId : HARMONIA_CHALE_IDS.includes(id as any)
-      );
+      const matchingUnits = unitIds.filter((id) => {
+        if (chaleId) return id === chaleId;
+        if (!HARMONIA_CHALE_IDS.includes(id as any)) return false;
+        if (id >= 7) return true;
+        return ownersById.get(id)?.status === 'OWNED' && meta.package_type === 'harmonia';
+      });
       if (matchingUnits.length === 0) return;
 
       const totalUnitsInOrder = Math.max(1, unitIds.length);
