@@ -2268,8 +2268,8 @@ function ChaleSelectorInner({
           )}
         </div>
 
-        {/* ATALHOS COMPACTOS ABAIXO DO TERMO: VÍDEO DOS CHALÉS, PÔSTER, TABELA DE VALORES E CHALÉS HARMONIA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+        {/* ATALHOS COMPACTOS ABAIXO DO TERMO: VÍDEO DOS CHALÉS E TABELA DE VALORES (ALVENARIA) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
           {/* 1. Veja o vídeo dos chalés */}
           <button
             type="button"
@@ -2304,46 +2304,15 @@ function ChaleSelectorInner({
             <PlayCircle className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
           </button>
 
-          {/* 2. Pôster do chalé */}
-          <button
-            type="button"
-            onClick={() =>
-              setZoomMedia({
-                type: 'image',
-                src: '/images/poster-chales-lessa.png',
-                title: 'Pôster Promocional — Reservas de Chalés Balneário Lessa',
-                alt: 'Pôster Promocional dos Chalés Balneário Lessa',
-              })
-            }
-            className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
-          >
-            <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-emerald-500/40 bg-black">
-              <img
-                src="/images/poster-chales-lessa.png"
-                alt="Miniatura pôster dos chalés"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
-                Pôster do chalé
-              </span>
-              <span className="block text-[10px] font-semibold text-emerald-200/80">
-                Ver detalhes da suíte
-              </span>
-            </div>
-            <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
-          </button>
-
-          {/* 3. Tabela de valores */}
+          {/* 2. Tabela de valores (Chalés de Alvenaria) */}
           <button
             type="button"
             onClick={() =>
               setZoomMedia({
                 type: 'image',
                 src: '/images/tabela-hospedagem.jpg',
-                title: 'Tabela de Hospedagem — Valores e Combos dos Chalés',
-                alt: 'Tabela de valores de hospedagem nos Chalés do Balneário Lessa',
+                title: 'Tabela de Valores — Chalés de Alvenaria (Balneário Lessa)',
+                alt: 'Tabela de valores de hospedagem nos Chalés de Alvenaria do Balneário Lessa',
               })
             }
             className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
@@ -2360,38 +2329,7 @@ function ChaleSelectorInner({
                 Tabela de valores
               </span>
               <span className="block text-[10px] font-semibold text-emerald-200/80">
-                Diárias, combos e horários
-              </span>
-            </div>
-            <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
-          </button>
-
-          {/* 4. Chalés Harmonia (Coleção Fundadores) */}
-          <button
-            type="button"
-            onClick={() =>
-              setZoomMedia({
-                type: 'image',
-                src: '/chales-fundadores/chale-exterior-entardecer.webp',
-                title: 'Chalés Harmonia — Coleção Fundadores (Balneário Lessa)',
-                alt: 'Chalés Harmonia da Coleção Fundadores ao entardecer',
-              })
-            }
-            className="group flex items-center gap-3 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/70 px-3 py-2 shadow-sm transition-all cursor-pointer text-left"
-          >
-            <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-emerald-500/40 bg-black">
-              <img
-                src="/chales-fundadores/chale-exterior-entardecer.webp"
-                alt="Miniatura Chalés Harmonia"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="block text-xs font-black text-white group-hover:text-amber-300 transition-colors truncate">
-                Chalés Harmonia
-              </span>
-              <span className="block text-[10px] font-semibold text-emerald-200/80">
-                Coleção Fundadores
+                Valores referentes aos chalés de alvenaria
               </span>
             </div>
             <ZoomIn className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
