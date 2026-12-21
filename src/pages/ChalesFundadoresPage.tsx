@@ -638,42 +638,45 @@ export default function ChalesFundadoresPage() {
           HEADER STICKY (76px, estilo HA Casa na paleta Esmeralda + Dourado)
       ===================================================================== */}
       <header className="sticky top-0 z-40 h-[72px] bg-[#022112]/95 backdrop-blur-md border-b border-[#0f4d2e]">
-        <div className="container mx-auto max-w-[1200px] px-4 h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="container mx-auto max-w-[1320px] px-4 h-full flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200/80 hover:text-amber-300 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200/80 hover:text-amber-300 transition-colors shrink-0 whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Site</span>
             </Link>
             <span className="text-white/20 hidden sm:inline">|</span>
-            <a href="#topo" className="inline-flex items-center gap-2.5 shrink-0">
+            <a href="#topo" className="inline-flex items-center gap-2 shrink-0">
               <img
                 src="/logo-balneario-horizontal.png"
                 alt="Balneário Família Lessa"
-                className="h-9 sm:h-11 w-auto object-contain"
+                className="h-9 sm:h-10 w-auto object-contain"
               />
-              <span className="hidden xl:inline text-xs font-semibold text-emerald-300/75">
+              <span className="hidden 2xl:inline text-xs font-semibold text-emerald-300/75 whitespace-nowrap">
                 • 12 Fundadores
               </span>
             </a>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-6 text-[13px] font-semibold text-emerald-100/85">
-            <a href="#entenda" className="hover:text-amber-300 transition-colors">O investimento</a>
-            <a href="#perfis" className="hover:text-amber-300 transition-colors">3 Perfis</a>
-            <a href="#catalogo" className="hover:text-amber-300 transition-colors">Catálogo</a>
-            <a href="#incluso" className="hover:text-amber-300 transition-colors">O que inclui</a>
-            <a href="#processo" className="hover:text-amber-300 transition-colors">Como funciona</a>
-            <a href="#simulador" className="hover:text-amber-300 transition-colors">Rentabilidade</a>
-            <a href="#duvidas" className="hover:text-amber-300 transition-colors">Dúvidas</a>
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs xl:text-[13px] font-semibold text-emerald-100/90 whitespace-nowrap">
+            <a href="#entenda" className="hover:text-amber-300 transition-colors whitespace-nowrap">O investimento</a>
+            <a href="#perfis" className="hover:text-amber-300 transition-colors whitespace-nowrap">3 Perfis</a>
+            <a href="#catalogo" className="hover:text-amber-300 transition-colors whitespace-nowrap">Catálogo</a>
+            <a href="#incluso" className="hover:text-amber-300 transition-colors whitespace-nowrap">O que inclui</a>
+            <a href="#processo" className="hover:text-amber-300 transition-colors whitespace-nowrap">Como funciona</a>
+            <a href="#simulador" className="hover:text-amber-300 transition-colors whitespace-nowrap">Rentabilidade</a>
+            <a href="#duvidas" className="hover:text-amber-300 transition-colors whitespace-nowrap">Dúvidas</a>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             <Link to="/proprietario">
-              <Button variant="outline" className="border-amber-400/50 bg-transparent hover:bg-amber-400/15 text-amber-300 font-bold text-xs rounded-full px-3.5 h-10 cursor-pointer">
-                <KeyRound className="w-3.5 h-3.5 mr-1.5" />
+              <Button
+                type="button"
+                className="border border-amber-400/60 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] font-bold text-xs rounded-full px-3.5 h-9 sm:h-10 cursor-pointer transition-all whitespace-nowrap shadow-xs"
+              >
+                <KeyRound className="w-3.5 h-3.5 mr-1.5 shrink-0" />
                 <span className="hidden sm:inline">Portal do Proprietário</span>
                 <span className="sm:hidden">Proprietário</span>
               </Button>
@@ -684,7 +687,7 @@ export default function ChalesFundadoresPage() {
                 setPurchasedOwner(null);
                 setAcquireModalOpen(true);
               }}
-              className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs rounded-full px-4 sm:px-5 h-10 shadow-lg shadow-amber-500/20 cursor-pointer"
+              className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs rounded-full px-4 sm:px-5 h-9 sm:h-10 shadow-lg shadow-amber-500/20 cursor-pointer whitespace-nowrap"
             >
               Adquirir Chalé
             </Button>
