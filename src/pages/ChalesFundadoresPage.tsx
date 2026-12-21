@@ -222,7 +222,7 @@ const PURCHASE_STEPS = [
 const CONTRACT_CLAUSES = [
   {
     title: 'Quadro-Resumo Econômico Oficial',
-    text: 'Chalé Harmonia (3,0 × 4,5 m • 13,50 m² • mobiliado conforme Anexo I). Preço exclusivo Fundadores: R$ 82.320,00 à vista (16% / R$ 15.680 abaixo do 2º lote previsto de R$ 98.000 sem mobília) ou parcelamento próprio direto com o Balneário: R$ 41.160,00 + 12× R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega.',
+    text: 'Chalé Harmonia (3,0 × 4,5 m • 13,50 m² • mobiliado conforme Anexo I). Preço de lançamento exclusivo para os 5 primeiros fundadores: R$ 82.320,00 à vista (16% / R$ 15.680 abaixo do valor de R$ 98.000,00 das demais unidades, que também incluem mobília) ou parcelamento próprio direto com o Balneário: R$ 41.160,00 + 12× R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega.',
   },
   {
     title: 'Cláusulas 1 e 2 — Objeto e Titularidade',
@@ -274,7 +274,7 @@ const FAQ_MANUAL: FaqItem[] = [
     category: 'Aquisição & Contrato',
     question: 'Quais são os valores e formas de pagamento?',
     answer:
-      'À vista: R$ 82.320,00 (16% / R$ 15.680 abaixo do 2º lote previsto de R$ 98.000 sem mobília). Parcelamento próprio direto com o Balneário (sem banco): entrada de R$ 41.160,00 + 12× de R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega. Temos condição especial para quem adquire 2 ou mais unidades.',
+      'Preço de lançamento para os 5 primeiros fundadores: R$ 82.320,00 à vista com mobília completa (16% / R$ 15.680 abaixo do valor das demais unidades, que serão R$ 98.000,00 também com mobília). Condição especial dos 5 primeiros fundadores no parcelamento próprio direto com o Balneário (sem banco): entrada de R$ 41.160,00 + 12× de R$ 3.892,00 (total R$ 87.864,00), com 1ª parcela 1 mês após a entrega. Temos condição especial para quem adquire 2 ou mais unidades.',
   },
   {
     id: 'aquisicao-encomenda',
@@ -1010,7 +1010,7 @@ export default function ChalesFundadoresPage() {
                   <Crown className="w-4 h-4 fill-emerald-950 shrink-0" />
                   <span>
                     Coleção Especial Harmonia
-                    <span className="hidden sm:inline"> • Exclusivo para os 12 Fundadores</span>
+                    <span className="hidden sm:inline"> • Condições Especiais p/ os 5 Primeiros Fundadores</span>
                   </span>
                 </span>
                 <h3 className="font-display text-2xl sm:text-4xl font-black text-white leading-tight [text-wrap:balance]">
@@ -1036,14 +1036,14 @@ export default function ChalesFundadoresPage() {
                   <div className="rounded-2xl bg-gradient-to-b from-amber-400/20 to-amber-500/5 border border-amber-400/50 p-3.5 sm:p-4 shadow-inner flex flex-col justify-between gap-1.5">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block">
-                        Chalé Mobiliado (À Vista)
+                        5 Primeiros Fundadores (À Vista)
                       </span>
                       <strong className="font-display text-lg sm:text-xl xl:text-[22px] font-black text-amber-300 block mt-1 whitespace-nowrap">
                         R$ 82.320,00
                       </strong>
                     </div>
                     <span className="text-[11px] text-amber-100/80 leading-snug">
-                      16% OFF vs 2º lote (R$ 98 mil)
+                      Lançamento com mobília • Demais: R$ 98 mil (mobiliado)
                     </span>
                   </div>
                   <div className="rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-amber-400/30 p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
@@ -1549,7 +1549,7 @@ export default function ChalesFundadoresPage() {
               <div className="md:hidden space-y-3">
                 {[
                   ['Disponibilidade atual', '5 unid. (2 vendidas • restam 3)', '7 unid. (1 vendida • restam 6)'],
-                  ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
+                  ['Condição de fundador', 'Lançamento (5 primeiros): R$ 82.320 à vista (mobiliado)', 'Demais unidades: R$ 98.000 (também com mobília)'],
                   ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
                   ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
                   ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
@@ -1591,7 +1591,7 @@ export default function ChalesFundadoresPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
                     {[
-                      ['Condição de fundador', 'Sim (R$ 82.320 à vista)', 'Sim (R$ 82.320 à vista)'],
+                      ['Condição de fundador', 'Lançamento (5 primeiros): R$ 82.320 à vista (mobiliado)', 'Demais unidades: R$ 98.000 (também com mobília)'],
                       ['Entrada parcelada', 'Conforme disponibilidade (preferência 50% imediato)', 'Sim — até 6× sem acréscimo'],
                       ['Entrega da unidade', 'Imediata após pagamento dos 50%', 'Concluída fabricação + entrada'],
                       ['Hospedagem provisória gratuita', 'Se necessária, conforme regras', 'Após integralização dos 50%'],
@@ -2021,7 +2021,7 @@ export default function ChalesFundadoresPage() {
                 Parcelamento Próprio Direto (Sem Banco)
               </h3>
               <span className="text-xs font-semibold text-slate-500">
-                Ou à vista por <strong className="text-emerald-800">R$ 82.320,00</strong> (16% OFF)
+                5 primeiros fundadores: <strong className="text-emerald-800">R$ 82.320,00</strong> à vista • Demais unidades: <strong className="text-slate-700">R$ 98.000,00</strong> (também com mobília)
               </span>
             </div>
 
@@ -2837,8 +2837,8 @@ export default function ChalesFundadoresPage() {
                       buyPlan === 'A_VISTA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
                     }`}
                   >
-                    <div>À Vista — R$ 82.320,00</div>
-                    <div className="text-[10px] text-slate-500 font-normal">Condição principal da coleção</div>
+                    <div>À Vista — R$ 82.320,00 (5 primeiros)</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Lançamento com mobília • Demais: R$ 98.000</div>
                   </button>
                   <button
                     type="button"
