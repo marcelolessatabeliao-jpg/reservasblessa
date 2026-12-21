@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
-  Download,
-  FileCheck2,
-  FileText,
   Flame,
   Home,
   KeyRound,
@@ -89,7 +86,9 @@ export function ChalesFundadoresSection() {
           </h2>
 
           <p className="text-sm sm:text-base text-amber-50/90 max-w-5xl mx-auto leading-relaxed">
-            Um refúgio particular cercado pela natureza para descansar, aproveitar as férias e viver momentos especiais.
+            As 5 primeiras unidades saem ao preço de lançamento de{' '}
+            <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão{' '}
+            <strong className="text-white whitespace-nowrap">R$&nbsp;98.000</strong>, também com mobília.
             <br className="hidden md:inline" />{' '}
             <strong className="text-amber-300">
               Você conhece o seu chalé mobiliado e já sai com a chave e o contrato em mãos para usar imediatamente.
@@ -232,67 +231,6 @@ export function ChalesFundadoresSection() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          {/* Materiais Oficiais para Download (Catálogo + Contrato) */}
-          <div className="lg:col-span-12 rounded-2xl bg-white/[0.04] border border-amber-400/30 p-5 sm:p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
-                  <Download className="w-4 h-4 text-emerald-400" />
-                  Materiais Oficiais para Download
-                </h3>
-                <p className="text-xs text-amber-100/75 mt-0.5">
-                  Consulte todos os detalhes do projeto e a minuta do contrato com total transparência antes da sua visita.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <a
-                href="/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf"
-                download="Catalogo_Colecao_Fundadores_Balneario_Lessa.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between gap-3 rounded-xl bg-black/35 hover:bg-amber-400/15 border border-amber-400/35 hover:border-amber-300 p-4 transition-all"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5 text-amber-300" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-white group-hover:text-amber-200 transition-colors truncate">
-                      Baixar Catálogo Oficial
-                    </div>
-                    <div className="text-xs text-amber-100/70">
-                      Fotos, detalhes e apresentação completa • PDF
-                    </div>
-                  </div>
-                </div>
-                <Download className="w-4 h-4 text-amber-300 shrink-0 group-hover:translate-y-0.5 transition-transform" />
-              </a>
-
-              <a
-                href="/chales-fundadores/Contrato_V5_Fundadores.docx"
-                download="Contrato_Colecao_Fundadores_Balneario_Lessa.docx"
-                className="group flex items-center justify-between gap-3 rounded-xl bg-black/35 hover:bg-emerald-500/15 border border-emerald-400/35 hover:border-emerald-300 p-4 transition-all"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                    <FileCheck2 className="w-5 h-5 text-emerald-300" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-white group-hover:text-emerald-200 transition-colors truncate">
-                      Baixar Minuta do Contrato
-                    </div>
-                    <div className="text-xs text-emerald-100/75">
-                      Condições, direitos e regras do fundador • Word (.docx)
-                    </div>
-                  </div>
-                </div>
-                <Download className="w-4 h-4 text-emerald-300 shrink-0 group-hover:translate-y-0.5 transition-transform" />
-              </a>
             </div>
           </div>
 
