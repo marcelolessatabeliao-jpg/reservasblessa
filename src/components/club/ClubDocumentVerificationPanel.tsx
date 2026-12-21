@@ -33,6 +33,7 @@ import {
   memberHasProofUploaded,
   getMemberDocumentStatus,
   verifyMemberProofDocument,
+  resolveSubscriptionInactivityStatus,
   compressImageFile,
   fileToDataUrl,
   formatDateBR,
@@ -708,20 +709,22 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         updatedAt: nowIso,
       };
 
-      const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf || updatedSub.id;
+      const resolvedSub = resolveSubscriptionInactivityStatus(updatedSub);
+
+      const permCode = resolvedSub.subscriptionCode || resolvedSub.holderCpf || resolvedSub.id;
       if (permCode) {
         await saveMemberPermanentDocs(
           permCode,
-          updatedSub,
+          resolvedSub,
           reviewStatus === 'REJEITADO' ? 'DOC_SINGLE_REJECT' : 'DOC_SINGLE_APPROVE'
         );
       }
       const nextState: ClubDatabaseState = {
         ...allState,
-        subscriptions: allState.subscriptions.map((s) => (s.id === updatedSub.id ? updatedSub : s)),
+        subscriptions: allState.subscriptions.map((s) => (s.id === resolvedSub.id ? resolvedSub : s)),
       };
       const savedState = await saveClubState(nextState, { waitForCloud: true });
-      onUpdateSub(updatedSub, savedState);
+      onUpdateSub(resolvedSub, savedState);
 
       setRejectingAttachment(null);
       setAttachmentRejectionReason('');
@@ -1196,20 +1199,18 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
                                 </div>
 
                                 <div className="flex items-center justify-end gap-1.5 sm:border-l sm:pl-2.5 border-slate-200 shrink-0">
-                                  <button
-                                    type="button"
-                                    disabled={isProcessing}
-                                    onClick={() => handleReviewSingleAttachment(member, doc, 'APROVADO')}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 ${
-                                      isDocApproved
-                                        ? 'bg-emerald-700 text-white'
-                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                    }`}
-                                    title="Aprovar somente este documento"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span>Aprovar</span>
-                                  </button>
+                                  {!isDocApproved && (
+                                    <button
+                                      type="button"
+                                      disabled={isProcessing}
+                                      onClick={() => handleReviewSingleAttachment(member, doc, 'APROVADO')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                      title="Aprovar somente este documento"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>Aprovar</span>
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     disabled={isProcessing}

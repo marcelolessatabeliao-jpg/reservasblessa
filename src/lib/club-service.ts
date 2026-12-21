@@ -692,6 +692,11 @@ export const isMemberBlockedForMissingDoc = (
   const hasRealDoc = memberHasProofUploaded(member, sub);
   const rule = getPlanDocumentRule(member.modalityCode, member.modalityName);
 
+  // Se o documento já foi expressamente aprovado pelo admin, não está bloqueado por falta de documento
+  if (member.documentVerified || member.documentStatus === 'APROVADO') {
+    return false;
+  }
+
   // Se o documento foi expressamente rejeitado pelo admin (e não foi aprovado depois), continua bloqueado
   if (member.documentStatus === 'REJEITADO' && !(member.documentVerified && hasRealDoc)) {
     return true;
@@ -1807,6 +1812,21 @@ export const normalizeClubDatabaseState = (
       const m = { ...origM };
       let frontUrl = m.frontCardUrl;
       let backUrl = m.backCardUrl;
+
+      // Se a assinatura está ATIVA e o integrante já teve o documento aprovado (ou não está mais bloqueado por doc)
+      // mas ficou preso como INACTIVE por FALTA_DOCUMENTOS legado, reativa automaticamente!
+      if (
+        sub.status === 'ACTIVE' &&
+        m.status === 'INACTIVE' &&
+        (!m.inactivityReason || m.inactivityReason === 'FALTA_DOCUMENTOS') &&
+        !isMemberBlockedForMissingDoc(m, sub) &&
+        !isClubDateExpired(getEffectiveMemberExpirationDate(m, sub))
+      ) {
+        m.status = 'ACTIVE';
+        m.inactivityReason = undefined;
+        m.inactivityReasons = undefined;
+        m.inactivityNotes = undefined;
+      }
 
       // Dependentes sem plano próprio ("Sem Plano", "-", vazio) herdam automaticamente o plano e a arte do Titular
       const isMemberSemPlano =
