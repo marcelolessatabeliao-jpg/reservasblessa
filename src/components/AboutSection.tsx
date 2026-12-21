@@ -25,17 +25,15 @@ export function AboutSection() {
                 </span>
               </div>
 
-              <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative">
-                <video
-                  src="/images/video-geral.mp4"
-                  poster="/images/about-aerial.jpg"
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="w-full max-h-[72vh] object-contain bg-black"
-                >
-                  Seu navegador não suporta a reprodução de vídeo.
-                </video>
+              <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative w-full max-w-[360px] mx-auto aspect-[9/16]">
+                <iframe
+                  src="https://www.youtube.com/embed/SkGEQ1UL8Vk?rel=0&modestbranding=1&playsinline=1"
+                  title="Conheça o Balneário Lessa e Atrações em 1 Vídeo"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  loading="lazy"
+                  className="w-full h-full border-0"
+                />
               </div>
 
               <p className="text-center text-xs text-muted-foreground font-medium px-2">
