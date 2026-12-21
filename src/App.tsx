@@ -21,31 +21,73 @@ import { MetaPixel } from "@/components/MetaPixel";
 const queryClient = new QueryClient();
 
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const isInitialMount = useRef(true);
+  const routeKey = `${pathname}${search}`;
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
+      window.history.scrollRestoration = 'auto';
     }
   }, []);
+
+  // Salva continuamente a posição de scroll da rota atual para sobreviver a F5 / Ctrl+F5
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const storageKey = `lessa_scroll_pos_${routeKey}`;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(storageKey, String(window.scrollY || 0));
+      } catch {}
+    };
+
+    const onScroll = () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(saveScroll, 120);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('beforeunload', saveScroll);
+    };
+  }, [routeKey]);
 
   useEffect(() => {
     const navEntries = typeof performance !== 'undefined' ? performance.getEntriesByType?.('navigation') : [];
     const navType = (navEntries?.[0] as PerformanceNavigationTiming | undefined)?.type;
-    const isHomeReload = isInitialMount.current && pathname === '/' && navType === 'reload';
+    const isReload = isInitialMount.current && navType === 'reload';
     isInitialMount.current = false;
 
-    if (isHomeReload) {
-      if (window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (isReload) {
+      const storageKey = `lessa_scroll_pos_${routeKey}`;
+      let savedY = 0;
+      try {
+        savedY = Number(sessionStorage.getItem(storageKey) || '0');
+      } catch {}
+
+      if (savedY > 0) {
+        window.scrollTo({ top: savedY, left: 0, behavior: 'instant' as ScrollBehavior });
+        const t1 = setTimeout(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' as ScrollBehavior }), 150);
+        const t2 = setTimeout(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' as ScrollBehavior }), 500);
+        return () => {
+          clearTimeout(t1);
+          clearTimeout(t2);
+        };
       }
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      if (hash) {
+        const element = document.getElementById(hash.replace('#', ''));
+        if (element) element.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
+      }
       return;
     }
 
     if (!hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     } else {
       const targetId = hash.replace('#', '');
       const element = document.getElementById(targetId);
@@ -53,7 +95,7 @@ function ScrollToTop() {
         element.scrollIntoView({ behavior: 'smooth' });
       }
     }
-  }, [pathname, hash]);
+  }, [routeKey, hash]);
 
   return null;
 }

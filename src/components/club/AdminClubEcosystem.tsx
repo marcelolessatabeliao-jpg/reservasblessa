@@ -529,6 +529,9 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [clientPage, setClientPage] = useState(1);
   const [clientPageSize, setClientPageSize] = useState<number | 'ALL'>(50);
   const [empresaStatusFilter, setEmpresaStatusFilter] = useState<string>('ALL');
+  const pendingRestoreSubIdRef = useRef<string | null>(
+    typeof window !== 'undefined' ? sessionStorage.getItem('club_admin_selected_sub_id') : null
+  );
   const [selectedSubForDetail, setSelectedSubForDetail] =
     useState<ClubSubscription | null>(() => {
       if (typeof window !== 'undefined') {
@@ -538,17 +541,34 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
           const found = syncState?.subscriptions?.find(
             (s) => s.id === savedSubId || s.subscriptionCode === savedSubId
           );
-          if (found) return found;
+          if (found) {
+            pendingRestoreSubIdRef.current = null;
+            return found;
+          }
         }
       }
       return null;
     });
 
+  // Restaura automaticamente o cliente aberto caso o state tenha sido carregado assincronamente após F5 / Ctrl+F5
+  useEffect(() => {
+    const pendingId = pendingRestoreSubIdRef.current;
+    if (!pendingId || selectedSubForDetail || !state?.subscriptions?.length) return;
+    const found = state.subscriptions.find(
+      (s) => s.id === pendingId || s.subscriptionCode === pendingId
+    );
+    if (found) {
+      pendingRestoreSubIdRef.current = null;
+      setSelectedSubForDetail(found);
+    }
+  }, [state?.subscriptions, selectedSubForDetail]);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if (selectedSubForDetail?.id) {
+        pendingRestoreSubIdRef.current = null;
         sessionStorage.setItem('club_admin_selected_sub_id', selectedSubForDetail.id);
-      } else {
+      } else if (!pendingRestoreSubIdRef.current) {
         sessionStorage.removeItem('club_admin_selected_sub_id');
       }
     }
