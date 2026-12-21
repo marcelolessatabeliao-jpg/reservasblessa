@@ -25,12 +25,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDateBR } from '@/lib/club-service';
+import { CHALE_PACKAGES } from '@/lib/booking-types';
 import { getChaleBlockedDatesMap } from '@/lib/booking-service';
 import {
+  DEFAULT_HARMONIA_PACKAGE_RATES,
   DEMO_HARMONIA_BOOKINGS,
   DEMO_HARMONIA_OWNER,
   HarmoniaBookingEntry,
   HarmoniaOwnerRecord,
+  HarmoniaPackageRateEntry,
   HARMONIA_ADMIN_FEE_PCT,
   authenticateHarmoniaOwner,
   fetchHarmoniaBookings,
@@ -70,11 +73,16 @@ export default function ProprietarioPortal() {
   const [pixKeyDraft, setPixKeyDraft] = useState('');
   const [phoneDraft, setPhoneDraft] = useState('');
   const [ratesDraft, setRatesDraft] = useState({
-    thursday: 380,
+    thursday: 340,
     friday: 440,
-    saturday: 490,
-    sunday: 360,
+    saturday: 470,
+    sunday: 320,
   });
+  const [packageRatesDraft, setPackageRatesDraft] = useState<Record<string, HarmoniaPackageRateEntry>>({
+    ...DEFAULT_HARMONIA_PACKAGE_RATES,
+  });
+  const [blockRangeStart, setBlockRangeStart] = useState('');
+  const [blockRangeEnd, setBlockRangeEnd] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [isSavingBlocks, setIsSavingBlocks] = useState(false);
 
@@ -99,7 +107,32 @@ export default function ProprietarioPortal() {
     setAllowRentalsDraft(rec.allowThirdPartyRentals);
     setPixKeyDraft(rec.pixKey);
     setPhoneDraft(rec.ownerPhone);
-    setRatesDraft({ ...rec.rates });
+    setRatesDraft({
+      thursday: rec.rates.thursday,
+      friday: rec.rates.friday,
+      saturday: rec.rates.saturday,
+      sunday: rec.rates.sunday,
+    });
+    setPackageRatesDraft({
+      ...DEFAULT_HARMONIA_PACKAGE_RATES,
+      ...(rec.rates.packages || {}),
+      'diaria-qui-sex': {
+        casal: rec.rates.packages?.['diaria-qui-sex']?.casal ?? rec.rates.thursday ?? 340,
+        individual: rec.rates.packages?.['diaria-qui-sex']?.individual ?? 240,
+      },
+      'diaria-sex-sab': {
+        casal: rec.rates.packages?.['diaria-sex-sab']?.casal ?? rec.rates.friday ?? 440,
+        individual: rec.rates.packages?.['diaria-sex-sab']?.individual ?? 340,
+      },
+      'diaria-sab-dom': {
+        casal: rec.rates.packages?.['diaria-sab-dom']?.casal ?? rec.rates.saturday ?? 470,
+        individual: rec.rates.packages?.['diaria-sab-dom']?.individual ?? 370,
+      },
+      'diaria-dom-seg': {
+        casal: rec.rates.packages?.['diaria-dom-seg']?.casal ?? rec.rates.sunday ?? 320,
+        individual: rec.rates.packages?.['diaria-dom-seg']?.individual ?? 220,
+      },
+    });
     if (demo) {
       setBookings(DEMO_HARMONIA_BOOKINGS);
       setBlockedDates(['2026-12-24', '2026-12-25', '2026-12-31']);
@@ -179,10 +212,11 @@ export default function ProprietarioPortal() {
         pixKey: pixKeyDraft.trim(),
         ownerPhone: phoneDraft.trim(),
         rates: {
-          thursday: Math.max(100, Number(ratesDraft.thursday) || 380),
-          friday: Math.max(100, Number(ratesDraft.friday) || 440),
-          saturday: Math.max(100, Number(ratesDraft.saturday) || 490),
-          sunday: Math.max(100, Number(ratesDraft.sunday) || 360),
+          thursday: Math.max(100, Number(packageRatesDraft['diaria-qui-sex']?.casal || ratesDraft.thursday) || 340),
+          friday: Math.max(100, Number(packageRatesDraft['diaria-sex-sab']?.casal || ratesDraft.friday) || 440),
+          saturday: Math.max(100, Number(packageRatesDraft['diaria-sab-dom']?.casal || ratesDraft.saturday) || 470),
+          sunday: Math.max(100, Number(packageRatesDraft['diaria-dom-seg']?.casal || ratesDraft.sunday) || 320),
+          packages: packageRatesDraft,
         },
       });
       setOwner(updated);
@@ -212,6 +246,49 @@ export default function ProprietarioPortal() {
       )
     ).sort();
     setBlockedDates(nextStrs);
+  };
+
+  const applyDateRangeBlock = (mode: 'block' | 'unblock', startStr: string, endStr: string) => {
+    if (!startStr || !endStr) {
+      toast({
+        title: 'Informe o período completo',
+        description: 'Selecione a Data Início e a Data Fim para aplicar o filtro de período.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const start = new Date(`${startStr}T12:00:00`);
+    const end = new Date(`${endStr}T12:00:00`);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+      toast({
+        title: 'Período inválido',
+        description: 'A data final deve ser igual ou posterior à data inicial.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const rangeDays: string[] = [];
+    const cursor = new Date(start);
+    let safety = 0;
+    while (cursor <= end && safety < 730) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, '0');
+      const d = String(cursor.getDate()).padStart(2, '0');
+      rangeDays.push(`${y}-${m}-${d}`);
+      cursor.setDate(cursor.getDate() + 1);
+      safety++;
+    }
+    setBlockedDates((prev) => {
+      if (mode === 'block') {
+        return Array.from(new Set([...prev, ...rangeDays])).sort();
+      }
+      const removeSet = new Set(rangeDays);
+      return prev.filter((d) => !removeSet.has(d));
+    });
+    toast({
+      title: mode === 'block' ? 'Período bloqueado!' : 'Período desbloqueado!',
+      description: `${rangeDays.length} dia(s) ${mode === 'block' ? 'adicionados aos bloqueios' : 'removidos dos bloqueios'}. Clique em "Salvar Bloqueios" para confirmar.`,
+    });
   };
 
   const handlePersistBlockedDates = async () => {
@@ -539,34 +616,133 @@ export default function ProprietarioPortal() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-black uppercase text-slate-800">
+                    Tabela Completa de Diárias Avulsas & Combos (Mesmo Motor de Reservas)
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Defina os valores de cada diária avulsa e combo (Casal e Individual). O sistema calcula automaticamente os 75% líquidos para você.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const qui = packageRatesDraft['diaria-qui-sex'] || { casal: 340, individual: 240 };
+                    const sex = packageRatesDraft['diaria-sex-sab'] || { casal: 440, individual: 340 };
+                    const sab = packageRatesDraft['diaria-sab-dom'] || { casal: 470, individual: 370 };
+                    const dom = packageRatesDraft['diaria-dom-seg'] || { casal: 320, individual: 220 };
+                    const disc = (sum: number) => Math.round(sum * 0.9);
+                    setPackageRatesDraft((prev) => ({
+                      ...prev,
+                      'combo-2n-qui-sab': { casal: disc(qui.casal + sex.casal), individual: disc(qui.individual + sex.individual) },
+                      'combo-2n-sex-dom': { casal: disc(sex.casal + sab.casal), individual: disc(sex.individual + sab.individual) },
+                      'combo-2n-sab-seg': { casal: disc(sab.casal + dom.casal), individual: disc(sab.individual + dom.individual) },
+                      'combo-3n-qui-dom': { casal: disc(qui.casal + sex.casal + sab.casal), individual: disc(qui.individual + sex.individual + sab.individual) },
+                      'combo-3n-sex-seg': { casal: disc(sex.casal + sab.casal + dom.casal), individual: disc(sex.individual + sab.individual + dom.individual) },
+                      'combo-4n-qui-seg': { casal: disc(qui.casal + sex.casal + sab.casal + dom.casal), individual: disc(qui.individual + sex.individual + sab.individual + dom.individual) },
+                    }));
+                    toast({ title: 'Combos recalculados com 10% OFF sobre suas diárias avulsas!' });
+                  }}
+                  className="text-xs font-bold border-emerald-300 text-emerald-800 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Recalcular Combos (10% OFF)
+                </Button>
+              </div>
+
               {[
-                { key: 'thursday' as const, label: 'Quinta → Sexta (R$)' },
-                { key: 'friday' as const, label: 'Sexta → Sábado (R$)' },
-                { key: 'saturday' as const, label: 'Sábado → Domingo (R$)' },
-                { key: 'sunday' as const, label: 'Domingo → Segunda (R$)' },
-              ].map((item) => {
-                const gross = Number(ratesDraft[item.key] || 0);
-                const net = gross * (1 - HARMONIA_ADMIN_FEE_PCT / 100);
-                return (
-                  <div key={item.key} className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                    <Label className="text-xs font-black text-slate-800">{item.label}</Label>
-                    <Input
-                      type="number"
-                      min={100}
-                      value={ratesDraft[item.key]}
-                      onChange={(e) =>
-                        setRatesDraft((prev) => ({ ...prev, [item.key]: Number(e.target.value) }))
-                      }
-                      className="bg-white font-black text-base"
-                    />
-                    <div className="text-[11px] text-slate-600 flex justify-between">
-                      <span>Líquido p/ você (75%):</span>
-                      <strong className="text-emerald-700">{formatCurrency(net)}</strong>
-                    </div>
+                {
+                  groupTitle: 'Diárias Avulsas (1 Noite)',
+                  keys: ['diaria-qui-sex', 'diaria-sex-sab', 'diaria-sab-dom', 'diaria-dom-seg'] as const,
+                },
+                {
+                  groupTitle: 'Combos 2 Noites (3 Dias + 2 Noites)',
+                  keys: ['combo-2n-qui-sab', 'combo-2n-sex-dom', 'combo-2n-sab-seg'] as const,
+                },
+                {
+                  groupTitle: 'Combos 3 & 4 Noites (Estadias Estendidas)',
+                  keys: ['combo-3n-qui-dom', 'combo-3n-sex-seg', 'combo-4n-qui-seg'] as const,
+                },
+              ].map((group) => (
+                <div key={group.groupTitle} className="space-y-2.5">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-emerald-800 border-b border-slate-200 pb-1">
+                    {group.groupTitle}
                   </div>
-                );
-              })}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {group.keys.map((pkgKey) => {
+                      const pkgInfo = CHALE_PACKAGES[pkgKey];
+                      const current = packageRatesDraft[pkgKey] || {
+                        casal: pkgInfo?.priceCasal || 0,
+                        individual: pkgInfo?.priceIndividual || 0,
+                      };
+                      const netCasal = current.casal * (1 - HARMONIA_ADMIN_FEE_PCT / 100);
+                      const netInd = current.individual * (1 - HARMONIA_ADMIN_FEE_PCT / 100);
+                      return (
+                        <div key={pkgKey} className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-black text-slate-900">{pkgInfo?.title || pkgKey}</div>
+                              <div className="text-[10px] text-slate-500">{pkgInfo?.period}</div>
+                            </div>
+                            {pkgInfo?.badge && (
+                              <Badge variant="outline" className="text-[9px] bg-amber-50 border-amber-300 text-amber-900 shrink-0">
+                                {pkgInfo.badge}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                              <Label className="text-[10px] font-bold text-slate-700">Casal (R$)</Label>
+                              <Input
+                                type="number"
+                                min={100}
+                                value={current.casal}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setPackageRatesDraft((prev) => ({
+                                    ...prev,
+                                    [pkgKey]: { ...current, casal: val },
+                                  }));
+                                  if (pkgKey === 'diaria-qui-sex') setRatesDraft((r) => ({ ...r, thursday: val }));
+                                  if (pkgKey === 'diaria-sex-sab') setRatesDraft((r) => ({ ...r, friday: val }));
+                                  if (pkgKey === 'diaria-sab-dom') setRatesDraft((r) => ({ ...r, saturday: val }));
+                                  if (pkgKey === 'diaria-dom-seg') setRatesDraft((r) => ({ ...r, sunday: val }));
+                                }}
+                                className="bg-white font-black text-sm h-9"
+                              />
+                              <div className="text-[10px] text-slate-500">
+                                Líq. 75%: <strong className="text-emerald-700">{formatCurrency(netCasal)}</strong>
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[10px] font-bold text-slate-700">Individual (R$)</Label>
+                              <Input
+                                type="number"
+                                min={100}
+                                value={current.individual}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setPackageRatesDraft((prev) => ({
+                                    ...prev,
+                                    [pkgKey]: { ...current, individual: val },
+                                  }));
+                                }}
+                                className="bg-white font-black text-sm h-9"
+                              />
+                              <div className="text-[10px] text-slate-500">
+                                Líq. 75%: <strong className="text-emerald-700">{formatCurrency(netInd)}</strong>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="flex justify-end">
@@ -600,17 +776,132 @@ export default function ProprietarioPortal() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-              <div className="flex justify-center border border-slate-200 rounded-2xl p-3 bg-slate-50">
+            {/* Filtros de Período para Longas Datas */}
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+              <div className="text-xs font-black uppercase text-emerald-950 flex items-center gap-1.5">
+                <CalendarDays className="w-4 h-4 text-emerald-700" />
+                Filtro Rápido por Período (Longas Datas)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold text-slate-700">Data Início</Label>
+                  <Input
+                    type="date"
+                    value={blockRangeStart}
+                    onChange={(e) => setBlockRangeStart(e.target.value)}
+                    className="bg-white h-9 text-xs font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold text-slate-700">Data Fim</Label>
+                  <Input
+                    type="date"
+                    value={blockRangeEnd}
+                    onChange={(e) => setBlockRangeEnd(e.target.value)}
+                    className="bg-white h-9 text-xs font-bold"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => applyDateRangeBlock('block', blockRangeStart, blockRangeEnd)}
+                  className="h-9 bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black text-xs cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5 mr-1.5" /> Bloquear Período
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => applyDateRangeBlock('unblock', blockRangeStart, blockRangeEnd)}
+                  className="h-9 border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs cursor-pointer"
+                >
+                  Desbloquear Período
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {[
+                  {
+                    label: 'Próximo Fim de Semana (Sex–Dom)',
+                    action: () => {
+                      const now = new Date();
+                      const day = now.getDay();
+                      const daysUntilFri = (5 - day + 7) % 7;
+                      const fri = new Date(now);
+                      fri.setDate(now.getDate() + daysUntilFri);
+                      const sun = new Date(fri);
+                      sun.setDate(fri.getDate() + 2);
+                      const fmt = (d: Date) => d.toISOString().split('T')[0];
+                      setBlockRangeStart(fmt(fri));
+                      setBlockRangeEnd(fmt(sun));
+                    },
+                  },
+                  {
+                    label: 'Próximos 7 Dias',
+                    action: () => {
+                      const start = new Date();
+                      const end = new Date();
+                      end.setDate(start.getDate() + 6);
+                      const fmt = (d: Date) => d.toISOString().split('T')[0];
+                      setBlockRangeStart(fmt(start));
+                      setBlockRangeEnd(fmt(end));
+                    },
+                  },
+                  {
+                    label: 'Mês Atual Inteiro',
+                    action: () => {
+                      const now = new Date();
+                      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                      const fmt = (d: Date) => d.toISOString().split('T')[0];
+                      setBlockRangeStart(fmt(start));
+                      setBlockRangeEnd(fmt(end));
+                    },
+                  },
+                  {
+                    label: 'Próximos 30 Dias',
+                    action: () => {
+                      const start = new Date();
+                      const end = new Date();
+                      end.setDate(start.getDate() + 29);
+                      const fmt = (d: Date) => d.toISOString().split('T')[0];
+                      setBlockRangeStart(fmt(start));
+                      setBlockRangeEnd(fmt(end));
+                    },
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={preset.action}
+                    className="px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                {blockedDates.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setBlockedDates([])}
+                    className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-800 hover:bg-rose-100 cursor-pointer transition-colors"
+                  >
+                    Limpar Todos ({blockedDates.length})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 flex justify-center border border-slate-200 rounded-2xl p-3 bg-slate-50 overflow-x-auto">
                 <Calendar
                   mode="multiple"
+                  numberOfMonths={2}
                   selected={calendarSelectedDates}
                   onSelect={handleToggleDateBlock}
                   locale={ptBR}
                   className="rounded-xl"
                 />
               </div>
-              <div className="space-y-3">
+              <div className="lg:col-span-5 space-y-3">
                 <h4 className="text-xs font-black uppercase text-slate-700">
                   Datas Bloqueadas ({blockedDates.length})
                 </h4>

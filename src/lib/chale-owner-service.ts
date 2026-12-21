@@ -33,11 +33,17 @@ export function getFounderUnitPricing(chaleId: number): FounderUnitPricing {
   };
 }
 
+export interface HarmoniaPackageRateEntry {
+  casal: number;
+  individual: number;
+}
+
 export interface HarmoniaDailyRates {
   thursday: number;
   friday: number;
   saturday: number;
   sunday: number;
+  packages?: Record<string, HarmoniaPackageRateEntry>;
 }
 
 export interface HarmoniaPayoutRecord {
@@ -106,11 +112,25 @@ export interface HarmoniaBookingEntry {
   payoutNote?: string;
 }
 
+export const DEFAULT_HARMONIA_PACKAGE_RATES: Record<string, HarmoniaPackageRateEntry> = {
+  'diaria-qui-sex': { casal: 340, individual: 240 },
+  'diaria-sex-sab': { casal: 440, individual: 340 },
+  'diaria-sab-dom': { casal: 470, individual: 370 },
+  'diaria-dom-seg': { casal: 320, individual: 220 },
+  'combo-2n-qui-sab': { casal: 702, individual: 522 },
+  'combo-2n-sex-dom': { casal: 819, individual: 639 },
+  'combo-2n-sab-seg': { casal: 711, individual: 531 },
+  'combo-3n-qui-dom': { casal: 1125, individual: 855 },
+  'combo-3n-sex-seg': { casal: 1107, individual: 837 },
+  'combo-4n-qui-seg': { casal: 1413, individual: 1053 },
+};
+
 export const DEFAULT_HARMONIA_RATES: HarmoniaDailyRates = {
-  thursday: 380,
+  thursday: 340,
   friday: 440,
-  saturday: 490,
-  sunday: 360,
+  saturday: 470,
+  sunday: 320,
+  packages: { ...DEFAULT_HARMONIA_PACKAGE_RATES },
 };
 
 export const buildDefaultHarmoniaOwners = (): HarmoniaOwnerRecord[] =>
@@ -152,6 +172,10 @@ export const normalizeHarmoniaOwners = (raw: any): HarmoniaOwnerRecord[] => {
       rates: {
         ...base.rates,
         ...(item?.rates || {}),
+        packages: {
+          ...DEFAULT_HARMONIA_PACKAGE_RATES,
+          ...(item?.rates?.packages || {}),
+        },
       },
       adminFeePct: HARMONIA_ADMIN_FEE_PCT,
       payouts: Array.isArray(item?.payouts) ? item.payouts : [],
