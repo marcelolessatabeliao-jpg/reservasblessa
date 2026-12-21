@@ -4662,7 +4662,10 @@ const SocioPortal: React.FC = () => {
                                 </Badge>
                               )}
                               <span className="font-bold text-slate-900">
-                                {inv.description || `Parcela ${inv.installmentNumber}/${inv.totalInstallments}`}
+                                {(inv.description || `Parcela ${inv.installmentNumber}/${inv.totalInstallments}`)
+                                  .replace(/\s*\|?\s*Portal:\s*\S+\s*\|?\s*Login:\s*\S+\s*\|?\s*Senha:\s*\S+/gi, '')
+                                  .replace(/\s{2,}/g, ' ')
+                                  .trim() || `Mensalidade ${inv.referenceMonth || `${inv.installmentNumber}/${inv.totalInstallments}`}`}
                               </span>
                               {isReservation && (
                                 <Badge className="bg-amber-400 text-amber-950 font-black text-[10px] uppercase">
