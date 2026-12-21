@@ -84,25 +84,27 @@ export function SpecialPlansSection() {
           </p>
 
           <div className="pt-2 flex justify-center">
-            <div className="inline-flex bg-white p-1 rounded-2xl border-2 border-emerald-950/20 shadow-md">
+            <div className="inline-flex max-w-full bg-white p-1 rounded-2xl border-2 border-emerald-950/20 shadow-md">
               <button
                 type="button"
                 onClick={() => setBillingCycle('ANNUAL')}
-                className={`px-5 sm:px-7 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 ${
+                className={`px-3 sm:px-7 py-2 sm:py-2.5 rounded-xl font-black text-[11px] sm:text-sm transition-all flex items-center gap-1.5 sm:gap-2 ${
                   billingCycle === 'ANNUAL'
                     ? 'bg-[#005200] text-white shadow'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>Plano Anual (Até 12x)</span>
-                <span className="bg-amber-400 text-emerald-950 text-[10px] px-2 py-0.5 rounded-full font-black">
+                <span className="leading-tight">
+                  Plano Anual <span className="whitespace-nowrap">(Até 12x)</span>
+                </span>
+                <span className="bg-amber-400 text-emerald-950 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-black whitespace-nowrap shrink-0">
                   10% OFF
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setBillingCycle('MONTHLY')}
-                className={`px-4 sm:px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all ${
+                className={`px-3 sm:px-6 py-2 sm:py-2.5 rounded-xl font-black text-[11px] sm:text-sm transition-all leading-tight ${
                   billingCycle === 'MONTHLY'
                     ? 'bg-[#005200] text-white shadow'
                     : 'text-slate-600 hover:text-slate-900'
@@ -130,9 +132,11 @@ export function SpecialPlansSection() {
                 EXCLUSIVO • MONTE DO SEU JEITO
               </div>
 
-              <h3 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight text-white">
-                Plano Família Personalizado{' '}
-                <span className="text-amber-300 block sm:inline text-lg sm:text-2xl">
+              <h3 className="font-black tracking-tight leading-tight text-white">
+                <span className="block whitespace-nowrap text-[18px] min-[375px]:text-[20px] sm:text-3xl lg:text-[32px]">
+                  Plano Família Personalizado
+                </span>
+                <span className="text-amber-300 block text-base sm:text-2xl mt-0.5">
                   ({billingCycle === 'ANNUAL' ? 'Anual 10% OFF' : 'Mensal'})
                 </span>
               </h3>
