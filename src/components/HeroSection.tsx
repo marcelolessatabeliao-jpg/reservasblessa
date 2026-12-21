@@ -461,8 +461,8 @@ export function HeroSection() {
               <span className="block whitespace-nowrap">dentro do Balneário Lessa.</span>
             </h1>
 
-            {/* Destaque de entrada acessível */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/50 backdrop-blur-sm text-xs sm:text-sm font-bold text-amber-100 whitespace-nowrap">
+            {/* Destaque de entrada acessível (desktop) */}
+            <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/50 backdrop-blur-sm text-xs sm:text-sm font-bold text-amber-100 whitespace-nowrap">
               <span>Entradas a partir de</span>
               <strong className="text-amber-300 font-black">R$&nbsp;5.000</strong>
             </div>
@@ -472,7 +472,7 @@ export function HeroSection() {
               5 primeiras unidades por <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;82.320 à vista</strong> (mobiliado) com condições especiais; demais unidades a partir de <strong className="text-white whitespace-nowrap">R$&nbsp;98 mil</strong>, também com mobília.
             </p>
 
-            <div className="pt-1">
+            <div className="hidden sm:block pt-1">
               <Link to="/chales" className="inline-block">
                 <motion.div
                   animate={{
@@ -496,6 +496,19 @@ export function HeroSection() {
 
           {/* Barra inferior separada com os botões originais do Balneário (nunca sobrepõe o texto) */}
           <div className="w-full pt-2 flex flex-col items-center gap-2.5 sm:gap-3">
+            {/* Mobile: Saiba Mais + Entradas a partir de R$ 5.000 lado a lado, próximos de Fazer/Consultar Reserva */}
+            <div className="flex sm:hidden items-center justify-center gap-2 w-full max-w-md mx-auto">
+              <Link to="/chales" className="shrink-0">
+                <Button className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-[11px] uppercase tracking-wide rounded-full px-3.5 h-9 gap-1 shadow-[0_8px_20px_rgba(245,158,11,0.35)] whitespace-nowrap">
+                  <span>Saiba Mais</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </Button>
+              </Link>
+              <div className="inline-flex items-center gap-1 px-3 h-9 rounded-full bg-amber-400/20 border border-amber-400/60 backdrop-blur-sm text-[11px] font-bold text-amber-100 whitespace-nowrap">
+                <span>Entradas a partir de</span>
+                <strong className="text-amber-300 font-black">R$&nbsp;5.000</strong>
+              </div>
+            </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 w-full max-w-4xl mx-auto">
               <Button
                 asChild
