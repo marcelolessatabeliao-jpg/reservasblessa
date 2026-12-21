@@ -440,6 +440,8 @@ export default function ChalesFundadoresPage() {
   const [buyInitialEntry, setBuyInitialEntry] = useState<number>(5000);
   const [buyRemainingParts, setBuyRemainingParts] = useState<number>(5);
   const [buyCustomInstallments, setBuyCustomInstallments] = useState<number[]>([]);
+  const [buyPostDeliveryInstallments, setBuyPostDeliveryInstallments] = useState<number>(12);
+  const [buyUnifiedAsaasSchedule, setBuyUnifiedAsaasSchedule] = useState<boolean>(true);
   const [buyPaymentMethod, setBuyPaymentMethod] = useState<'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD'>('PIX');
   const [buyCardInstallments, setBuyCardInstallments] = useState<number>(1);
   const [buyCardHolderName, setBuyCardHolderName] = useState('');
@@ -455,6 +457,24 @@ export default function ChalesFundadoresPage() {
   const [purchasedOwner, setPurchasedOwner] = useState<HarmoniaOwnerRecord | null>(null);
 
   const selectedUnitPricing = useMemo(() => getFounderUnitPricing(selectedUnitToBuy), [selectedUnitToBuy]);
+
+  const secondHalfPricing = useMemo(() => {
+    const count = Math.max(1, Math.min(12, buyPostDeliveryInstallments));
+    if (count === 1) {
+      return {
+        count: 1,
+        total: selectedUnitPricing.downPaymentTotal,
+        perInstallment: selectedUnitPricing.downPaymentTotal,
+      };
+    }
+    const extra12 = selectedUnitPricing.financedTotal - selectedUnitPricing.cashPrice;
+    const total = selectedUnitPricing.downPaymentTotal + Math.round((extra12 * count) / 12);
+    return {
+      count,
+      total,
+      perInstallment: Number((total / count).toFixed(2)),
+    };
+  }, [selectedUnitPricing, buyPostDeliveryInstallments]);
 
   useEffect(() => {
     const downTotal = selectedUnitPricing.downPaymentTotal;
@@ -2960,17 +2980,67 @@ export default function ChalesFundadoresPage() {
                     pixKey: buyPixKey,
                     accessPassword: buyPassword,
                     purchasePlan: buyPlan,
-                    purchaseValue: buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : selectedUnitPricing.financedTotal,
+                    purchaseValue:
+                      buyPlan === 'A_VISTA'
+                        ? selectedUnitPricing.cashPrice
+                        : selectedUnitPricing.downPaymentTotal + secondHalfPricing.total,
                     customEntryPlan: {
                       initialAmount: chargeNow,
                       remainingInstallments: buyPlan === 'ENTRADA_PROGRAMADA' ? buyCustomInstallments : [],
-                      postDeliveryCount: buyPlan === 'ENTRADA_PROGRAMADA' ? 12 : 0,
-                      postDeliveryInstallmentValue: buyPlan === 'ENTRADA_PROGRAMADA' ? selectedUnitPricing.postDeliveryInstallment : 0,
+                      postDeliveryCount: buyPlan === 'ENTRADA_PROGRAMADA' ? secondHalfPricing.count : 0,
+                      postDeliveryInstallmentValue: buyPlan === 'ENTRADA_PROGRAMADA' ? secondHalfPricing.perInstallment : 0,
                       paymentMethod: buyPaymentMethod,
                       asaasPaymentId: pData?.paymentId,
                       paymentStatus: isPaidNow ? 'PAID' : 'PENDING',
                     },
                   });
+
+                  // Se o cliente optou por gerar todo o cronograma (1ª metade até 6x + 2ª metade até 12x) no mesmo fechamento Asaas
+                  if (buyPlan === 'ENTRADA_PROGRAMADA' && buyUnifiedAsaasSchedule) {
+                    const addMonthsISO = (months: number) => {
+                      const d = new Date();
+                      d.setMonth(d.getMonth() + months);
+                      return d.toISOString().split('T')[0];
+                    };
+                    const futureCharges: Array<{ orderId: string; value: number; dueDate: string; desc: string }> = [];
+                    buyCustomInstallments.forEach((val, idx) => {
+                      if (val > 0) {
+                        futureCharges.push({
+                          orderId: `${orderRef}_ent_${idx + 2}`,
+                          value: val,
+                          dueDate: addMonthsISO(idx + 1),
+                          desc: `Entrada ${idx + 2}/${buyCustomInstallments.length + 1} Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} - ${buyOwnerName.trim()}`,
+                        });
+                      }
+                    });
+                    const baseMonthOffset = buyCustomInstallments.length + 1;
+                    for (let i = 0; i < secondHalfPricing.count; i++) {
+                      futureCharges.push({
+                        orderId: `${orderRef}_saldo_${i + 1}`,
+                        value: secondHalfPricing.perInstallment,
+                        dueDate: addMonthsISO(baseMonthOffset + i),
+                        desc: `Saldo ${i + 1}/${secondHalfPricing.count} Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} - ${buyOwnerName.trim()}`,
+                      });
+                    }
+                    // Dispara geração das demais parcelas em paralelo sem bloquear o fechamento principal
+                    Promise.allSettled(
+                      futureCharges.map((fc) =>
+                        supabase.functions.invoke('create-payment', {
+                          body: {
+                            orderId: fc.orderId,
+                            name: buyOwnerName.trim(),
+                            email: buyOwnerEmail.trim(),
+                            phone: cleanPhone,
+                            cpf: cleanCpf,
+                            billingType: buyPaymentMethod === 'PIX' ? 'PIX' : 'UNDEFINED',
+                            value: fc.value,
+                            dueDate: fc.dueDate,
+                            description: fc.desc,
+                          },
+                        })
+                      )
+                    ).catch(() => {});
+                  }
 
                   setPurchasedOwner(created);
                   setHarmoniaOwners(await fetchHarmoniaOwners());
@@ -3128,9 +3198,9 @@ export default function ChalesFundadoresPage() {
                       buyPlan === 'ENTRADA_PROGRAMADA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
                     }`}
                   >
-                    <div>Entrada Personalizada (até 6×) + 12×</div>
+                    <div>1ª Metade (até 6×) + 2ª Metade (até 12×)</div>
                     <div className="text-[10px] text-slate-500 font-normal">
-                      50% ({formatCurrency(selectedUnitPricing.downPaymentTotal)}) + 12× de {formatCurrency(selectedUnitPricing.postDeliveryInstallment)}
+                      50% ({formatCurrency(selectedUnitPricing.downPaymentTotal)}) + {secondHalfPricing.count}× de {formatCurrency(secondHalfPricing.perInstallment)}
                     </div>
                   </button>
                 </div>
@@ -3217,10 +3287,51 @@ export default function ChalesFundadoresPage() {
                       </div>
                     )}
 
+                    {/* 2ª Metade (Saldo até 12x) + Opção de Gerar Tudo no Mesmo Fechamento */}
+                    <div className="border-t border-emerald-200 pt-3 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold text-slate-700 block">
+                            2ª Metade — Saldo de 50% (1× até 12×)
+                          </label>
+                          <select
+                            value={buyPostDeliveryInstallments}
+                            onChange={(e) => setBuyPostDeliveryInstallments(Number(e.target.value))}
+                            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold"
+                          >
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => {
+                              const extra12 = selectedUnitPricing.financedTotal - selectedUnitPricing.cashPrice;
+                              const tot = n === 1
+                                ? selectedUnitPricing.downPaymentTotal
+                                : selectedUnitPricing.downPaymentTotal + Math.round((extra12 * n) / 12);
+                              const each = tot / n;
+                              return (
+                                <option key={n} value={n}>
+                                  {n}× de {formatCurrency(each)} {n === 1 ? '(sem acréscimo)' : `(total ${formatCurrency(tot)})`}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+
+                        <label className="flex items-start gap-2 rounded-xl border border-emerald-300 bg-white p-2.5 cursor-pointer text-[11px] text-emerald-950">
+                          <input
+                            type="checkbox"
+                            checked={buyUnifiedAsaasSchedule}
+                            onChange={(e) => setBuyUnifiedAsaasSchedule(e.target.checked)}
+                            className="mt-0.5 accent-emerald-700"
+                          />
+                          <span>
+                            <strong>Gerar tudo no mesmo pagamento/fechamento Asaas</strong> (1ª entrada hoje + parcelas restantes até 6× + saldo até 12×)
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
                     <div className="text-[11px] text-emerald-900 bg-white/80 rounded-xl p-2.5 border border-emerald-200">
-                      <strong>Resumo:</strong> Entrada hoje de <strong>{formatCurrency(buyInitialEntry)}</strong>
-                      {buyCustomInstallments.length > 0 && ` + ${buyCustomInstallments.length}× personalizadas`} + saldo pós-entrega de{' '}
-                      <strong>12× {formatCurrency(selectedUnitPricing.postDeliveryInstallment)}</strong>.
+                      <strong>Resumo Completo:</strong> 1ª Metade: <strong>{formatCurrency(buyInitialEntry)}</strong> hoje
+                      {buyCustomInstallments.length > 0 && ` + ${buyCustomInstallments.length}× personalizadas`} • 2ª Metade:{' '}
+                      <strong>{secondHalfPricing.count}× de {formatCurrency(secondHalfPricing.perInstallment)}</strong>.
                     </div>
                   </div>
                 )}
