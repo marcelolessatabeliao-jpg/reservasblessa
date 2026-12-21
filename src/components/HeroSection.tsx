@@ -442,15 +442,15 @@ export function HeroSection() {
                 </span>
                 <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>
-                  2 vendidos • Restam <strong className="text-amber-300">3 Chalés Harmonia</strong>
+                  Chalés Harmonia • à pronta entrega • <strong className="text-amber-300">2 restantes</strong>
                   <br className="sm:hidden" />{' '}
-                  <span className="whitespace-nowrap">à pronta entrega</span>
+                  <span className="whitespace-nowrap">• Lançamento R$&nbsp;82.320</span>
                 </span>
               </div>
               <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/45 text-[10.5px] sm:text-[11px] font-bold text-amber-100 backdrop-blur-sm">
                 <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
                 <span>
-                  Na planta (7 unid.): <strong className="text-white">1 vendido</strong> • Restam <strong className="text-amber-300">6 disponíveis</strong>
+                  Demais unidades a partir de <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;98 mil</strong> • <strong className="text-white">1/7 vendidos</strong>
                 </span>
               </div>
             </div>
@@ -469,9 +469,7 @@ export function HeroSection() {
 
             {/* Subtítulo exibido apenas no desktop (oculto no mobile para deixar mais limpo) */}
             <p className="hidden sm:block text-base lg:text-lg text-emerald-50/90 leading-relaxed max-w-[540px]">
-              As 5 primeiras unidades saem ao preço de lançamento de{' '}
-              <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão{' '}
-              <strong className="text-white whitespace-nowrap">R$&nbsp;98.000</strong>, também com mobília — em meio à natureza exuberante e diversas atrações para toda a família.
+              5 primeiras unidades por <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;82.320 à vista</strong> (mobiliado) com condições especiais; demais unidades a partir de <strong className="text-white whitespace-nowrap">R$&nbsp;98 mil</strong>, também com mobília.
             </p>
 
             <div className="pt-1">

@@ -104,13 +104,13 @@ export function ChalesFundadoresSection() {
               </span>
               <Flame className="w-4 h-4 text-amber-300 shrink-0" />
               <p className="text-xs sm:text-sm font-semibold text-white text-center leading-snug lg:whitespace-nowrap">
-                2 vendidos • Restam apenas <strong className="text-amber-300 font-black">3 Chalés Harmonia mobiliados para pronta entrega</strong> no 1º lote!
+                Chalés Harmonia • à pronta entrega • <strong className="text-amber-300 font-black">2 restantes</strong> • Lançamento <strong className="text-amber-300 font-black whitespace-nowrap">R$&nbsp;82.320</strong>
               </p>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-xs font-semibold text-amber-100">
               <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
-                Na planta (7 unidades): <strong className="text-white">1 vendido</strong> • Restam <strong className="text-amber-300">6 disponíveis</strong>
+                Demais unidades a partir de <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;98 mil</strong> • <strong className="text-white">1/7 vendidos</strong>
               </span>
             </div>
           </div>
@@ -170,10 +170,10 @@ export function ChalesFundadoresSection() {
                     <span className="block text-amber-200/90 font-semibold">(5 primeiras unidades • demais: R$&nbsp;98.000 c/ mobília)</span>
                     <span className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500/25 border border-red-400/55 text-[11px] font-black text-red-200 uppercase tracking-wide">
                       <Flame className="w-3 h-3 text-amber-300" />
-                      2 vendidos • Restam 3 à pronta entrega
+                      Pronta entrega • 2 restantes • R$ 82.320
                     </span>
                     <span className="block text-[11px] text-emerald-200/90 font-semibold mt-1">
-                      Na planta (7 unid.): 1 vendido • Restam 6
+                      Demais unidades a partir de R$ 98 mil • 1/7 vendidos
                     </span>
                   </div>
                 </div>
