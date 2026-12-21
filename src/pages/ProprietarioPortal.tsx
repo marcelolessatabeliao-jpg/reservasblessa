@@ -111,8 +111,13 @@ export default function ProprietarioPortal() {
     loadOwnerDashboard(rec);
   };
 
-  // Restaurar sessão após F5 / Ctrl+F5
+  // Restaurar sessão após F5 / Ctrl+F5 ou abrir Demo exclusivo do Admin
   useEffect(() => {
+    const isAdminDemo = searchParams.get('adminDemo') === '1' && Boolean(localStorage.getItem('admin_token'));
+    if (isAdminDemo) {
+      applyOwnerState(DEMO_HARMONIA_OWNER, true);
+      return;
+    }
     const savedId = Number(sessionStorage.getItem(SESSION_KEY_CHALE) || searchParams.get('chale') || 0);
     if (!savedId) return;
     fetchHarmoniaOwners().then((list) => {
@@ -305,22 +310,6 @@ export default function ProprietarioPortal() {
             >
               <KeyRound className="w-4 h-4 mr-2" />
               {isLoggingIn ? 'Entrando...' : 'Acessar Meu Chalé'}
-            </Button>
-
-            <div className="relative py-1 flex items-center justify-center">
-              <span className="border-t border-slate-200 w-full" />
-              <span className="bg-white px-2 text-[10px] font-bold uppercase text-slate-400 shrink-0">ou</span>
-              <span className="border-t border-slate-200 w-full" />
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => applyOwnerState(DEMO_HARMONIA_OWNER, true)}
-              className="w-full h-10 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs uppercase rounded-xl cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4 mr-1.5 text-amber-600" />
-              Visualizar Portal Modelo (Demo Fictício)
             </Button>
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">

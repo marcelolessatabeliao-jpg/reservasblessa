@@ -3400,9 +3400,21 @@ export function AdminChaleTab({
                   Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
-                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <a href="/proprietario?adminDemo=1" target="_blank" rel="noreferrer">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 mr-1.5" />
+                    Visualizar Portal Demo (Admin)
+                  </Button>
+                </a>
+                <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                  {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -4324,9 +4336,21 @@ export function AdminChaleTab({
                   Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
-                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <a href="/proprietario?adminDemo=1" target="_blank" rel="noreferrer">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 mr-1.5" />
+                    Visualizar Portal Demo (Admin)
+                  </Button>
+                </a>
+                <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                  {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -4769,9 +4793,21 @@ export function AdminChaleTab({
                   Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
-                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <a href="/proprietario?adminDemo=1" target="_blank" rel="noreferrer">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 mr-1.5" />
+                    Visualizar Portal Demo (Admin)
+                  </Button>
+                </a>
+                <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                  {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
