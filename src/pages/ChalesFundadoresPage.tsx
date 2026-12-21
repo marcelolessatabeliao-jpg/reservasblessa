@@ -17,6 +17,7 @@ import {
   FileText,
   Flame,
   Info,
+  KeyRound,
   MapPin,
   MessageCircle,
   Plus,
@@ -30,6 +31,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency } from '@/lib/booking-types';
+import {
+  HarmoniaOwnerRecord,
+  fetchHarmoniaOwners,
+  purchaseHarmoniaChale,
+} from '@/lib/chale-owner-service';
 
 const WHATSAPP_PHONE = '5569992626140';
 const buildWhatsAppUrl = (text: string) =>
@@ -410,6 +416,29 @@ export default function ChalesFundadoresPage() {
   const [leadPayment, setLeadPayment] = useState<'À vista (R$ 82.320)' | 'Parcelamento próprio (50% + 12x)' | 'Quero analisar as opções'>('Parcelamento próprio (50% + 12x)');
   const [leadTimeline, setLeadTimeline] = useState('Esta semana');
 
+  // Fluxo de Aquisição Online dos Chalés Harmonia (Coleção Fundadores)
+  const [acquireModalOpen, setAcquireModalOpen] = useState(false);
+  const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
+  const [selectedUnitToBuy, setSelectedUnitToBuy] = useState<number>(7);
+  const [buyCustomName, setBuyCustomName] = useState('');
+  const [buyOwnerName, setBuyOwnerName] = useState('');
+  const [buyOwnerCpf, setBuyOwnerCpf] = useState('');
+  const [buyOwnerEmail, setBuyOwnerEmail] = useState('');
+  const [buyOwnerPhone, setBuyOwnerPhone] = useState('');
+  const [buyPixKey, setBuyPixKey] = useState('');
+  const [buyPassword, setBuyPassword] = useState('');
+  const [buyPlan, setBuyPlan] = useState<'A_VISTA' | 'ENTRADA_PROGRAMADA'>('A_VISTA');
+  const [isBuying, setIsBuying] = useState(false);
+  const [purchasedOwner, setPurchasedOwner] = useState<HarmoniaOwnerRecord | null>(null);
+
+  useEffect(() => {
+    fetchHarmoniaOwners().then((list) => {
+      setHarmoniaOwners(list);
+      const firstAvailable = list.find((o) => o.status === 'AVAILABLE_FOR_SALE');
+      if (firstAvailable) setSelectedUnitToBuy(firstAvailable.chaleId);
+    });
+  }, []);
+
   useEffect(() => {
     const prevTitle = document.title;
     const pageTitle = 'Balneário Lessa Chalés | Chalés à Venda — Coleção 12 Fundadores em Ariquemes/RO';
@@ -641,11 +670,25 @@ export default function ChalesFundadoresPage() {
             <a href="#duvidas" className="hover:text-amber-300 transition-colors">Dúvidas</a>
           </nav>
 
-          <a href="#contato" className="shrink-0">
-            <Button className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs rounded-full px-5 h-10 shadow-lg shadow-amber-500/20">
-              Falar com consultor
+          <div className="flex items-center gap-2 shrink-0">
+            <Link to="/proprietario">
+              <Button variant="outline" className="border-amber-400/50 bg-transparent hover:bg-amber-400/15 text-amber-300 font-bold text-xs rounded-full px-3.5 h-10 cursor-pointer">
+                <KeyRound className="w-3.5 h-3.5 mr-1.5" />
+                <span className="hidden sm:inline">Portal do Proprietário</span>
+                <span className="sm:hidden">Proprietário</span>
+              </Button>
+            </Link>
+            <Button
+              type="button"
+              onClick={() => {
+                setPurchasedOwner(null);
+                setAcquireModalOpen(true);
+              }}
+              className="bg-amber-400 hover:bg-amber-300 text-[#022112] font-black text-xs rounded-full px-4 sm:px-5 h-10 shadow-lg shadow-amber-500/20 cursor-pointer"
+            >
+              Adquirir Chalé
             </Button>
-          </a>
+          </div>
         </div>
       </header>
 
@@ -2633,6 +2676,193 @@ export default function ChalesFundadoresPage() {
               </a>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Aquisição Online do Chalé Harmonia (Coleção Fundadores) */}
+      <Dialog open={acquireModalOpen} onOpenChange={(o) => !isBuying && setAcquireModalOpen(o)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white text-slate-900 border-2 border-amber-400">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black text-[#022112] flex items-center gap-2">
+              <Crown className="w-5 h-5 text-amber-500" />
+              Adquirir Chalé Harmonia — Coleção Fundadores
+            </DialogTitle>
+          </DialogHeader>
+
+          {purchasedOwner ? (
+            <div className="space-y-4 py-2">
+              <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-400 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-900 font-black text-sm">
+                  <Check className="w-5 h-5 text-emerald-600" />
+                  Aquisição registrada com sucesso!
+                </div>
+                <p className="text-xs text-emerald-900">
+                  Seu chalé <strong>{purchasedOwner.customName}</strong> (Unidade #{String(purchasedOwner.chaleId).padStart(2, '0')}) foi vinculado ao seu acesso exclusivo de proprietário.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
+                <div className="font-black uppercase text-slate-700">Seus Dados de Acesso ao Portal do Proprietário</div>
+                <div>Link: <strong className="text-emerald-800">/proprietario</strong></div>
+                <div>Login (CPF ou E-mail): <strong className="font-mono">{purchasedOwner.ownerCpf || purchasedOwner.ownerEmail}</strong></div>
+                <div>Senha: <strong className="font-mono">{purchasedOwner.accessPassword}</strong></div>
+                <p className="text-[11px] text-slate-500 pt-1">
+                  No portal você define os valores das diárias, dias de bloqueio para uso pessoal, acompanha hóspedes e confere seus repasses (75% líquido após 25% de taxa administrativa do Balneário).
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2 justify-end">
+                <a
+                  href={buildWhatsAppUrl(
+                    `🏡 *Aquisição Chalé Harmonia — Coleção Fundadores*\n• Unidade: Chalé ${String(purchasedOwner.chaleId).padStart(2, '0')} (${purchasedOwner.customName})\n• Proprietário: ${purchasedOwner.ownerName} (CPF: ${purchasedOwner.ownerCpf})\n• Modalidade: ${purchasedOwner.purchasePlan === 'A_VISTA' ? 'À Vista (R$ 82.320)' : 'Entrada Programada'}\nGostaria de prosseguir com a formalização!`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Button variant="outline" className="border-emerald-600 text-emerald-900 font-bold text-xs cursor-pointer">
+                    <MessageCircle className="w-4 h-4 mr-1.5" /> Enviar p/ Consultor
+                  </Button>
+                </a>
+                <Link to={`/proprietario?chale=${purchasedOwner.chaleId}`}>
+                  <Button className="bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black text-xs cursor-pointer">
+                    <KeyRound className="w-4 h-4 mr-1.5" /> Acessar Meu Portal Agora
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsBuying(true);
+                try {
+                  const created = await purchaseHarmoniaChale({
+                    chaleId: selectedUnitToBuy,
+                    customName: buyCustomName,
+                    ownerName: buyOwnerName,
+                    ownerCpf: buyOwnerCpf,
+                    ownerEmail: buyOwnerEmail,
+                    ownerPhone: buyOwnerPhone,
+                    pixKey: buyPixKey,
+                    accessPassword: buyPassword,
+                    purchasePlan: buyPlan,
+                    purchaseValue: buyPlan === 'A_VISTA' ? 82320 : 87864,
+                  });
+                  setPurchasedOwner(created);
+                  setHarmoniaOwners(await fetchHarmoniaOwners());
+                  toast({ title: `${created.customName} adquirido com sucesso!` });
+                } catch (err: any) {
+                  toast({ title: 'Não foi possível concluir', description: err?.message, variant: 'destructive' });
+                } finally {
+                  setIsBuying(false);
+                }
+              }}
+              className="space-y-4 py-1"
+            >
+              <div className="space-y-1.5">
+                <label className="text-xs font-black text-slate-700 block">1. Escolha a Unidade Harmonia (07 a 12)</label>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {harmoniaOwners.map((u) => {
+                    const isOwned = u.status === 'OWNED';
+                    const isSelected = selectedUnitToBuy === u.chaleId;
+                    return (
+                      <button
+                        key={u.chaleId}
+                        type="button"
+                        disabled={isOwned}
+                        onClick={() => setSelectedUnitToBuy(u.chaleId)}
+                        className={`p-2 rounded-xl border-2 text-center text-xs font-black transition-all ${
+                          isOwned
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-amber-400 border-amber-500 text-[#022112] shadow'
+                            : 'bg-white border-emerald-200 text-emerald-950 hover:border-amber-400 cursor-pointer'
+                        }`}
+                      >
+                        <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
+                        <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'Disponível'}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">2. Escolha o Nome do Seu Chalé *</label>
+                <Input
+                  required
+                  value={buyCustomName}
+                  onChange={(e) => setBuyCustomName(e.target.value)}
+                  placeholder="Ex: Chalé Harmonia Sol Nascente"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Nome Completo do Proprietário *</label>
+                  <Input required value={buyOwnerName} onChange={(e) => setBuyOwnerName(e.target.value)} placeholder="Seu nome completo" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">CPF *</label>
+                  <Input required value={buyOwnerCpf} onChange={(e) => setBuyOwnerCpf(e.target.value)} placeholder="000.000.000-00" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">E-mail *</label>
+                  <Input required type="email" value={buyOwnerEmail} onChange={(e) => setBuyOwnerEmail(e.target.value)} placeholder="seu@email.com" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">WhatsApp *</label>
+                  <Input required value={buyOwnerPhone} onChange={(e) => setBuyOwnerPhone(e.target.value)} placeholder="(69) 99999-9999" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Chave PIX para Repasses (75% das locações) *</label>
+                  <Input required value={buyPixKey} onChange={(e) => setBuyPixKey(e.target.value)} placeholder="CPF, e-mail, telefone ou aleatória" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Crie sua Senha do Portal *</label>
+                  <Input required type="password" value={buyPassword} onChange={(e) => setBuyPassword(e.target.value)} placeholder="Mínimo 4 caracteres" minLength={4} />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">Modalidade de Aquisição</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBuyPlan('A_VISTA')}
+                    className={`p-3 rounded-xl border-2 text-left text-xs cursor-pointer ${
+                      buyPlan === 'A_VISTA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
+                    }`}
+                  >
+                    <div>À Vista — R$ 82.320,00</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Condição principal da coleção</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBuyPlan('ENTRADA_PROGRAMADA')}
+                    className={`p-3 rounded-xl border-2 text-left text-xs cursor-pointer ${
+                      buyPlan === 'ENTRADA_PROGRAMADA' ? 'border-emerald-600 bg-emerald-50 font-black' : 'border-slate-200'
+                    }`}
+                  >
+                    <div>Entrada Programada (50% + 12x)</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Entrada facilitada + 12 parcelas</div>
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-950">
+                <strong>Operação de Locação:</strong> Ao disponibilizar seu chalé para terceiros no Portal do Proprietário, os pagamentos entram no Asaas do Balneário Lessa com taxa administrativa de <strong>25%</strong> e repasse de <strong>75%</strong> para sua chave PIX.
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isBuying || harmoniaOwners.every((u) => u.status === 'OWNED')}
+                className="w-full h-11 bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black uppercase rounded-xl cursor-pointer"
+              >
+                {isBuying ? 'Registrando Aquisição...' : 'Confirmar Aquisição & Gerar Meu Portal'}
+              </Button>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

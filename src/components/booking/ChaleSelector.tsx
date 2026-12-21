@@ -48,6 +48,7 @@ import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
 import { getBookedChaleIds, getGlobalSetting, getChaleBlockedDatesMap, isChaleBlockedForRange, CHALE_OFFICIAL_BLOCKED_DATES } from '@/lib/booking-service';
+import { HarmoniaOwnerRecord, fetchHarmoniaOwners } from '@/lib/chale-owner-service';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { format, addDays } from 'date-fns';
@@ -119,6 +120,7 @@ function ChaleSelectorInner({
   const [bookedChaleIds, setBookedChaleIds] = useState<number[]>([]);
   const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([7, 8, 9, 10, 11, 12]);
   const [indeterminateOccupiedIds, setIndeterminateOccupiedIds] = useState<number[]>([6]);
+  const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
   const [chaleBlockedDatesMap, setChaleBlockedDatesMap] = useState<Record<number, string[]>>(() => {
     const init: Record<number, string[]> = {};
     for (let id = 1; id <= 12; id += 1) {
@@ -238,13 +240,15 @@ function ChaleSelectorInner({
     async function loadAvailability() {
       setIsLoadingBooked(true);
       try {
-        const [ids, disabledIds, indeterminateIds, blockedMap] = await Promise.all([
+        const [ids, disabledIds, indeterminateIds, blockedMap, ownersList] = await Promise.all([
           getBookedChaleIds(formattedDate, formattedOutDate),
           getGlobalSetting('disabled_chale_ids', [7, 8, 9, 10, 11, 12]),
           getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
-          getChaleBlockedDatesMap()
+          getChaleBlockedDatesMap(),
+          fetchHarmoniaOwners()
         ]);
         setBookedChaleIds(ids);
+        setHarmoniaOwners(ownersList);
         setMaintenanceChaleIds(
           Array.isArray(disabledIds)
             ? disabledIds.map(Number).filter((n) => !isNaN(n))
@@ -641,10 +645,12 @@ function ChaleSelectorInner({
 
   // Toggle de seleção de múltiplos chalés
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
-    if (unitId >= 7 && unitId <= 11) {
+    const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
+    const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
+    if (unitId >= 7 && unitId <= 11 && !isHarmoniaOpen) {
       toast({
         title: "Chalé Indisponível",
-        description: `O Chalé ${String(unitId).padStart(2, '0')} (Harmonia — Coleção Fundadores) está indisponível para reservas online no momento.`,
+        description: `O Chalé ${String(unitId).padStart(2, '0')} (${harmoniaOwner?.customName || 'Harmonia — Coleção Fundadores'}) está indisponível para reservas online no momento.`,
         variant: "destructive"
       });
       return;
@@ -771,14 +777,18 @@ function ChaleSelectorInner({
   // Status de ocupação para cada chalé
   const getUnitStatus = (unitId: number) => {
     if (unitId >= 7 && unitId <= 11) {
-      return {
-        isOccupied: true,
-        isMaintenance: true,
-        isHarmoniaUnavailable: true,
-        badge: 'Indisponível',
-        subtext: 'Coleção Fundadores',
-        color: 'bg-slate-600 text-white border-slate-500'
-      };
+      const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
+      const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
+      if (!isHarmoniaOpen) {
+        return {
+          isOccupied: true,
+          isMaintenance: true,
+          isHarmoniaUnavailable: true,
+          badge: 'Indisponível',
+          subtext: harmoniaOwner?.status === 'OWNED' ? 'Uso pessoal' : 'Coleção Fundadores',
+          color: 'bg-slate-600 text-white border-slate-500'
+        };
+      }
     }
     if (indeterminateOccupiedIds.includes(unitId)) {
       return {
@@ -1650,6 +1660,17 @@ function ChaleSelectorInner({
                     )}>
                       Chalé {String(unit.id).padStart(2, '0')}
                     </span>
+                    {isHarmoniaCategory && (() => {
+                      const ho = harmoniaOwners.find((o) => o.chaleId === unit.id);
+                      if (ho?.status === 'OWNED' && ho.customName) {
+                        return (
+                          <span className="text-[10px] font-bold text-amber-300/90 block truncate mt-0.5">
+                            {ho.customName}
+                          </span>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
 
                   <div className="pt-2">

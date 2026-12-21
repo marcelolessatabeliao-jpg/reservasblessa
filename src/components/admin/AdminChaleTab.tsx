@@ -87,6 +87,14 @@ import { TIMEZONE, getROTodayStr } from '@/utils/date-utils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap, getBookedChaleIds, rescheduleReservation } from '@/lib/booking-service';
+import {
+  HarmoniaBookingEntry,
+  HarmoniaOwnerRecord,
+  HARMONIA_ADMIN_FEE_PCT,
+  fetchHarmoniaBookings,
+  fetchHarmoniaOwners,
+  markHarmoniaPayoutPaid,
+} from '@/lib/chale-owner-service';
 import type { DateRange } from 'react-day-picker';
 import html2canvas from 'html2canvas';
 
@@ -142,7 +150,26 @@ export function AdminChaleTab({
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'todos' | 'disponivel' | 'indisponivel' | 'ocupado'>('todos');
-  const [activeSubTab, setActiveSubTab] = useState<'mapa' | 'chales' | 'camping'>('mapa');
+  const [activeSubTab, setActiveSubTab] = useState<'mapa' | 'chales' | 'camping' | 'harmonia'>('mapa');
+  const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
+  const [harmoniaBookings, setHarmoniaBookings] = useState<HarmoniaBookingEntry[]>([]);
+  const [isLoadingHarmonia, setIsLoadingHarmonia] = useState(false);
+
+  const loadHarmoniaAdminData = async () => {
+    setIsLoadingHarmonia(true);
+    try {
+      const owners = await fetchHarmoniaOwners();
+      setHarmoniaOwners(owners);
+      const bks = await fetchHarmoniaBookings(undefined, owners);
+      setHarmoniaBookings(bks);
+    } finally {
+      setIsLoadingHarmonia(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHarmoniaAdminData();
+  }, []);
 
   const [pendingFocusTarget, setPendingFocusTarget] = useState<{
     search?: string;
@@ -2963,6 +2990,20 @@ export function AdminChaleTab({
               >
                 <Tent className="w-4 h-4" /> Camping ({campingBookings.length})
               </button>
+              <button
+                onClick={() => {
+                  setActiveSubTab('harmonia');
+                  loadHarmoniaAdminData();
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2",
+                  activeSubTab === 'harmonia'
+                    ? "bg-amber-400 text-slate-950 shadow-md scale-[1.02]"
+                    : "text-white/80 hover:text-white hover:bg-white/10"
+                )}
+              >
+                <Sparkles className="w-4 h-4" /> Harmonia (Proprietários)
+              </button>
             </div>
           </div>
         </div>
@@ -3214,6 +3255,142 @@ export function AdminChaleTab({
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {chalesOnTargetDate.filter(c => c.type === 'vidro').map(unit => renderChaleMapCard(unit))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
+      {activeSubTab === 'harmonia' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border-2 border-amber-300 p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-black text-emerald-950 text-lg flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" /> Chalés Harmonia (07 ao 12) — Proprietários & Repasses (Taxa {HARMONIA_ADMIN_FEE_PCT}%)
+                </h4>
+                <p className="text-xs text-slate-600">
+                  Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {harmoniaOwners.map((ho) => (
+                <div
+                  key={ho.chaleId}
+                  className={cn(
+                    "rounded-2xl border-2 p-4 space-y-2 text-xs",
+                    ho.status === 'OWNED' ? "border-emerald-300 bg-emerald-50/30" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-slate-900">
+                      Chalé {String(ho.chaleId).padStart(2, '0')}
+                    </span>
+                    <Badge className={ho.status === 'OWNED' ? 'bg-emerald-600 text-white' : 'bg-slate-400 text-white'}>
+                      {ho.status === 'OWNED' ? 'VENDIDO' : 'DISPONÍVEL P/ VENDA'}
+                    </Badge>
+                  </div>
+                  <div className="font-bold text-emerald-900">{ho.customName}</div>
+                  {ho.status === 'OWNED' ? (
+                    <div className="space-y-1 text-[11px] text-slate-700 pt-1 border-t border-slate-200">
+                      <div>Proprietário: <strong>{ho.ownerName}</strong> ({ho.ownerCpf})</div>
+                      <div>WhatsApp: <strong>{ho.ownerPhone}</strong> · PIX: <strong>{ho.pixKey}</strong></div>
+                      <div>Login Portal: <strong className="font-mono">{ho.accessLogin}</strong> · Senha: <strong className="font-mono">{ho.accessPassword}</strong></div>
+                      <div>
+                        Locação terceiros:{' '}
+                        <strong className={ho.allowThirdPartyRentals ? 'text-emerald-700' : 'text-amber-700'}>
+                          {ho.allowThirdPartyRentals ? 'Ativada' : 'Uso pessoal exclusivo'}
+                        </strong>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Diárias: Qui {formatCurrency(ho.rates.thursday)} · Sex {formatCurrency(ho.rates.friday)} · Sáb {formatCurrency(ho.rates.saturday)} · Dom {formatCurrency(ho.rates.sunday)}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      Aguardando aquisição pelo site (/chales).
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border-2 border-emerald-200 p-6 shadow-sm space-y-4">
+            <h4 className="font-black text-emerald-950 text-base">
+              Locações Recebidas no Asaas & Repasses aos Proprietários
+            </h4>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-100 text-slate-700 font-black uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left">Chalé / Proprietário</th>
+                    <th className="py-2.5 px-3 text-left">Hóspede / Período</th>
+                    <th className="py-2.5 px-3 text-right">Bruto (Asaas)</th>
+                    <th className="py-2.5 px-3 text-right">Taxa 25%</th>
+                    <th className="py-2.5 px-3 text-right">Repasse (75%)</th>
+                    <th className="py-2.5 px-3 text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {harmoniaBookings.filter((b) => b.isPaid).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-slate-500">
+                        Nenhuma locação paga nos Chalés Harmonia ainda.
+                      </td>
+                    </tr>
+                  ) : (
+                    harmoniaBookings
+                      .filter((b) => b.isPaid)
+                      .map((b) => {
+                        const owner = harmoniaOwners.find((o) => o.chaleId === b.chaleId);
+                        return (
+                          <tr key={`${b.orderId}_${b.chaleId}`}>
+                            <td className="py-2.5 px-3">
+                              <div className="font-black text-slate-900">
+                                Chalé {String(b.chaleId).padStart(2, '0')} · {owner?.customName || 'Harmonia'}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {owner?.ownerName || '—'} {owner?.pixKey ? `· PIX: ${owner.pixKey}` : ''}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-bold">#{b.confirmationCode} · {b.guestName}</div>
+                              <div className="text-[11px] text-slate-500">{b.checkInDate} → {b.checkOutDate}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold">{formatCurrency(b.grossAmount)}</td>
+                            <td className="py-2.5 px-3 text-right text-emerald-700 font-bold">{formatCurrency(b.adminFeeAmount)}</td>
+                            <td className="py-2.5 px-3 text-right font-black text-amber-900">{formatCurrency(b.netOwnerAmount)}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              {b.payoutStatus === 'PAID' ? (
+                                <Badge className="bg-emerald-600 text-white text-[10px]">
+                                  ✓ Repassado
+                                </Badge>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  onClick={async () => {
+                                    await markHarmoniaPayoutPaid(b.chaleId, b);
+                                    await loadHarmoniaAdminData();
+                                    toast({ title: `Repasse de ${formatCurrency(b.netOwnerAmount)} marcado como pago!` });
+                                  }}
+                                  className="h-7 px-2.5 text-[11px] font-black bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+                                >
+                                  Marcar Repassado
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -3733,6 +3910,142 @@ export function AdminChaleTab({
         </div>
       )}
 
+      {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
+      {activeSubTab === 'harmonia' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border-2 border-amber-300 p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-black text-emerald-950 text-lg flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" /> Chalés Harmonia (07 ao 12) — Proprietários & Repasses (Taxa {HARMONIA_ADMIN_FEE_PCT}%)
+                </h4>
+                <p className="text-xs text-slate-600">
+                  Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {harmoniaOwners.map((ho) => (
+                <div
+                  key={ho.chaleId}
+                  className={cn(
+                    "rounded-2xl border-2 p-4 space-y-2 text-xs",
+                    ho.status === 'OWNED' ? "border-emerald-300 bg-emerald-50/30" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-slate-900">
+                      Chalé {String(ho.chaleId).padStart(2, '0')}
+                    </span>
+                    <Badge className={ho.status === 'OWNED' ? 'bg-emerald-600 text-white' : 'bg-slate-400 text-white'}>
+                      {ho.status === 'OWNED' ? 'VENDIDO' : 'DISPONÍVEL P/ VENDA'}
+                    </Badge>
+                  </div>
+                  <div className="font-bold text-emerald-900">{ho.customName}</div>
+                  {ho.status === 'OWNED' ? (
+                    <div className="space-y-1 text-[11px] text-slate-700 pt-1 border-t border-slate-200">
+                      <div>Proprietário: <strong>{ho.ownerName}</strong> ({ho.ownerCpf})</div>
+                      <div>WhatsApp: <strong>{ho.ownerPhone}</strong> · PIX: <strong>{ho.pixKey}</strong></div>
+                      <div>Login Portal: <strong className="font-mono">{ho.accessLogin}</strong> · Senha: <strong className="font-mono">{ho.accessPassword}</strong></div>
+                      <div>
+                        Locação terceiros:{' '}
+                        <strong className={ho.allowThirdPartyRentals ? 'text-emerald-700' : 'text-amber-700'}>
+                          {ho.allowThirdPartyRentals ? 'Ativada' : 'Uso pessoal exclusivo'}
+                        </strong>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Diárias: Qui {formatCurrency(ho.rates.thursday)} · Sex {formatCurrency(ho.rates.friday)} · Sáb {formatCurrency(ho.rates.saturday)} · Dom {formatCurrency(ho.rates.sunday)}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      Aguardando aquisição pelo site (/chales).
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border-2 border-emerald-200 p-6 shadow-sm space-y-4">
+            <h4 className="font-black text-emerald-950 text-base">
+              Locações Recebidas no Asaas & Repasses aos Proprietários
+            </h4>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-100 text-slate-700 font-black uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left">Chalé / Proprietário</th>
+                    <th className="py-2.5 px-3 text-left">Hóspede / Período</th>
+                    <th className="py-2.5 px-3 text-right">Bruto (Asaas)</th>
+                    <th className="py-2.5 px-3 text-right">Taxa 25%</th>
+                    <th className="py-2.5 px-3 text-right">Repasse (75%)</th>
+                    <th className="py-2.5 px-3 text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {harmoniaBookings.filter((b) => b.isPaid).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-slate-500">
+                        Nenhuma locação paga nos Chalés Harmonia ainda.
+                      </td>
+                    </tr>
+                  ) : (
+                    harmoniaBookings
+                      .filter((b) => b.isPaid)
+                      .map((b) => {
+                        const owner = harmoniaOwners.find((o) => o.chaleId === b.chaleId);
+                        return (
+                          <tr key={`${b.orderId}_${b.chaleId}`}>
+                            <td className="py-2.5 px-3">
+                              <div className="font-black text-slate-900">
+                                Chalé {String(b.chaleId).padStart(2, '0')} · {owner?.customName || 'Harmonia'}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {owner?.ownerName || '—'} {owner?.pixKey ? `· PIX: ${owner.pixKey}` : ''}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-bold">#{b.confirmationCode} · {b.guestName}</div>
+                              <div className="text-[11px] text-slate-500">{b.checkInDate} → {b.checkOutDate}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold">{formatCurrency(b.grossAmount)}</td>
+                            <td className="py-2.5 px-3 text-right text-emerald-700 font-bold">{formatCurrency(b.adminFeeAmount)}</td>
+                            <td className="py-2.5 px-3 text-right font-black text-amber-900">{formatCurrency(b.netOwnerAmount)}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              {b.payoutStatus === 'PAID' ? (
+                                <Badge className="bg-emerald-600 text-white text-[10px]">
+                                  ✓ Repassado
+                                </Badge>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  onClick={async () => {
+                                    await markHarmoniaPayoutPaid(b.chaleId, b);
+                                    await loadHarmoniaAdminData();
+                                    toast({ title: `Repasse de ${formatCurrency(b.netOwnerAmount)} marcado como pago!` });
+                                  }}
+                                  className="h-7 px-2.5 text-[11px] font-black bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+                                >
+                                  Marcar Repassado
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ABA: CAMPING */}
       {activeSubTab === 'camping' && (
         <div className="space-y-4">
@@ -3764,6 +4077,142 @@ export function AdminChaleTab({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ABA: HARMONIA (PROPRIETÁRIOS & REPASSES 25%) */}
+      {activeSubTab === 'harmonia' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border-2 border-amber-300 p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-black text-emerald-950 text-lg flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" /> Chalés Harmonia (07 ao 12) — Proprietários & Repasses (Taxa {HARMONIA_ADMIN_FEE_PCT}%)
+                </h4>
+                <p className="text-xs text-slate-600">
+                  Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={loadHarmoniaAdminData} disabled={isLoadingHarmonia}>
+                {isLoadingHarmonia ? 'Atualizando...' : 'Atualizar'}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {harmoniaOwners.map((ho) => (
+                <div
+                  key={ho.chaleId}
+                  className={cn(
+                    "rounded-2xl border-2 p-4 space-y-2 text-xs",
+                    ho.status === 'OWNED' ? "border-emerald-300 bg-emerald-50/30" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-slate-900">
+                      Chalé {String(ho.chaleId).padStart(2, '0')}
+                    </span>
+                    <Badge className={ho.status === 'OWNED' ? 'bg-emerald-600 text-white' : 'bg-slate-400 text-white'}>
+                      {ho.status === 'OWNED' ? 'VENDIDO' : 'DISPONÍVEL P/ VENDA'}
+                    </Badge>
+                  </div>
+                  <div className="font-bold text-emerald-900">{ho.customName}</div>
+                  {ho.status === 'OWNED' ? (
+                    <div className="space-y-1 text-[11px] text-slate-700 pt-1 border-t border-slate-200">
+                      <div>Proprietário: <strong>{ho.ownerName}</strong> ({ho.ownerCpf})</div>
+                      <div>WhatsApp: <strong>{ho.ownerPhone}</strong> · PIX: <strong>{ho.pixKey}</strong></div>
+                      <div>Login Portal: <strong className="font-mono">{ho.accessLogin}</strong> · Senha: <strong className="font-mono">{ho.accessPassword}</strong></div>
+                      <div>
+                        Locação terceiros:{' '}
+                        <strong className={ho.allowThirdPartyRentals ? 'text-emerald-700' : 'text-amber-700'}>
+                          {ho.allowThirdPartyRentals ? 'Ativada' : 'Uso pessoal exclusivo'}
+                        </strong>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Diárias: Qui {formatCurrency(ho.rates.thursday)} · Sex {formatCurrency(ho.rates.friday)} · Sáb {formatCurrency(ho.rates.saturday)} · Dom {formatCurrency(ho.rates.sunday)}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      Aguardando aquisição pelo site (/chales).
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border-2 border-emerald-200 p-6 shadow-sm space-y-4">
+            <h4 className="font-black text-emerald-950 text-base">
+              Locações Recebidas no Asaas & Repasses aos Proprietários
+            </h4>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-100 text-slate-700 font-black uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left">Chalé / Proprietário</th>
+                    <th className="py-2.5 px-3 text-left">Hóspede / Período</th>
+                    <th className="py-2.5 px-3 text-right">Bruto (Asaas)</th>
+                    <th className="py-2.5 px-3 text-right">Taxa 25%</th>
+                    <th className="py-2.5 px-3 text-right">Repasse (75%)</th>
+                    <th className="py-2.5 px-3 text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {harmoniaBookings.filter((b) => b.isPaid).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-slate-500">
+                        Nenhuma locação paga nos Chalés Harmonia ainda.
+                      </td>
+                    </tr>
+                  ) : (
+                    harmoniaBookings
+                      .filter((b) => b.isPaid)
+                      .map((b) => {
+                        const owner = harmoniaOwners.find((o) => o.chaleId === b.chaleId);
+                        return (
+                          <tr key={`${b.orderId}_${b.chaleId}`}>
+                            <td className="py-2.5 px-3">
+                              <div className="font-black text-slate-900">
+                                Chalé {String(b.chaleId).padStart(2, '0')} · {owner?.customName || 'Harmonia'}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {owner?.ownerName || '—'} {owner?.pixKey ? `· PIX: ${owner.pixKey}` : ''}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-bold">#{b.confirmationCode} · {b.guestName}</div>
+                              <div className="text-[11px] text-slate-500">{b.checkInDate} → {b.checkOutDate}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold">{formatCurrency(b.grossAmount)}</td>
+                            <td className="py-2.5 px-3 text-right text-emerald-700 font-bold">{formatCurrency(b.adminFeeAmount)}</td>
+                            <td className="py-2.5 px-3 text-right font-black text-amber-900">{formatCurrency(b.netOwnerAmount)}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              {b.payoutStatus === 'PAID' ? (
+                                <Badge className="bg-emerald-600 text-white text-[10px]">
+                                  ✓ Repassado
+                                </Badge>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  onClick={async () => {
+                                    await markHarmoniaPayoutPaid(b.chaleId, b);
+                                    await loadHarmoniaAdminData();
+                                    toast({ title: `Repasse de ${formatCurrency(b.netOwnerAmount)} marcado como pago!` });
+                                  }}
+                                  className="h-7 px-2.5 text-[11px] font-black bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+                                >
+                                  Marcar Repassado
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

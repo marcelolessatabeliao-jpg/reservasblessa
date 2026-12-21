@@ -15,6 +15,7 @@ import SocioPortal from "./pages/SocioPortal";
 import VerificarCarteirinha from "./pages/VerificarCarteirinha";
 import PlanosAdesaoPage from "./pages/PlanosAdesao";
 import ChalesFundadoresPage from "./pages/ChalesFundadoresPage";
+import ProprietarioPortal from "./pages/ProprietarioPortal";
 import { AdminClubEcosystem } from "@/components/club/AdminClubEcosystem";
 import { MetaPixel } from "@/components/MetaPixel";
 
@@ -145,6 +146,8 @@ const App = () => (
           <Route path="/voucher/:code" element={<Voucher />} />
           <Route path="/consultar" element={<Consultar />} />
           <Route path="/chales" element={<ChalesFundadoresPage />} />
+          <Route path="/proprietario" element={<ProprietarioPortal />} />
+          <Route path="/chale-proprietario" element={<Navigate to="/proprietario" replace />} />
           <Route path="/chales-fundadores" element={<Navigate to="/chales" replace />} />
           <Route path="/fundadores" element={<Navigate to="/chales" replace />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

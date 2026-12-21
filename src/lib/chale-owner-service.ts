@@ -1,0 +1,377 @@
+import { supabase } from '@/integrations/supabase/client';
+import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap } from '@/lib/booking-service';
+
+export const HARMONIA_CHALE_IDS = [7, 8, 9, 10, 11, 12] as const;
+export const HARMONIA_ADMIN_FEE_PCT = 25; // 25% taxa administrativa do Balneário Lessa
+const OWNERS_SETTING_KEY = 'harmonia_chales_owners_v1';
+const LOCAL_CACHE_KEY = 'lessa_harmonia_owners_v1';
+
+export interface HarmoniaDailyRates {
+  thursday: number;
+  friday: number;
+  saturday: number;
+  sunday: number;
+}
+
+export interface HarmoniaPayoutRecord {
+  id: string;
+  orderId: string;
+  guestName: string;
+  checkInDate: string;
+  checkOutDate: string;
+  grossAmount: number;
+  adminFeePct: number;
+  adminFeeAmount: number;
+  netOwnerAmount: number;
+  status: 'PENDING' | 'PAID';
+  paidAt?: string;
+  receiptNote?: string;
+}
+
+export interface HarmoniaOwnerRecord {
+  chaleId: number; // 7..12
+  status: 'AVAILABLE_FOR_SALE' | 'OWNED';
+  customName: string;
+  ownerName: string;
+  ownerCpf: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  pixKey: string;
+  accessLogin: string; // CPF (dígitos ou formatado) ou e-mail
+  accessPassword: string;
+  allowThirdPartyRentals: boolean;
+  rates: HarmoniaDailyRates;
+  adminFeePct: number;
+  purchasePlan?: 'A_VISTA' | 'ENTRADA_PROGRAMADA';
+  purchaseValue?: number;
+  purchasedAt?: string;
+  payouts: HarmoniaPayoutRecord[];
+  updatedAt: string;
+}
+
+export interface HarmoniaBookingEntry {
+  orderId: string;
+  confirmationCode: string;
+  chaleId: number;
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string;
+  checkInDate: string;
+  checkOutDate: string;
+  adultsCount: number;
+  childrenCount: number;
+  grossAmount: number;
+  adminFeeAmount: number;
+  netOwnerAmount: number;
+  orderStatus: string;
+  isPaid: boolean;
+  payoutStatus: 'PENDING' | 'PAID';
+  payoutPaidAt?: string;
+  payoutNote?: string;
+}
+
+export const DEFAULT_HARMONIA_RATES: HarmoniaDailyRates = {
+  thursday: 380,
+  friday: 440,
+  saturday: 490,
+  sunday: 360,
+};
+
+export const buildDefaultHarmoniaOwners = (): HarmoniaOwnerRecord[] =>
+  HARMONIA_CHALE_IDS.map((id) => ({
+    chaleId: id,
+    status: 'AVAILABLE_FOR_SALE',
+    customName: `Chalé Harmonia ${String(id).padStart(2, '0')}`,
+    ownerName: '',
+    ownerCpf: '',
+    ownerEmail: '',
+    ownerPhone: '',
+    pixKey: '',
+    accessLogin: '',
+    accessPassword: '',
+    allowThirdPartyRentals: false,
+    rates: { ...DEFAULT_HARMONIA_RATES },
+    adminFeePct: HARMONIA_ADMIN_FEE_PCT,
+    payouts: [],
+    updatedAt: new Date(0).toISOString(),
+  }));
+
+const cleanDigits = (val?: string | null): string => (val || '').replace(/\D/g, '');
+
+export const normalizeHarmoniaOwners = (raw: any): HarmoniaOwnerRecord[] => {
+  const defaults = buildDefaultHarmoniaOwners();
+  if (!Array.isArray(raw)) return defaults;
+
+  const byId = new Map<number, HarmoniaOwnerRecord>();
+  defaults.forEach((d) => byId.set(d.chaleId, d));
+
+  raw.forEach((item: any) => {
+    const id = Number(item?.chaleId);
+    if (!HARMONIA_CHALE_IDS.includes(id as any)) return;
+    const base = byId.get(id)!;
+    byId.set(id, {
+      ...base,
+      ...item,
+      chaleId: id,
+      rates: {
+        ...base.rates,
+        ...(item?.rates || {}),
+      },
+      adminFeePct: HARMONIA_ADMIN_FEE_PCT,
+      payouts: Array.isArray(item?.payouts) ? item.payouts : [],
+    });
+  });
+
+  return HARMONIA_CHALE_IDS.map((id) => byId.get(id)!);
+};
+
+export async function fetchHarmoniaOwners(): Promise<HarmoniaOwnerRecord[]> {
+  try {
+    const remote = await getGlobalSetting(OWNERS_SETTING_KEY, null);
+    if (Array.isArray(remote)) {
+      const normalized = normalizeHarmoniaOwners(remote);
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(normalized));
+      } catch {}
+      return normalized;
+    }
+  } catch (err) {
+    console.warn('[HarmoniaOwners] Erro ao buscar proprietários na nuvem:', err);
+  }
+
+  try {
+    const local = localStorage.getItem(LOCAL_CACHE_KEY);
+    if (local) return normalizeHarmoniaOwners(JSON.parse(local));
+  } catch {}
+
+  return buildDefaultHarmoniaOwners();
+}
+
+export async function saveHarmoniaOwners(owners: HarmoniaOwnerRecord[]): Promise<HarmoniaOwnerRecord[]> {
+  const normalized = normalizeHarmoniaOwners(owners);
+  try {
+    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(normalized));
+  } catch {}
+  await updateGlobalSetting(OWNERS_SETTING_KEY, normalized);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('harmonia_owners_updated', { detail: normalized }));
+  }
+  return normalized;
+}
+
+export async function purchaseHarmoniaChale(params: {
+  chaleId: number;
+  customName: string;
+  ownerName: string;
+  ownerCpf: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  pixKey: string;
+  accessPassword: string;
+  purchasePlan: 'A_VISTA' | 'ENTRADA_PROGRAMADA';
+  purchaseValue: number;
+}): Promise<HarmoniaOwnerRecord> {
+  const list = await fetchHarmoniaOwners();
+  const target = list.find((o) => o.chaleId === params.chaleId);
+  if (!target) {
+    throw new Error('Unidade Harmonia não encontrada.');
+  }
+  if (target.status === 'OWNED') {
+    throw new Error(`O Chalé ${String(params.chaleId).padStart(2, '0')} já possui proprietário.`);
+  }
+
+  const nowIso = new Date().toISOString();
+  const updatedRecord: HarmoniaOwnerRecord = {
+    ...target,
+    status: 'OWNED',
+    customName: params.customName.trim() || `Chalé Harmonia ${String(params.chaleId).padStart(2, '0')}`,
+    ownerName: params.ownerName.trim(),
+    ownerCpf: params.ownerCpf.trim(),
+    ownerEmail: params.ownerEmail.trim(),
+    ownerPhone: params.ownerPhone.trim(),
+    pixKey: params.pixKey.trim(),
+    accessLogin: cleanDigits(params.ownerCpf) || params.ownerEmail.trim().toLowerCase(),
+    accessPassword: params.accessPassword.trim(),
+    allowThirdPartyRentals: false, // proprietário habilita no portal quando quiser abrir para terceiros
+    purchasePlan: params.purchasePlan,
+    purchaseValue: params.purchaseValue,
+    purchasedAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  const nextList = list.map((o) => (o.chaleId === params.chaleId ? updatedRecord : o));
+  await saveHarmoniaOwners(nextList);
+  return updatedRecord;
+}
+
+export async function authenticateHarmoniaOwner(
+  login: string,
+  password: string
+): Promise<HarmoniaOwnerRecord | null> {
+  const qRaw = (login || '').trim().toLowerCase();
+  const qDigits = cleanDigits(login);
+  const pwd = (password || '').trim();
+  if (!qRaw || !pwd) return null;
+
+  const list = await fetchHarmoniaOwners();
+  const match = list.find((o) => {
+    if (o.status !== 'OWNED') return false;
+    const cpfDigits = cleanDigits(o.ownerCpf);
+    const loginDigits = cleanDigits(o.accessLogin);
+    const emailMatch = o.ownerEmail.trim().toLowerCase() === qRaw || o.accessLogin.trim().toLowerCase() === qRaw;
+    const cpfMatch = Boolean(qDigits && (cpfDigits === qDigits || loginDigits === qDigits));
+    const cardMatch = qRaw === String(o.chaleId) || qRaw === `chale${o.chaleId}`;
+    return (emailMatch || cpfMatch || cardMatch) && o.accessPassword === pwd;
+  });
+
+  return match || null;
+}
+
+export async function updateHarmoniaOwnerSettings(
+  chaleId: number,
+  patch: Partial<Pick<HarmoniaOwnerRecord, 'customName' | 'allowThirdPartyRentals' | 'rates' | 'pixKey' | 'ownerPhone' | 'ownerEmail'>>
+): Promise<HarmoniaOwnerRecord> {
+  const list = await fetchHarmoniaOwners();
+  const current = list.find((o) => o.chaleId === chaleId);
+  if (!current) throw new Error('Chalé não encontrado.');
+
+  const updated: HarmoniaOwnerRecord = {
+    ...current,
+    ...patch,
+    rates: patch.rates ? { ...current.rates, ...patch.rates } : current.rates,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await saveHarmoniaOwners(list.map((o) => (o.chaleId === chaleId ? updated : o)));
+  return updated;
+}
+
+export async function markHarmoniaPayoutPaid(
+  chaleId: number,
+  booking: HarmoniaBookingEntry,
+  receiptNote?: string
+): Promise<HarmoniaOwnerRecord> {
+  const list = await fetchHarmoniaOwners();
+  const current = list.find((o) => o.chaleId === chaleId);
+  if (!current) throw new Error('Chalé não encontrado.');
+
+  const nowIso = new Date().toISOString();
+  const existingIdx = current.payouts.findIndex((p) => p.orderId === booking.orderId);
+  const nextPayout: HarmoniaPayoutRecord = {
+    id: existingIdx >= 0 ? current.payouts[existingIdx].id : `pay_${Date.now()}`,
+    orderId: booking.orderId,
+    guestName: booking.guestName,
+    checkInDate: booking.checkInDate,
+    checkOutDate: booking.checkOutDate,
+    grossAmount: booking.grossAmount,
+    adminFeePct: HARMONIA_ADMIN_FEE_PCT,
+    adminFeeAmount: booking.adminFeeAmount,
+    netOwnerAmount: booking.netOwnerAmount,
+    status: 'PAID',
+    paidAt: nowIso,
+    receiptNote: receiptNote?.trim() || 'Repasse PIX efetuado pelo Balneário Lessa',
+  };
+
+  const nextPayouts =
+    existingIdx >= 0
+      ? current.payouts.map((p, idx) => (idx === existingIdx ? nextPayout : p))
+      : [...current.payouts, nextPayout];
+
+  const updated: HarmoniaOwnerRecord = {
+    ...current,
+    payouts: nextPayouts,
+    updatedAt: nowIso,
+  };
+  await saveHarmoniaOwners(list.map((o) => (o.chaleId === chaleId ? updated : o)));
+  return updated;
+}
+
+export async function fetchHarmoniaBookings(
+  chaleId?: number,
+  ownerRecords?: HarmoniaOwnerRecord[]
+): Promise<HarmoniaBookingEntry[]> {
+  const owners = ownerRecords || (await fetchHarmoniaOwners());
+  const ownersById = new Map<number, HarmoniaOwnerRecord>();
+  owners.forEach((o) => ownersById.set(o.chaleId, o));
+
+  const { data, error } = await (supabase.from('orders') as any)
+    .select('id, confirmation_code, customer_name, customer_phone, customer_email, status, total_amount, visit_date, order_items(id, product_id, quantity, unit_price, metadata)')
+    .order('created_at', { ascending: false });
+
+  if (error || !Array.isArray(data)) return [];
+
+  const paidStatuses = new Set(['paid', 'pago', 'confirmed', 'confirmado', 'checked-in', 'completed']);
+  const results: HarmoniaBookingEntry[] = [];
+
+  data.forEach((order: any) => {
+    const items = Array.isArray(order.order_items) ? order.order_items : [];
+    items.forEach((item: any) => {
+      const pid = String(item.product_id || '').toLowerCase();
+      if (!pid.includes('chale') && !pid.includes('chalé') && !pid.includes('hospedagem')) return;
+
+      let meta: any = item.metadata;
+      if (typeof meta === 'string') {
+        try {
+          meta = JSON.parse(meta);
+        } catch {
+          meta = {};
+        }
+      }
+      meta = meta || {};
+
+      const unitIds: number[] =
+        Array.isArray(meta.chale_ids) && meta.chale_ids.length > 0
+          ? meta.chale_ids.map(Number).filter((n: number) => !isNaN(n) && n > 0)
+          : meta.chale_id
+          ? [Number(meta.chale_id)].filter((n: number) => !isNaN(n) && n > 0)
+          : [];
+
+      const matchingUnits = unitIds.filter((id) =>
+        chaleId ? id === chaleId : HARMONIA_CHALE_IDS.includes(id as any)
+      );
+      if (matchingUnits.length === 0) return;
+
+      const totalUnitsInOrder = Math.max(1, unitIds.length);
+      const itemTotal = Number(item.unit_price || 0) * Number(item.quantity || 1);
+      const grossPerUnit = Number(((itemTotal > 0 ? itemTotal : Number(order.total_amount || 0)) / totalUnitsInOrder).toFixed(2));
+      const adminFeeAmount = Number(((grossPerUnit * HARMONIA_ADMIN_FEE_PCT) / 100).toFixed(2));
+      const netOwnerAmount = Number((grossPerUnit - adminFeeAmount).toFixed(2));
+      const orderStatusStr = String(order.status || '').toLowerCase();
+      const isPaid = paidStatuses.has(orderStatusStr);
+
+      matchingUnits.forEach((uId) => {
+        const owner = ownersById.get(uId);
+        const payout = owner?.payouts?.find((p) => p.orderId === order.id);
+        results.push({
+          orderId: order.id,
+          confirmationCode: order.confirmation_code || order.id.slice(0, 8),
+          chaleId: uId,
+          guestName: order.customer_name || 'Hóspede',
+          guestPhone: order.customer_phone || '',
+          guestEmail: order.customer_email || '',
+          checkInDate: (meta.check_in_date || order.visit_date || '').split('T')[0],
+          checkOutDate: (meta.check_out_date || meta.check_in_date || order.visit_date || '').split('T')[0],
+          adultsCount: Number(meta.adults_count || 2),
+          childrenCount: Number(meta.children_count || 0),
+          grossAmount: grossPerUnit,
+          adminFeeAmount,
+          netOwnerAmount,
+          orderStatus: order.status || 'pending',
+          isPaid,
+          payoutStatus: payout?.status || 'PENDING',
+          payoutPaidAt: payout?.paidAt,
+          payoutNote: payout?.receiptNote,
+        });
+      });
+    });
+  });
+
+  return results;
+}
+
+export async function setHarmoniaBlockedDates(chaleId: number, dates: string[]): Promise<boolean> {
+  const currentMap = await getChaleBlockedDatesMap();
+  const cleanDates = Array.from(new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort();
+  const nextMap = { ...currentMap, [chaleId]: cleanDates };
+  return updateGlobalSetting('chale_blocked_dates', nextMap);
+}
