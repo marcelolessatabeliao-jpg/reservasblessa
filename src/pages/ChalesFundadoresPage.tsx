@@ -1730,38 +1730,85 @@ export default function ChalesFundadoresPage() {
             </motion.div>
 
             <div className="space-y-5">
-              {/* Palco ajustado para caber inteiro na tela em qualquer dispositivo (mobile e desktop) */}
-              <div className="relative max-w-[340px] sm:max-w-[400px] mx-auto">
-                <button
-                  type="button"
-                  onClick={() => setCatalogIdx((prev) => (prev - 1 + CATALOG_PAGES.length) % CATALOG_PAGES.length)}
-                  aria-label="Página anterior"
-                  className="absolute left-2 sm:-left-14 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
+              {/* Palco com animação de rolagem: no desktop exibe anterior e próxima ofuscadas ao lado da principal */}
+              {(() => {
+                const total = CATALOG_PAGES.length;
+                const prevIdx = (catalogIdx - 1 + total) % total;
+                const nextIdx = (catalogIdx + 1) % total;
+                const prevPage = CATALOG_PAGES[prevIdx];
+                const nextPage = CATALOG_PAGES[nextIdx];
 
-                <button
-                  type="button"
-                  onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
-                  className="group relative block w-fit mx-auto rounded-[20px] overflow-hidden border-2 border-amber-400/50 shadow-2xl cursor-zoom-in bg-[#022112]"
-                >
-                  <img
-                    src={activeCatalogPage.src}
-                    alt={activeCatalogPage.title}
-                    className="max-h-[60vh] sm:max-h-[66vh] w-auto max-w-full object-contain block mx-auto"
-                  />
-                </button>
+                return (
+                  <div className="relative flex items-center justify-center gap-4 lg:gap-6 max-w-5xl mx-auto">
+                    {/* Página Anterior (Desktop, ofuscada) */}
+                    <button
+                      type="button"
+                      onClick={() => setCatalogIdx(prevIdx)}
+                      aria-label={`Ir para página ${prevPage.page}`}
+                      className="hidden lg:block w-[230px] xl:w-[260px] shrink-0 rounded-[20px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
+                    >
+                      <img
+                        src={prevPage.src}
+                        alt={prevPage.title}
+                        className="max-h-[54vh] w-full object-contain block"
+                        loading="lazy"
+                      />
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => setCatalogIdx((prev) => (prev + 1) % CATALOG_PAGES.length)}
-                  aria-label="Próxima página"
-                  className="absolute right-2 sm:-right-14 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
+                    {/* Palco Principal */}
+                    <div className="relative max-w-[340px] sm:max-w-[400px] shrink-0 z-10">
+                      <button
+                        type="button"
+                        onClick={() => setCatalogIdx(prevIdx)}
+                        aria-label="Página anterior"
+                        className="absolute left-2 sm:-left-12 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+
+                      <motion.button
+                        key={activeCatalogPage.src}
+                        initial={{ opacity: 0.55, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.28, ease: 'easeOut' }}
+                        type="button"
+                        onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
+                        className="group relative block w-fit mx-auto rounded-[20px] overflow-hidden border-2 border-amber-400/70 shadow-2xl cursor-zoom-in bg-[#022112]"
+                      >
+                        <img
+                          src={activeCatalogPage.src}
+                          alt={activeCatalogPage.title}
+                          className="max-h-[60vh] sm:max-h-[66vh] w-auto max-w-full object-contain block mx-auto"
+                        />
+                      </motion.button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCatalogIdx(nextIdx)}
+                        aria-label="Próxima página"
+                        className="absolute right-2 sm:-right-12 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    {/* Próxima Página (Desktop, ofuscada) */}
+                    <button
+                      type="button"
+                      onClick={() => setCatalogIdx(nextIdx)}
+                      aria-label={`Ir para página ${nextPage.page}`}
+                      className="hidden lg:block w-[230px] xl:w-[260px] shrink-0 rounded-[20px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
+                    >
+                      <img
+                        src={nextPage.src}
+                        alt={nextPage.title}
+                        className="max-h-[54vh] w-full object-contain block"
+                        loading="lazy"
+                      />
+                    </button>
+                  </div>
+                );
+              })()}
 
               {/* Indicador discreto abaixo da imagem (sem tampar o rodapé do catálogo) */}
               <div className="flex justify-center">
@@ -1776,8 +1823,25 @@ export default function ChalesFundadoresPage() {
                 </button>
               </div>
 
-              {/* Miniaturas das 11 páginas na proporção exata 4:5 */}
-              <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
+              {/* Dots rápidos no desktop + grade de miniaturas no mobile */}
+              <div className="hidden lg:flex items-center justify-center gap-2">
+                {CATALOG_PAGES.map((p, idx) => (
+                  <button
+                    key={p.src}
+                    type="button"
+                    onClick={() => setCatalogIdx(idx)}
+                    aria-label={`Página ${p.page}`}
+                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                      idx === catalogIdx
+                        ? 'w-8 bg-amber-400'
+                        : 'w-2.5 bg-white/25 hover:bg-white/50'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* Miniaturas das 11 páginas (visível no mobile/tablet) */}
+              <div className="grid grid-cols-4 sm:grid-cols-6 lg:hidden gap-2">
                 {CATALOG_PAGES.map((p, idx) => (
                   <button
                     key={p.src}
