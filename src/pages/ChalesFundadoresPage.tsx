@@ -544,6 +544,23 @@ export default function ChalesFundadoresPage() {
   }, [buyPixData?.paymentId, buyPaymentConfirmed, purchasedOwner, toast]);
 
   useEffect(() => {
+    const hash = window.location.hash.replace('#', '').trim();
+    if (!hash) return;
+    const scrollToTarget = () => {
+      const el = document.getElementById(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    const t1 = setTimeout(scrollToTarget, 150);
+    const t2 = setTimeout(scrollToTarget, 550);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
+
+  useEffect(() => {
     fetchHarmoniaOwners().then((list) => {
       setHarmoniaOwners(list);
       const firstAvailable = list.find((o) => o.status === 'AVAILABLE_FOR_SALE');
@@ -2175,7 +2192,7 @@ export default function ChalesFundadoresPage() {
       {/* =====================================================================
           7. SIMULADOR DE RENTABILIDADE (DARK · FOCO AIRBNB PRIMEIRO, ADM POR ÚLTIMO)
       ===================================================================== */}
-      <section id="simulador" className="bg-[#022112] text-white py-20 sm:py-24 px-4">
+      <section id="simulador" className="bg-[#022112] text-white py-20 sm:py-24 px-4 scroll-mt-24">
         <div className="container mx-auto max-w-[1200px] space-y-10">
           <motion.div
             variants={fadeUp}
