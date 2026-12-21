@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
+import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
 import {
   CreditCard,
   FileText,
@@ -134,6 +135,8 @@ const SocioPortal: React.FC = () => {
   const [loginInput, setLoginInput] = useState(initialCpfOrCard);
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [newSocioPassword, setNewSocioPassword] = useState('');
+  const [isSavingSocioPassword, setIsSavingSocioPassword] = useState(false);
   const [activePortalTab, setActivePortalTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const saved = sessionStorage.getItem('lessa_socio_portal_tab');
@@ -929,21 +932,29 @@ const SocioPortal: React.FC = () => {
       if (!passwordInput.trim()) {
         toast({
           title: 'Senha obrigatória',
-          description: 'Informe sua senha (data de nascimento no formato DDMMAAAA) para acessar.',
+          description: 'Informe sua senha de acesso ao portal.',
           variant: 'destructive',
         });
         return;
       }
-      const cleanPass = cleanDigits(passwordInput);
-      const holderPass = getBirthDatePassword(foundSub.holderBirthDate);
-      const memberPasses = foundSub.members.map((m) => getBirthDatePassword(m.birthDate));
-      const allValidPasses = [holderPass, ...memberPasses, '123456'];
 
-      const isValid = allValidPasses.some((p) => p && cleanDigits(p) === cleanPass);
+      let isValid = false;
+      if (foundSub.portalPassword && foundSub.portalPassword.trim().length >= 8) {
+        isValid = passwordInput.trim() === foundSub.portalPassword.trim();
+      } else {
+        const cleanPass = cleanDigits(passwordInput);
+        const holderPass = getBirthDatePassword(foundSub.holderBirthDate);
+        const memberPasses = foundSub.members.map((m) => getBirthDatePassword(m.birthDate));
+        const allValidPasses = [holderPass, ...memberPasses];
+        isValid = Boolean(cleanPass) && allValidPasses.some((p) => p && cleanDigits(p) === cleanPass);
+      }
+
       if (!isValid) {
         toast({
           title: 'Senha incorreta',
-          description: 'A senha informada não confere. Verifique seus dados e tente novamente.',
+          description: foundSub.portalPassword
+            ? 'A senha informada não confere com a sua senha cadastrada.'
+            : 'A senha informada não confere. Verifique seus dados e tente novamente.',
           variant: 'destructive',
         });
         return;
@@ -5459,6 +5470,78 @@ const SocioPortal: React.FC = () => {
                       </Button>
                     </div>
                   </form>
+
+                  {/* Segurança: Definir ou Alterar Senha Forte do Portal */}
+                  <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <h4 className="text-sm font-black text-slate-900">
+                          🔐 Senha Forte de Acesso ao Portal
+                        </h4>
+                        <p className="text-xs text-slate-600">
+                          {subscription.portalPassword
+                            ? 'Sua conta já está protegida com senha forte personalizada (a data de nascimento não é mais usada como senha).'
+                            : 'Recomendamos substituir a senha padrão de data de nascimento por uma senha forte (mín. 8 caracteres com maiúscula, minúscula, número e símbolo).'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setNewSocioPassword(generateStrongPassword('Lessa'))}
+                        className="text-xs font-black text-emerald-800 hover:underline cursor-pointer"
+                      >
+                        Gerar Senha Forte
+                      </button>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                      <Input
+                        type="text"
+                        value={newSocioPassword}
+                        onChange={(e) => setNewSocioPassword(e.target.value)}
+                        placeholder="Nova senha forte (ex: Lessa@2026)"
+                        className="h-11 bg-white font-mono text-xs sm:max-w-sm"
+                      />
+                      <Button
+                        type="button"
+                        disabled={isSavingSocioPassword || !newSocioPassword.trim()}
+                        onClick={async () => {
+                          const check = validateStrongPassword(newSocioPassword, [
+                            subscription.holderCpf,
+                            subscription.holderBirthDate,
+                          ]);
+                          if (!check.valid) {
+                            toast({ title: 'Senha fraca', description: check.error, variant: 'destructive' });
+                            return;
+                          }
+                          setIsSavingSocioPassword(true);
+                          try {
+                            const nextDb = await fetchClubState();
+                            const targetIdx = nextDb.subscriptions.findIndex((s) => s.id === subscription.id);
+                            if (targetIdx >= 0) {
+                              const updatedSub: ClubSubscription = {
+                                ...nextDb.subscriptions[targetIdx],
+                                portalPassword: newSocioPassword.trim(),
+                                updatedAt: new Date().toISOString(),
+                                isModifiedFromSeed: true,
+                              };
+                              nextDb.subscriptions[targetIdx] = updatedSub;
+                              await saveClubState(nextDb);
+                              setSubscription(updatedSub);
+                              setNewSocioPassword('');
+                              toast({
+                                title: 'Senha forte salva!',
+                                description: 'A partir do próximo acesso, entre usando apenas sua nova senha forte.',
+                              });
+                            }
+                          } finally {
+                            setIsSavingSocioPassword(false);
+                          }
+                        }}
+                        className="bg-[#004d00] hover:bg-emerald-900 text-white font-black text-xs h-11 px-5 rounded-xl cursor-pointer"
+                      >
+                        {isSavingSocioPassword ? 'Salvando...' : 'Salvar Senha Forte'}
+                      </Button>
+                    </div>
+                  </div>
 
                   {/* Formulário editável de Dados do Veículo (Lessa Family) */}
                   {(subscription.contractType === 'FAMILY_PUBLICIDADE' ||

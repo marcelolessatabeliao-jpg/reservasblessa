@@ -38,6 +38,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatCurrency } from '@/lib/booking-types';
+import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
 import {
   HarmoniaOwnerRecord,
   fetchHarmoniaOwners,
@@ -2932,6 +2933,12 @@ export default function ChalesFundadoresPage() {
                   return;
                 }
 
+                const pwdCheck = validateStrongPassword(buyPassword, [cleanCpf]);
+                if (!pwdCheck.valid) {
+                  setBuyPaymentError(pwdCheck.error || 'Defina uma senha forte para o Portal do Proprietário.');
+                  return;
+                }
+
                 const chargeNow = buyPlan === 'A_VISTA' ? selectedUnitPricing.cashPrice : buyInitialEntry;
                 if (buyPlan === 'ENTRADA_PROGRAMADA') {
                   const sumCustom = buyInitialEntry + buyCustomInstallments.reduce((acc, v) => acc + v, 0);
@@ -3200,9 +3207,37 @@ export default function ChalesFundadoresPage() {
                   <label className="text-xs font-bold text-slate-700">Chave PIX para Repasses (75% das locações) *</label>
                   <Input required value={buyPixKey} onChange={(e) => setBuyPixKey(e.target.value)} placeholder="CPF, e-mail, telefone ou aleatória" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Crie sua Senha do Portal *</label>
-                  <Input required type="password" value={buyPassword} onChange={(e) => setBuyPassword(e.target.value)} placeholder="Mínimo 4 caracteres" minLength={4} />
+                <div className="space-y-1 sm:col-span-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700">Crie sua Senha Forte do Portal *</label>
+                    <button
+                      type="button"
+                      onClick={() => setBuyPassword(generateStrongPassword('Lessa'))}
+                      className="text-[11px] font-black text-emerald-800 hover:underline cursor-pointer"
+                    >
+                      Gerar Senha Forte
+                    </button>
+                  </div>
+                  <Input
+                    required
+                    type="text"
+                    value={buyPassword}
+                    onChange={(e) => setBuyPassword(e.target.value)}
+                    placeholder="Mín. 8 chars: Maiúscula, minúscula, número e símbolo (ex: Lessa@2026)"
+                    minLength={8}
+                    className="font-mono text-xs"
+                  />
+                  {(() => {
+                    const st = validateStrongPassword(buyPassword, [buyOwnerCpf]);
+                    return (
+                      <div className="flex flex-wrap gap-2 text-[10px] pt-0.5">
+                        <span className={st.checks.minLen ? 'text-emerald-700 font-bold' : 'text-slate-400'}>✓ 8+ caracteres</span>
+                        <span className={st.checks.hasUpper && st.checks.hasLower ? 'text-emerald-700 font-bold' : 'text-slate-400'}>✓ Maiúscula e minúscula</span>
+                        <span className={st.checks.hasDigit ? 'text-emerald-700 font-bold' : 'text-slate-400'}>✓ Número</span>
+                        <span className={st.checks.hasSpecial ? 'text-emerald-700 font-bold' : 'text-slate-400'}>✓ Símbolo (@#$!)</span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

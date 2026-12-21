@@ -6,6 +6,8 @@ import {
   CalendarDays,
   CheckCircle2,
   DollarSign,
+  Eye,
+  EyeOff,
   Home,
   KeyRound,
   Lock,
@@ -25,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDateBR } from '@/lib/club-service';
+import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
 import { CHALE_PACKAGES } from '@/lib/booking-types';
 import { getChaleBlockedDatesMap } from '@/lib/booking-service';
 import {
@@ -51,7 +54,10 @@ export default function ProprietarioPortal() {
 
   const [loginInput, setLoginInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [newOwnerPassword, setNewOwnerPassword] = useState('');
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   const [owner, setOwner] = useState<HarmoniaOwnerRecord | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -370,14 +376,24 @@ export default function ProprietarioPortal() {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-slate-700">Senha de Acesso</Label>
-              <Input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Sua senha do Portal do Proprietário"
-                required
-                className="h-11"
-              />
+              <div className="relative">
+                <Input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Sua senha do Portal do Proprietário"
+                  required
+                  className="h-11 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Mostrar ou ocultar senha"
+                >
+                  {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <Button
@@ -778,6 +794,64 @@ export default function ProprietarioPortal() {
                 <Save className="w-4 h-4 mr-2" />
                 {isSavingConfig ? 'Salvando...' : 'Salvar Diárias & Configurações'}
               </Button>
+            </div>
+
+            {/* Segurança: Alterar Senha Forte do Portal */}
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-black text-slate-900">Segurança & Senha Forte de Acesso</h4>
+                  <p className="text-xs text-slate-500">
+                    Use uma senha complexa (mín. 8 caracteres com maiúscula, minúscula, número e símbolo). Não utilize apenas data de nascimento.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewOwnerPassword(generateStrongPassword('Lessa'))}
+                  className="text-xs font-black text-emerald-800 hover:underline cursor-pointer"
+                >
+                  Gerar Senha Forte
+                </button>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <Input
+                  type="text"
+                  value={newOwnerPassword}
+                  onChange={(e) => setNewOwnerPassword(e.target.value)}
+                  placeholder="Nova senha forte (ex: Lessa@2026)"
+                  className="font-mono text-xs sm:max-w-sm"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSavingPassword || !newOwnerPassword.trim()}
+                  onClick={async () => {
+                    const check = validateStrongPassword(newOwnerPassword, [owner.ownerCpf]);
+                    if (!check.valid) {
+                      toast({ title: 'Senha fraca', description: check.error, variant: 'destructive' });
+                      return;
+                    }
+                    if (isDemoMode) {
+                      toast({ title: 'Modo Demonstração', description: 'Senha validada na prévia.' });
+                      return;
+                    }
+                    setIsSavingPassword(true);
+                    try {
+                      const updated = await updateHarmoniaOwnerSettings(owner.chaleId, {
+                        accessPassword: newOwnerPassword.trim(),
+                      });
+                      setOwner(updated);
+                      setNewOwnerPassword('');
+                      toast({ title: 'Senha forte atualizada com sucesso!' });
+                    } finally {
+                      setIsSavingPassword(false);
+                    }
+                  }}
+                  className="border-emerald-600 text-emerald-900 font-black text-xs cursor-pointer"
+                >
+                  {isSavingPassword ? 'Salvando...' : 'Atualizar Senha Forte'}
+                </Button>
+              </div>
             </div>
           </TabsContent>
 

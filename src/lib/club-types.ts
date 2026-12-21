@@ -234,6 +234,7 @@ export interface ClubSubscription {
   holderMaritalStatus?: string;
   holderPhone: string;
   holderEmail?: string;
+  portalPassword?: string;
   holderCnpj?: string;
   companyName?: string;
   labcardSituationLabel?: string;
