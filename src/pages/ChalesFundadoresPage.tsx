@@ -1601,35 +1601,46 @@ export default function ChalesFundadoresPage() {
                 </div>
 
                 <div className="relative z-10 space-y-2 pt-2">
-                  <a
-                    href={buildWhatsAppUrl(
-                      [
-                        '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
-                        `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
-                        `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
-                        downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
-                          ? `• Entrada à vista (50%): ${formatCurrency(downPaymentSim.totalDownPayment)}`
-                          : `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
-                        `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
-                        '',
-                        unitQty >= 2
-                          ? `Quero conversar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
-                          : 'Quero conversar com um consultor sobre esta condição!',
-                      ].join('\n')
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block"
-                  >
-                    <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 whitespace-normal text-center leading-tight">
-                      <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                      <span>
-                        {unitQty >= 2
-                          ? `Enviar proposta (${unitQty} unid. • Condição Especial)`
-                          : 'Enviar proposta no WhatsApp'}
-                      </span>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                    <a
+                      href={buildWhatsAppUrl(
+                        [
+                          '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
+                          `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
+                          `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
+                          downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
+                            ? `• Entrada à vista (50%): ${formatCurrency(downPaymentSim.totalDownPayment)}`
+                            : `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
+                          `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
+                          '',
+                          unitQty >= 2
+                            ? `Quero conversar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
+                            : 'Quero conversar com um consultor sobre esta condição!',
+                        ].join('\n')
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block"
+                    >
+                      <Button className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-[11px] sm:text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 whitespace-normal text-center leading-tight cursor-pointer">
+                        <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
+                        <span>
+                          {unitQty >= 2
+                            ? `Enviar proposta (${unitQty} unid.)`
+                            : 'Enviar proposta no WhatsApp'}
+                        </span>
+                      </Button>
+                    </a>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-white/10 hover:bg-white/20 text-amber-300 border-amber-400/60 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer"
+                    >
+                      <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
+                      <span>Simular Renda</span>
                     </Button>
-                  </a>
+                  </div>
                   <p className="text-[10px] text-amber-100/65 text-center">
                     Simulação comercial. Eventuais diferenças de arredondamento serão ajustadas na última parcela.
                   </p>
@@ -2519,18 +2530,29 @@ export default function ChalesFundadoresPage() {
                 </div>
               )}
 
-              {/* Botão WhatsApp + aviso abaixo da Amortização na coluna direita (desktop e mobile) */}
+              {/* Botões WhatsApp + Atalho Simular Entradas lado a lado */}
               <div className="space-y-3 pt-1">
-                <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
-                  <Button className="w-full h-auto min-h-12 py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-xs sm:text-sm uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight">
-                    <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />
-                    <span>
-                      {unitQty >= 2
-                        ? `Enviar simulação (${unitQty} unid. • Condição Especial)`
-                        : 'Enviar simulação para o consultor'}
-                    </span>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <a href={buildWhatsAppUrl(simulationWhatsAppMessage)} target="_blank" rel="noreferrer" className="block">
+                    <Button className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-[#022112] font-black text-[11px] sm:text-xs uppercase rounded-full shadow-lg whitespace-normal text-center leading-tight cursor-pointer">
+                      <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
+                      <span>
+                        {unitQty >= 2
+                          ? `Enviar simulação (${unitQty} unid.)`
+                          : 'Enviar simulação para o consultor'}
+                      </span>
+                    </Button>
+                  </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => document.getElementById('simulador-entrada')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-white/10 hover:bg-white/20 text-amber-300 border-amber-400/60 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer"
+                  >
+                    <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
+                    <span>Simular Entradas</span>
                   </Button>
-                </a>
+                </div>
                 <p className="text-[11px] text-emerald-200/65 flex items-start gap-1.5 leading-relaxed">
                   <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
                   <span>
