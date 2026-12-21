@@ -167,8 +167,8 @@ export function ChalesFundadoresSection() {
                     Chalé Harmonia • Suíte para Casal
                   </span>
                   <div className="text-xs text-amber-50/85 leading-snug">
-                    <span>Valor exclusivo de lançamento</span>
-                    <span className="block text-amber-200/90 font-semibold">(1º lote — 5 unidades)</span>
+                    <span>Condição especial de lançamento</span>
+                    <span className="block text-amber-200/90 font-semibold">(5 primeiras unidades • demais: R$&nbsp;98.000 c/ mobília)</span>
                     <span className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500/25 border border-red-400/55 text-[11px] font-black text-red-200 uppercase tracking-wide">
                       <Flame className="w-3 h-3 text-amber-300" />
                       2 vendidos • Restam 3 à pronta entrega
@@ -180,7 +180,7 @@ export function ChalesFundadoresSection() {
                 </div>
                 <div className="sm:text-right shrink-0">
                   <span className="text-[11px] uppercase font-bold text-amber-200/80 block whitespace-nowrap">
-                    Valor de Lançamento
+                    5 Primeiros Fundadores
                   </span>
                   <span className="font-display text-3xl sm:text-4xl font-black text-amber-300 tracking-tight whitespace-nowrap block">
                     R$&nbsp;82.320,00

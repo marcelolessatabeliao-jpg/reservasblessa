@@ -468,8 +468,10 @@ export function HeroSection() {
             </div>
 
             {/* Subtítulo exibido apenas no desktop (oculto no mobile para deixar mais limpo) */}
-            <p className="hidden sm:block text-base lg:text-lg text-emerald-50/90 leading-relaxed max-w-[520px]">
-              Natureza exuberante, piscinas, cachoeira, pesca e ambiente familiar cristão a 10 minutos de Ariquemes — com acesso privativo 24h.
+            <p className="hidden sm:block text-base lg:text-lg text-emerald-50/90 leading-relaxed max-w-[540px]">
+              As 5 primeiras unidades saem ao preço de lançamento de{' '}
+              <strong className="text-amber-300 whitespace-nowrap">R$&nbsp;82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão{' '}
+              <strong className="text-white whitespace-nowrap">R$&nbsp;98.000</strong>, também com mobília — em meio à natureza exuberante e diversas atrações para toda a família.
             </p>
 
             <div className="pt-1">
