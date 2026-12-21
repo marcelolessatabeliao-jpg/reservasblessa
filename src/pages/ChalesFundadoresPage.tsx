@@ -882,7 +882,9 @@ export default function ChalesFundadoresPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-emerald-50/85 leading-relaxed max-w-[540px]">
-              As 5 primeiras unidades saem ao preço de lançamento de <strong className="text-amber-300">R$ 82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão <strong className="text-white">R$ 98.000</strong>, também com mobília — com acesso privativo 24h a 10 min de Ariquemes.
+              As 5 primeiras unidades saem ao preço de lançamento de{' '}
+              <strong className="text-amber-300 whitespace-nowrap">R$ 82.320 à vista</strong> com mobília e condições especiais para os 5 primeiros fundadores; as demais unidades serão{' '}
+              <strong className="text-white whitespace-nowrap">R$ 98.000</strong>, também com mobília — em meio à natureza exuberante e diversas atrações para toda a família.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
