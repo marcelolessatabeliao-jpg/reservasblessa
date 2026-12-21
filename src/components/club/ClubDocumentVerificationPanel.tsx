@@ -607,6 +607,8 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
         }
 
         if (allApproved) {
+          const prevReasons = m.inactivityReasons || (m.inactivityReason ? [m.inactivityReason] : []);
+          const onlyOverdueLeft = prevReasons.includes('MENSALIDADE_VENCIDA');
           return {
             ...m,
             attachments: nextMemAtts,
@@ -615,6 +617,15 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
             documentRejectionReason: undefined,
             documentVerifiedAt: nowIso,
             documentVerifiedBy: 'Administrador',
+            ...(onlyOverdueLeft
+              ? {}
+              : {
+                  status: 'ACTIVE' as const,
+                  manualStatusOverride: true,
+                  inactivityReason: undefined,
+                  inactivityReasons: undefined,
+                  inactivityNotes: undefined,
+                }),
           };
         }
 
@@ -647,20 +658,41 @@ export const ClubDocumentVerificationPanel: React.FC<ClubDocumentVerificationPan
           }))
         : updatedMembers;
 
+      const hasAnyActiveMember = finalMembers.some((m) => m.status === 'ACTIVE');
+      const subWasDocInactive =
+        currentSub.status === 'INACTIVE' &&
+        (currentSub.inactivityReason === 'FALTA_DOCUMENTOS' ||
+          (currentSub.inactivityReasons || []).includes('FALTA_DOCUMENTOS')) &&
+        !(currentSub.inactivityReasons || []).includes('MENSALIDADE_VENCIDA');
+
       const updatedSub: ClubSubscription = {
         ...currentSub,
         attachments: updatedSubAttachments,
         members: finalMembers,
-        status: shouldInactivateWholePlan ? 'INACTIVE' : currentSub.status,
-        manualStatusOverride: shouldInactivateWholePlan ? false : currentSub.manualStatusOverride,
+        status: shouldInactivateWholePlan
+          ? 'INACTIVE'
+          : reviewStatus === 'APROVADO' && (subWasDocInactive || hasAnyActiveMember)
+          ? 'ACTIVE'
+          : currentSub.status,
+        manualStatusOverride: shouldInactivateWholePlan
+          ? false
+          : reviewStatus === 'APROVADO' && subWasDocInactive
+          ? true
+          : currentSub.manualStatusOverride,
         inactivityReason: shouldInactivateWholePlan
           ? nextPrimaryReasonForCarReject
+          : reviewStatus === 'APROVADO' && subWasDocInactive
+          ? undefined
           : currentSub.inactivityReason,
         inactivityReasons: shouldInactivateWholePlan
           ? nextReasonsForCarReject
+          : reviewStatus === 'APROVADO' && subWasDocInactive
+          ? undefined
           : currentSub.inactivityReasons,
         inactivityNotes: shouldInactivateWholePlan
           ? `Foto do carro adesivado recusada: ${cleanReason}`
+          : reviewStatus === 'APROVADO' && subWasDocInactive
+          ? undefined
           : currentSub.inactivityNotes,
         vehicleStickerStatus: isCarStickerDoc
           ? reviewStatus === 'REJEITADO'

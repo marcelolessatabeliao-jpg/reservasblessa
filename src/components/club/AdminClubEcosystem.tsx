@@ -15316,11 +15316,11 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                         }
                                         className={`h-6 px-2 text-[10px] font-bold cursor-pointer ${
                                           m.status === 'ACTIVE'
-                                            ? 'border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100'
-                                            : 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
+                                            ? 'border-slate-300 text-slate-600 bg-white hover:bg-slate-100'
+                                            : 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
                                         }`}
                                       >
-                                        {m.status === 'ACTIVE' ? 'Inativar' : 'Ativar'}
+                                        {m.status === 'ACTIVE' ? 'Desativar' : 'Ativar'}
                                       </Button>
                                       <Button
                                         type="button"
@@ -22567,12 +22567,12 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                       }
                                       className={`text-xs font-bold h-8 cursor-pointer ${
                                         dep.status === 'ACTIVE'
-                                          ? 'border-rose-400 text-rose-700 bg-rose-50 hover:bg-rose-100'
+                                          ? 'border-slate-300 text-slate-600 bg-white hover:bg-slate-100'
                                           : 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
                                       }`}
                                     >
                                       {dep.status === 'ACTIVE'
-                                        ? 'Inativar Dependente'
+                                        ? 'Desativar Dependente'
                                         : 'Ativar Dependente'}
                                     </Button>
 
@@ -22779,13 +22779,16 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                         type="button"
                                         size="sm"
                                         onClick={async () => {
+                                          const baseSub =
+                                            (state.subscriptions || []).find((s) => s.id === selectedSubForDetail.id) ||
+                                            selectedSubForDetail;
                                           const newMod =
                                             (state.modalities || []).find(
                                               (m) =>
                                                 m.code === targetNewModalityCode
                                             ) || state.modalities[0];
                                           const newAddMonthly =
-                                            selectedSubForDetail.billingCycle ===
+                                            baseSub.billingCycle ===
                                             'ANNUAL'
                                               ? newMod.annualInstallment
                                               : newMod.monthlyPrice;
@@ -22798,49 +22801,57 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                           const updatedExpDate =
                                             inputDateEl?.value ||
                                             dep.expirationDate;
+                                          const nowIso = new Date().toISOString();
 
                                           const updatedMembers =
-                                            selectedSubForDetail.members.map((m) =>
+                                            baseSub.members.map((m) =>
                                               m.id === dep.id
                                                 ? {
                                                     ...m,
                                                     modalityCode: newMod.code,
                                                     modalityName: newMod.name,
                                                     planCycleLabel: `${newMod.name} (${
-                                                      selectedSubForDetail.billingCycle ===
+                                                      baseSub.billingCycle ===
                                                       'ANNUAL'
                                                         ? 'Anual'
                                                         : 'Mensal'
                                                     })`,
                                                     monthlyValue: newAddMonthly,
+                                                    frontCardUrl: newMod.dependentFrontCardUrl || newMod.frontCardUrl || m.frontCardUrl,
+                                                    backCardUrl: newMod.dependentBackCardUrl || newMod.backCardUrl || m.backCardUrl,
                                                     expirationDate: updatedExpDate,
                                                     expirationNotes:
                                                       newMod.isFreeTier
-                                                        ? dep.expirationNotes
+                                                        ? `Categoria: ${newMod.name}`
                                                         : `Transicionado para ${newMod.name} (Pagante)`,
                                                   }
                                                 : m
                                             );
 
-                                          const newMonthlyTotal = Number(
-                                            (
-                                              selectedSubForDetail.monthlyEquivalent -
-                                              oldMonthly +
-                                              newAddMonthly
-                                            ).toFixed(2)
+                                          const newMonthlyTotal = Math.max(
+                                            0,
+                                            Number(
+                                              (
+                                                baseSub.monthlyEquivalent -
+                                                oldMonthly +
+                                                newAddMonthly
+                                              ).toFixed(2)
+                                            )
                                           );
 
                                           const updatedSub: ClubSubscription = {
-                                            ...selectedSubForDetail,
+                                            ...baseSub,
                                             members: updatedMembers,
                                             monthlyEquivalent: newMonthlyTotal,
                                             totalContractValue:
-                                              selectedSubForDetail.billingCycle ===
+                                              baseSub.billingCycle ===
                                               'ANNUAL'
                                                 ? Number(
                                                     (newMonthlyTotal * 12).toFixed(2)
                                                   )
                                                 : newMonthlyTotal,
+                                            isModifiedFromSeed: true,
+                                            updatedAt: nowIso,
                                           };
 
                                           const nextState: ClubDatabaseState = {
@@ -22851,10 +22862,16 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                                                   ? updatedSub
                                                   : s
                                               ),
+                                            updatedAt: nowIso,
                                           };
+                                          setState(nextState);
                                           setSelectedSubForDetail(updatedSub);
                                           setEditingDepModalityMemberId(null);
-                                          await persist(nextState);
+                                          const permCode = updatedSub.subscriptionCode || updatedSub.holderCpf;
+                                          if (permCode) {
+                                            await saveMemberPermanentDocs(permCode, updatedSub, 'CHANGE_DEPENDENT_CATEGORY');
+                                          }
+                                          await persist(nextState, { waitForCloud: true });
                                           toast({
                                             title: 'Modalidade atualizada!',
                                             description: `${dep.fullName} agora é ${newMod.name} (${formatCurrency(newAddMonthly)}/mês). Total do contrato recalculado.`,
