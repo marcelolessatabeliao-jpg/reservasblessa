@@ -1633,9 +1633,8 @@ export default function ChalesFundadoresPage() {
                     </a>
                     <Button
                       type="button"
-                      variant="outline"
                       onClick={() => document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                      className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-white/10 hover:bg-white/20 text-amber-300 border-amber-400/60 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer"
+                      className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] border-2 border-amber-400/70 hover:border-amber-300 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer transition-all shadow-md"
                     >
                       <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
                       <span>Simular Renda</span>
@@ -2545,9 +2544,8 @@ export default function ChalesFundadoresPage() {
                   </a>
                   <Button
                     type="button"
-                    variant="outline"
                     onClick={() => document.getElementById('simulador-entrada')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-white/10 hover:bg-white/20 text-amber-300 border-amber-400/60 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer"
+                    className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] border-2 border-amber-400/70 hover:border-amber-300 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer transition-all shadow-md"
                   >
                     <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
                     <span>Simular Entradas</span>
