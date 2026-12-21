@@ -1595,7 +1595,7 @@ function ChaleSelectorInner({
                   key={unit.id}
                   onClick={() => handleToggleUnitSelection(unit.id, isOccupied, isMaintenance)}
                   className={cn(
-                    "p-3 sm:p-4 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[100px] sm:min-h-[110px] select-none shadow-md",
+                    "p-3 pt-4 sm:p-4 sm:pt-4.5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[100px] sm:min-h-[110px] select-none shadow-md",
                     isHarmoniaUnavailable
                       ? "bg-gradient-to-b from-[#072617]/90 to-[#03160d]/95 border-amber-400/30 cursor-not-allowed text-amber-100/80"
                       : isMaintenance
@@ -1610,7 +1610,7 @@ function ChaleSelectorInner({
                   )}
                 >
                   <div className={cn(
-                    "absolute -top-2.5 right-1 sm:-right-2 font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-md border flex items-center gap-1 z-10",
+                    "absolute -top-2.5 right-1.5 sm:-right-1.5 font-black text-[8.5px] uppercase tracking-wider px-2 py-0.5 rounded-full shadow-md border flex items-center gap-1 whitespace-nowrap z-10",
                     isHarmoniaUnavailable
                       ? "bg-amber-950/90 text-amber-200 border-amber-400/40"
                       : isMaintenance
@@ -1632,7 +1632,7 @@ function ChaleSelectorInner({
                     ) : (
                       <Clock className="w-2.5 h-2.5" />
                     )}
-                    {isOccupied ? status.badge : isUnitSelected ? 'SELECIONADO ✓' : status.badge}
+                    {isOccupied ? status.badge : isUnitSelected ? 'SELECIONADO' : status.badge}
                   </div>
 
                   <div>
