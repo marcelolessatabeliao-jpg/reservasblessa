@@ -739,17 +739,21 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
 
       {/* Info cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs sm:text-sm space-y-1 overflow-hidden">
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs sm:text-sm space-y-1 flex flex-col justify-center">
           <p className="font-black text-primary flex items-center gap-1">🏷️ Descontos:</p>
-          <p className="text-muted-foreground text-[10px] min-[390px]:text-[11px] sm:text-sm tracking-tighter sm:tracking-normal whitespace-nowrap">
+          <p className="text-muted-foreground text-xs sm:text-[13px] leading-snug whitespace-normal">
             • Todas as reservas online com <strong>10% de desconto</strong> já calculados.
           </p>
         </div>
 
-        <div className="bg-destructive/5 border border-destructive/20 rounded-xl p-3 text-[10px] sm:text-xs flex flex-col justify-center">
-          <p className="text-muted-foreground leading-relaxed">
-            <strong className="text-destructive">⚠️ Obs:</strong> As entradas continuam sendo à parte.<br />
-            Os valores são referentes exclusivamente às reservas dos quadriciclos.
+        <div className="bg-destructive/5 border border-destructive/20 rounded-xl p-3 text-[11px] sm:text-xs flex flex-col justify-center">
+          <p className="text-muted-foreground leading-snug">
+            <span className="block">
+              <strong className="text-destructive">⚠️ Obs:</strong> As entradas continuam sendo à parte.
+            </span>
+            <span className="block sm:whitespace-nowrap">
+              Os valores são referentes exclusivamente às reservas dos quadriciclos.
+            </span>
           </p>
         </div>
       </div>
