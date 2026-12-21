@@ -64,7 +64,7 @@ function ScrollToTop() {
     const isReload = isInitialMount.current && navType === 'reload';
     isInitialMount.current = false;
 
-    if (isReload) {
+    if (isReload && !hash) {
       const storageKey = `lessa_scroll_pos_${routeKey}`;
       let savedY = 0;
       try {

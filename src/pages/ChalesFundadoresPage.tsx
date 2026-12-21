@@ -554,9 +554,11 @@ export default function ChalesFundadoresPage() {
     };
     const t1 = setTimeout(scrollToTarget, 150);
     const t2 = setTimeout(scrollToTarget, 550);
+    const t3 = setTimeout(scrollToTarget, 1100);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
   }, []);
 
