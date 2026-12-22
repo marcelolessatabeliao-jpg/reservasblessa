@@ -9,64 +9,75 @@ export function AboutSection() {
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full -mr-48 -mt-48 blur-3xl opacity-50" />
       
       <div className="container px-4 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-start max-w-6xl mx-auto">
-          {/* Left Side: Vídeo Oficial "Conheça o Balneário em 1 Vídeo" (Desktop e Mobile) */}
+        <div className="max-w-6xl mx-auto space-y-8 sm:space-y-10">
+          {/* Top Full-Width Header & Intro */}
           <motion.div
-            id="video-balneario"
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="scroll-mt-24 flex flex-col items-center"
+            className="space-y-4 text-center lg:text-left"
           >
-            <div className="lg:sticky lg:top-24 w-full max-w-md mx-auto space-y-3">
-              <div className="flex items-center justify-center">
-                <span className="inline-flex items-center gap-2 bg-emerald-900 text-amber-300 font-black text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md border border-amber-400/30">
-                  <PlayCircle className="w-4 h-4 text-amber-300" /> Conheça o Balneário e Atrações em 1 Vídeo
-                </span>
-              </div>
-
-              <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative w-full max-w-[360px] mx-auto aspect-[9/16]">
-                <iframe
-                  src="https://www.youtube.com/embed/SkGEQ1UL8Vk?rel=0&modestbranding=1&playsinline=1"
-                  title="Conheça o Balneário Lessa e Atrações em 1 Vídeo"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  loading="lazy"
-                  className="w-full h-full border-0"
-                />
-              </div>
-
-              <p className="text-center text-xs text-muted-foreground font-medium px-2">
-                Dê o play para fazer um tour completo pelas piscinas, cachoeiras, tirolesa, restaurante, quiosques, chalés e área kids!
+            <div className="flex justify-center lg:justify-start">
+              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary font-black text-[10px] uppercase tracking-[0.2em] px-4 py-1.5 rounded-full">
+                <Star className="h-3 w-3 fill-primary" /> Conheça o Balneário
+              </span>
+            </div>
+            <h2 className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1]">
+              Sobre o <span className="text-primary-dark italic">Balneário Lessa</span>
+            </h2>
+            <p className="text-muted-foreground text-base sm:text-lg leading-relaxed font-medium">
+              Um parque aquático e balneário familiar completo em Ariquemes–RO.
+              Descubra um lugar para descansar o corpo, renovar as energias e criar memórias inesquecíveis com quem você ama.
+            </p>
+            <div className="bg-muted/30 p-5 rounded-2xl border-l-4 border-primary/30 relative overflow-hidden text-left">
+              <div className="absolute top-0 right-0 w-2 h-full bg-primary/5" />
+              <p className="text-muted-foreground text-sm sm:text-base leading-relaxed italic relative z-10">
+                No Balneário Lessa, cada canto é pensado para acolher. Aqui, a natureza encontra a tranquilidade, a diversão encontra o descanso e as famílias se reconectam em meio às águas, árvores, trilhas e encontros.
               </p>
             </div>
           </motion.div>
 
-          {/* Right Side: Content Column */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="flex flex-col space-y-6 sm:space-y-8"
-          >
-            <div className="space-y-4">
-              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary font-black text-[10px] uppercase tracking-[0.2em] px-4 py-1.5 rounded-full">
-                <Star className="h-3 w-3 fill-primary" /> Conheça o Balneário
-              </span>
-              <h2 className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1]">
-                Sobre o <span className="text-primary-dark italic">Balneário Lessa</span>
-              </h2>
-              <p className="text-muted-foreground text-base sm:text-lg leading-relaxed font-medium">
-                Um parque aquático e balneário familiar completo em Ariquemes–RO.
-                Descubra um lugar para descansar o corpo, renovar as energias e criar memórias inesquecíveis com quem você ama.
-              </p>
-              <div className="bg-muted/30 p-5 rounded-2xl border-l-4 border-primary/30 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-2 h-full bg-primary/5" />
-                <p className="text-muted-foreground text-sm sm:text-base leading-relaxed italic relative z-10">
-                  No Balneário Lessa, cada canto é pensado para acolher. Aqui, a natureza encontra a tranquilidade, a diversão encontra o descanso e as famílias se reconectam em meio às águas, árvores, trilhas e encontros.
+          {/* Balanced 2-Column Content: Video (Left) + Feature Cards & CTA (Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Side: Vídeo Oficial "Conheça o Balneário em 1 Vídeo" */}
+            <motion.div
+              id="video-balneario"
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              className="scroll-mt-24 flex flex-col items-center lg:col-span-5"
+            >
+              <div className="w-full max-w-[340px] mx-auto space-y-3">
+                <div className="flex items-center justify-center">
+                  <span className="inline-flex items-center gap-2 bg-emerald-900 text-amber-300 font-black text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md border border-amber-400/30">
+                    <PlayCircle className="w-4 h-4 text-amber-300" /> Conheça o Balneário e Atrações em 1 Vídeo
+                  </span>
+                </div>
+
+                <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative w-full aspect-[9/16]">
+                  <iframe
+                    src="https://www.youtube.com/embed/SkGEQ1UL8Vk?rel=0&modestbranding=1&playsinline=1"
+                    title="Conheça o Balneário Lessa e Atrações em 1 Vídeo"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    loading="lazy"
+                    className="w-full h-full border-0"
+                  />
+                </div>
+
+                <p className="text-center text-xs text-muted-foreground font-medium px-2">
+                  Dê o play para fazer um tour completo pelas piscinas, cachoeiras, tirolesa, restaurante, quiosques, chalés e área kids!
                 </p>
               </div>
-            </div>
+            </motion.div>
+
+            {/* Right Side: Feature Grid + CTA */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              className="flex flex-col space-y-6 lg:col-span-7"
+            >
 
             {/* Harmonized Feature Grid - Perfectly Balanced Heights */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 items-stretch">
@@ -169,7 +180,8 @@ export function AboutSection() {
                 </motion.a>
               </Button>
             </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>
