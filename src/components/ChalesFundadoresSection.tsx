@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   Home,
   KeyRound,
@@ -14,6 +16,15 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+const CATALOG_VERTICAL_PAGES = Array.from({ length: 16 }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0');
+  return {
+    page: i + 1,
+    src: `/chales-fundadores/Catalogo_12_Fundadores_Imagens_1080x1350/Fundadores_${num}.jpg`,
+    title: `Catálogo Coleção Fundadores — Página ${num} de 16`,
+  };
+});
 
 const ADVANTAGES = [
   {
@@ -52,6 +63,10 @@ const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=5569992626140&text=${e
 
 export function ChalesFundadoresSection() {
   const [flyerZoomOpen, setFlyerZoomOpen] = useState(false);
+  const [catalogIdx, setCatalogIdx] = useState(0);
+  const activeSlide = CATALOG_VERTICAL_PAGES[catalogIdx] || CATALOG_VERTICAL_PAGES[0];
+  const prevSlide = () => setCatalogIdx((i) => (i - 1 + CATALOG_VERTICAL_PAGES.length) % CATALOG_VERTICAL_PAGES.length);
+  const nextSlide = () => setCatalogIdx((i) => (i + 1) % CATALOG_VERTICAL_PAGES.length);
 
   return (
     <section
@@ -118,26 +133,59 @@ export function ChalesFundadoresSection() {
 
         {/* Grid Principal: Flyer à Esquerda + Oferta e Vantagens à Direita */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Coluna Esquerda: Flyer Oficial Clicável + Parceria + Bloco Airbnb (equilibra a altura com a coluna direita) */}
+          {/* Coluna Esquerda: Carrossel Vertical do Catálogo Oficial (1080x1350) + Bloco Airbnb */}
           <div className="lg:col-span-5 space-y-4">
-            <button
-              type="button"
-              onClick={() => setFlyerZoomOpen(true)}
-              className="group relative block w-full rounded-2xl overflow-hidden border-2 border-amber-400/45 shadow-2xl shadow-black/50 bg-black/40 cursor-pointer transition-transform duration-300 hover:scale-[1.01]"
-              aria-label="Ampliar imagem oficial do Lançamento Coleção Fundadores"
-            >
-              <img
-                src="/chales-fundadores/banner-entrada-programada.jpg"
-                alt="Lançamento Coleção Fundadores — 5 Chalés Harmonia no Balneário Lessa"
-                className="w-full h-auto object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity flex items-end justify-center pb-4">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-xs font-bold shadow-lg">
-                  <ZoomIn className="w-3.5 h-3.5" /> Clique para ampliar o material oficial
-                </span>
-              </div>
-            </button>
+            <div className="relative rounded-2xl overflow-hidden border-2 border-amber-400/45 shadow-2xl shadow-black/50 bg-[#022112] aspect-[4/5]">
+              <button
+                type="button"
+                onClick={() => setFlyerZoomOpen(true)}
+                className="group relative block w-full h-full cursor-zoom-in"
+                aria-label={activeSlide.title}
+              >
+                <img
+                  src={activeSlide.src}
+                  alt={activeSlide.title}
+                  className="w-full h-full object-contain block"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pt-8 pb-3 px-3 flex items-center justify-center">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-[11px] font-bold shadow-lg">
+                    <ZoomIn className="w-3.5 h-3.5" /> Página {activeSlide.page} de {CATALOG_VERTICAL_PAGES.length} • Ampliar
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Página anterior do catálogo"
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#063b21]/90 hover:bg-amber-400 text-white hover:text-[#022112] border border-amber-400/50 shadow-lg flex items-center justify-center transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Próxima página do catálogo"
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#063b21]/90 hover:bg-amber-400 text-white hover:text-[#022112] border border-amber-400/50 shadow-lg flex items-center justify-center transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5 flex-wrap">
+              {CATALOG_VERTICAL_PAGES.map((p, idx) => (
+                <button
+                  key={p.src}
+                  type="button"
+                  onClick={() => setCatalogIdx(idx)}
+                  aria-label={`Ir para página ${p.page}`}
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    idx === catalogIdx ? 'w-6 bg-amber-400' : 'w-2 bg-white/25 hover:bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
 
             {/* Bloco Potencial de Renda / Airbnb posicionado abaixo do flyer para eliminar espaço vazio */}
             <div className="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 p-4 sm:p-5 flex items-start gap-3">
@@ -260,20 +308,31 @@ export function ChalesFundadoresSection() {
         </div>
       </div>
 
-      {/* Lightbox para Ampliar o Flyer Oficial */}
+      {/* Lightbox para Ampliar o Catálogo Vertical */}
       <Dialog open={flyerZoomOpen} onOpenChange={setFlyerZoomOpen}>
-        <DialogContent className="max-w-3xl p-2 sm:p-4 bg-slate-950 border-amber-400/40">
+        <DialogContent className="max-w-2xl p-2 sm:p-4 bg-slate-950 border-amber-400/40">
           <DialogHeader className="px-2 pt-1">
             <DialogTitle className="text-sm font-black text-amber-300">
-              Lançamento Coleção Fundadores — 5 Chalés Harmonia
+              {activeSlide.title}
             </DialogTitle>
           </DialogHeader>
-          <div className="max-h-[82vh] overflow-y-auto rounded-xl">
+          <div className="relative max-h-[82vh] overflow-y-auto rounded-xl flex items-center justify-center bg-[#022112]">
             <img
-              src="/chales-fundadores/banner-entrada-programada.jpg"
-              alt="Flyer oficial Lançamento Coleção Fundadores — Chalés Harmonia"
-              className="w-full h-auto rounded-xl"
+              src={activeSlide.src}
+              alt={activeSlide.title}
+              className="w-full h-auto max-h-[78vh] object-contain rounded-xl"
             />
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <Button type="button" size="sm" variant="outline" onClick={prevSlide} className="border-amber-400/40 text-amber-200 bg-transparent hover:bg-amber-400/20 text-xs font-bold cursor-pointer">
+              <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            </Button>
+            <span className="text-xs font-bold text-amber-200/80">
+              {activeSlide.page} / {CATALOG_VERTICAL_PAGES.length}
+            </span>
+            <Button type="button" size="sm" variant="outline" onClick={nextSlide} className="border-amber-400/40 text-amber-200 bg-transparent hover:bg-amber-400/20 text-xs font-bold cursor-pointer">
+              Próxima <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
