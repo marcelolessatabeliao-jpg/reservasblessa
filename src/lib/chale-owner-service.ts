@@ -50,6 +50,7 @@ export interface HarmoniaDailyRates {
   friday: number;
   saturday: number;
   sunday: number;
+  kidUnder2PerNight?: number;
   kidUnder11PerNight?: number;
   kid12PlusPerNight?: number;
   packages?: Record<string, HarmoniaPackageRateEntry>;
@@ -149,6 +150,7 @@ export const DEFAULT_HARMONIA_RATES: HarmoniaDailyRates = {
   friday: 440,
   saturday: 470,
   sunday: 320,
+  kidUnder2PerNight: 0,
   kidUnder11PerNight: 50,
   kid12PlusPerNight: 100,
   packages: { ...DEFAULT_HARMONIA_PACKAGE_RATES },
@@ -215,6 +217,7 @@ const syncRuntimeRatesFromOwners = (owners: HarmoniaOwnerRecord[]) => {
         friday: o.rates.friday,
         saturday: o.rates.saturday,
         sunday: o.rates.sunday,
+        kidUnder2PerNight: o.rates.kidUnder2PerNight ?? 0,
         kidUnder11PerNight: o.rates.kidUnder11PerNight ?? 50,
         kid12PlusPerNight: o.rates.kid12PlusPerNight ?? 100,
         packages: o.rates.packages,

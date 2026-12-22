@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 import { 
   ChaleBooking, 
-  ChalePackageType, 
+  ChalePackageType,
+  ChildAgeGroup,
   CHALE_PACKAGES, 
   CHALE_RULES, 
   CHALE_UNITS,
@@ -964,8 +965,8 @@ function ChaleSelectorInner({
   const childrenAges = chale.childrenAges || [];
 
   // Mapa de crianças por chalé individual
-  const chaleKidsMap: Record<number, ('under11' | '12plus')[]> = useMemo(() => {
-    const map: Record<number, ('under11' | '12plus')[]> = {};
+  const chaleKidsMap: Record<number, ChildAgeGroup[]> = useMemo(() => {
+    const map: Record<number, ChildAgeGroup[]> = {};
     if (chale.chaleKids) {
       selectedChaleUnits.forEach(id => {
         if (Array.isArray(chale.chaleKids?.[id])) {
@@ -978,7 +979,7 @@ function ChaleSelectorInner({
     const allAges = [...(chale.childrenAges || [])];
     let cursor = 0;
     selectedChaleUnits.forEach(id => {
-      const kidsForId: ('under11' | '12plus')[] = [];
+      const kidsForId: ChildAgeGroup[] = [];
       for (let k = 0; k < 2 && cursor < allAges.length; k++) {
         kidsForId.push(allAges[cursor++]);
       }
@@ -987,8 +988,8 @@ function ChaleSelectorInner({
     return map;
   }, [chale.chaleKids, chale.childrenAges, selectedChaleUnits]);
 
-  const syncChaleKids = (newMap: Record<number, ('under11' | '12plus')[]>) => {
-    const flattenedAges: ('under11' | '12plus')[] = [];
+  const syncChaleKids = (newMap: Record<number, ChildAgeGroup[]>) => {
+    const flattenedAges: ChildAgeGroup[] = [];
     selectedChaleUnits.forEach(id => {
       if (newMap[id]) {
         flattenedAges.push(...newMap[id]);
@@ -1008,7 +1009,7 @@ function ChaleSelectorInner({
   const handleAddKidToChale = (chaleId: number) => {
     const curKids = chaleKidsMap[chaleId] || [];
     if (curKids.length >= 2) return;
-    const newMap: Record<number, ('under11' | '12plus')[]> = {
+    const newMap: Record<number, ChildAgeGroup[]> = {
       ...chaleKidsMap,
       [chaleId]: [...curKids, 'under11']
     };
@@ -1025,7 +1026,7 @@ function ChaleSelectorInner({
     syncChaleKids(newMap);
   };
 
-  const handleUpdateChaleChildAge = (chaleId: number, kidIdx: number, age: 'under11' | '12plus') => {
+  const handleUpdateChaleChildAge = (chaleId: number, kidIdx: number, age: ChildAgeGroup) => {
     const curKids = [...(chaleKidsMap[chaleId] || [])];
     if (kidIdx < curKids.length) {
       curKids[kidIdx] = age;
@@ -1859,6 +1860,7 @@ function ChaleSelectorInner({
               const stayNights = Math.max(1, stayPricing?.nightsCount || 1);
               const isComboStay = stayNights >= 2;
               const kidRates = getChaleKidNightRates(chaleId);
+              const kidUnder2Price = stayNights * kidRates.under2;
               const kidUnder11Price = kidRates.isCustom ? (stayNights * kidRates.under11) : (isComboStay ? (stayNights * 45) : (stayNights * 50));
               const kid12PlusPrice = kidRates.isCustom ? (stayNights * kidRates.plus12) : (isComboStay ? (stayNights * 90) : (stayNights * 100));
 
@@ -1867,7 +1869,7 @@ function ChaleSelectorInner({
               const ownerAdultOverride = getHarmoniaUnitPriceOverride(chaleId, activePackageKey, occMode, stayNights, checkInActive, checkOutActive);
               const chaleAdultPrice = ownerAdultOverride !== null ? ownerAdultOverride : (isChaleCasal ? stayPricing.totalCasal : stayPricing.totalIndividual);
               const chaleKidsPrice = kidsList.reduce((acc, age) => {
-                return acc + (age === '12plus' ? kid12PlusPrice : kidUnder11Price);
+                return acc + (age === '12plus' ? kid12PlusPrice : age === 'under2' ? kidUnder2Price : kidUnder11Price);
               }, 0);
               const thisChaleTotal = chaleAdultPrice + chaleKidsPrice;
 
@@ -1965,7 +1967,7 @@ function ChaleSelectorInner({
                             👶 Crianças neste Chalé (Filhos):
                           </span>
                           <span className="text-[9.5px] text-emerald-800 font-bold block mt-0.5">
-                            Até 11 anos: R$ {kidUnder11Price} · 12+ anos: R$ {kid12PlusPrice} ({stayNights} noite{stayNights > 1 ? 's' : ''})
+                            Até 2a: {kidUnder2Price === 0 ? 'Grátis' : `R$ ${kidUnder2Price}`} · 2-11a: R$ {kidUnder11Price} · 12-18a: R$ {kid12PlusPrice} ({stayNights} noite{stayNights > 1 ? 's' : ''})
                           </span>
                         </div>
 
@@ -2000,7 +2002,19 @@ function ChaleSelectorInner({
                               <span className="text-[10px] font-black text-slate-800 shrink-0">
                                 Criança {kidIdx + 1}:
                               </span>
-                              <div className="grid grid-cols-2 sm:flex items-center gap-1 w-full sm:w-auto">
+                              <div className="grid grid-cols-3 sm:flex items-center gap-1 w-full sm:w-auto">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under2')}
+                                  className={cn(
+                                    "px-2 py-1 rounded-lg text-[9.5px] sm:text-[10px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                    kAge === 'under2'
+                                      ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
+                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                  )}
+                                >
+                                  Até 2 anos ({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under11')}
@@ -2011,7 +2025,7 @@ function ChaleSelectorInner({
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  Até 11 anos (+ R$ {kidUnder11Price})
+                                  2 a 11 anos (+ R$ {kidUnder11Price})
                                 </button>
                                 <button
                                   type="button"
@@ -2023,7 +2037,7 @@ function ChaleSelectorInner({
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  12+ anos (+ R$ {kid12PlusPrice})
+                                  12 a 18 anos (+ R$ {kid12PlusPrice})
                                 </button>
                               </div>
                             </div>
@@ -2078,7 +2092,12 @@ function ChaleSelectorInner({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {kidsList.map((age, kIdx) => {
                               const kidSlotIdx = currentAdults + baseKidOffset + kIdx;
-                              const ageLabel = age === '12plus' ? `12+ anos (+ R$ ${kid12PlusPrice})` : `Até 11 anos (+ R$ ${kidUnder11Price})`;
+                              const ageLabel =
+                                age === '12plus'
+                                  ? `12 a 18 anos (+ R$ ${kid12PlusPrice})`
+                                  : age === 'under2'
+                                  ? `Até 2 anos (${kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})`
+                                  : `2 a 11 anos (+ R$ ${kidUnder11Price})`;
                               return (
                                 <div key={`chale-${chaleId}-kid-name-${kIdx}`} className="space-y-1">
                                   <label className="text-[11px] font-bold text-slate-800 block">
@@ -2206,11 +2225,11 @@ function ChaleSelectorInner({
                           <span className="font-bold text-emerald-200">
                             · Adicionais ({kidsForThis.length} Criança{kidsForThis.length > 1 ? 's' : ''}):{' '}
                             {kidsForThis.map((age, kIdx) => {
-                              const kGross = (age === '12plus' ? kidRates.plus12 : kidRates.under11) * stayNights;
+                              const kGross = (age === '12plus' ? kidRates.plus12 : age === 'under2' ? kidRates.under2 : kidRates.under11) * stayNights;
                               const kNet = kidRates.isCustom
                                 ? kGross
-                                : (age === '12plus' ? (isComboStay ? 90 : 100) : (isComboStay ? 45 : 50)) * stayNights;
-                              const label = age === '12plus' ? '12+ anos' : 'até 11 anos';
+                                : (age === '12plus' ? (isComboStay ? 90 : 100) : age === 'under2' ? kidRates.under2 : (isComboStay ? 45 : 50)) * stayNights;
+                              const label = age === '12plus' ? '12 a 18 anos' : age === 'under2' ? 'até 2 anos' : '2 a 11 anos';
                               return (
                                 <span key={kIdx}>
                                   {kIdx > 0 ? ' + ' : ''}1 Criança ({label}):{' '}

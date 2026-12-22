@@ -84,7 +84,7 @@ export type ChalePackageType =
   | 'fds-lessa' 
   | 'experiencia-lessa';
 
-export type ChildAgeGroup = 'under11' | '12plus';
+export type ChildAgeGroup = 'under2' | 'under11' | '12plus';
 
 export interface ChaleBooking {
   packageType: ChalePackageType | null;
@@ -93,8 +93,8 @@ export interface ChaleBooking {
   chaleOccupancies?: Record<number, 'casal' | 'individual'>; // Ocupação individual ou casal por chalé
   adultsCount: number;
   childrenCount: number;
-  childrenAges?: ('under11' | '12plus')[];
-  chaleKids?: Record<number, ('under11' | '12plus')[]>;
+  childrenAges?: ChildAgeGroup[];
+  chaleKids?: Record<number, ChildAgeGroup[]>;
   guestNames?: string[]; // Nome de cada hóspede para o check-in
   checkInDate: Date | null;
   checkOutDate: Date | null;
@@ -594,6 +594,7 @@ export interface RuntimeHarmoniaRateConfig {
   friday: number;
   saturday: number;
   sunday: number;
+  kidUnder2PerNight?: number;
   kidUnder11PerNight?: number;
   kid12PlusPerNight?: number;
   packages?: Record<string, { casal: number; individual: number }>;
@@ -605,15 +606,17 @@ export function setRuntimeHarmoniaOwnerRates(next: Record<number, RuntimeHarmoni
   runtimeHarmoniaOwnerRates = { ...next };
 }
 
-export function getChaleKidNightRates(chaleId: number): { under11: number; plus12: number; isCustom: boolean } {
+export function getChaleKidNightRates(chaleId: number): { under2: number; under11: number; plus12: number; isCustom: boolean } {
   const cfg = runtimeHarmoniaOwnerRates[chaleId];
-  if (!cfg) return { under11: 50, plus12: 100, isCustom: false };
+  if (!cfg) return { under2: 0, under11: 50, plus12: 100, isCustom: false };
+  const under2 = typeof cfg.kidUnder2PerNight === 'number' && cfg.kidUnder2PerNight >= 0 ? cfg.kidUnder2PerNight : 0;
   const under11 = typeof cfg.kidUnder11PerNight === 'number' && cfg.kidUnder11PerNight >= 0 ? cfg.kidUnder11PerNight : 50;
   const plus12 = typeof cfg.kid12PlusPerNight === 'number' && cfg.kid12PlusPerNight >= 0 ? cfg.kid12PlusPerNight : 100;
   return {
+    under2,
     under11,
     plus12,
-    isCustom: cfg.kidUnder11PerNight !== undefined || cfg.kid12PlusPerNight !== undefined,
+    isCustom: cfg.kidUnder2PerNight !== undefined || cfg.kidUnder11PerNight !== undefined || cfg.kid12PlusPerNight !== undefined,
   };
 }
 
@@ -663,8 +666,8 @@ export function calculateChaleTotal(
   checkOutDate?: Date | string | null,
   chaleOccupancies?: Record<number, 'casal' | 'individual'>,
   chaleIds?: number[],
-  childrenAges?: ('under11' | '12plus')[],
-  chaleKids?: Record<number, ('under11' | '12plus')[]>
+  childrenAges?: ChildAgeGroup[],
+  chaleKids?: Record<number, ChildAgeGroup[]>
 ): number {
   if (!packageType) return 0;
   const ids = (chaleIds && chaleIds.length > 0) ? chaleIds : Array.from({ length: Math.max(1, chaletsCount || 1) }, (_, i) => i + 1);
@@ -728,7 +731,7 @@ export function calculateChaleTotal(
       const kidsForUnit = chaleKids[id] || [];
       const rates = getChaleKidNightRates(id);
       kidsForUnit.forEach((age) => {
-        const ratePerNight = age === '12plus' ? rates.plus12 : rates.under11;
+        const ratePerNight = age === '12plus' ? rates.plus12 : age === 'under2' ? rates.under2 : rates.under11;
         const kidGross = ratePerNight * nights;
         kidsCost += rates.isCustom ? kidGross : Math.round(kidGross * (1 - discountPct));
       });
@@ -738,7 +741,7 @@ export function calculateChaleTotal(
     if (childrenAges && childrenAges.length > 0) {
       for (let i = 0; i < totalKids; i++) {
         const age = childrenAges[i] || 'under11';
-        const ratePerNight = age === '12plus' ? defaultRates.plus12 : defaultRates.under11;
+        const ratePerNight = age === '12plus' ? defaultRates.plus12 : age === 'under2' ? defaultRates.under2 : defaultRates.under11;
         const kidGross = ratePerNight * nights;
         kidsCost += defaultRates.isCustom ? kidGross : Math.round(kidGross * (1 - discountPct));
       }
@@ -760,8 +763,8 @@ export function calculateChaleGrossTotal(
   checkOutDate?: Date | string | null,
   chaleOccupancies?: Record<number, 'casal' | 'individual'>,
   chaleIds?: number[],
-  childrenAges?: ('under11' | '12plus')[],
-  chaleKids?: Record<number, ('under11' | '12plus')[]>
+  childrenAges?: ChildAgeGroup[],
+  chaleKids?: Record<number, ChildAgeGroup[]>
 ): number {
   if (!packageType) return 0;
   const ids = (chaleIds && chaleIds.length > 0) ? chaleIds : Array.from({ length: Math.max(1, chaletsCount || 1) }, (_, i) => i + 1);
@@ -821,7 +824,7 @@ export function calculateChaleGrossTotal(
       const kidsForUnit = chaleKids[id] || [];
       const rates = getChaleKidNightRates(id);
       kidsForUnit.forEach((age) => {
-        kidsGross += (age === '12plus' ? rates.plus12 : rates.under11) * nights;
+        kidsGross += (age === '12plus' ? rates.plus12 : age === 'under2' ? rates.under2 : rates.under11) * nights;
       });
     });
   } else if (totalKids > 0) {
@@ -829,7 +832,7 @@ export function calculateChaleGrossTotal(
     if (childrenAges && childrenAges.length > 0) {
       for (let i = 0; i < totalKids; i++) {
         const age = childrenAges[i] || 'under11';
-        kidsGross += (age === '12plus' ? defaultRates.plus12 : defaultRates.under11) * nights;
+        kidsGross += (age === '12plus' ? defaultRates.plus12 : age === 'under2' ? defaultRates.under2 : defaultRates.under11) * nights;
       }
     } else {
       kidsGross = defaultRates.under11 * nights * totalKids;
