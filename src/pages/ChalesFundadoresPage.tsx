@@ -1624,8 +1624,8 @@ export default function ChalesFundadoresPage() {
                         <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
                         <span>
                           {unitQty >= 2
-                            ? `Enviar proposta (${unitQty} unid.)`
-                            : 'Enviar proposta no WhatsApp'}
+                            ? `Enviar Proposta (${unitQty} unid.)`
+                            : 'Enviar Proposta'}
                         </span>
                       </Button>
                     </a>
@@ -1903,11 +1903,10 @@ export default function ChalesFundadoresPage() {
             >
               <div className="space-y-2 max-w-3xl">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400">
-                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 16 Páginas (16:9)
+                  <BookOpen className="w-4 h-4" /> Catálogo Oficial
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.12]">
                   <span className="block">Conheça o projeto página por página.</span>
-                  <span className="block text-[#7da390]">Sem precisar baixar nada.</span>
                 </h2>
               </div>
               <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
@@ -1959,17 +1958,8 @@ export default function ChalesFundadoresPage() {
                       />
                     </button>
 
-                    {/* Palco Principal (16:9) */}
+                    {/* Palco Principal (16:9 — sem botões sobre a imagem) */}
                     <div className="relative w-full max-w-[680px] xl:max-w-[740px] shrink-0 z-10">
-                      <button
-                        type="button"
-                        onClick={() => setCatalogIdx(prevIdx)}
-                        aria-label="Página anterior"
-                        className="absolute left-2 sm:-left-12 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-
                       <motion.button
                         key={activeCatalogPage.src}
                         initial={{ opacity: 0.55, scale: 0.96 }}
@@ -1985,15 +1975,6 @@ export default function ChalesFundadoresPage() {
                           className="w-full h-full object-contain block mx-auto"
                         />
                       </motion.button>
-
-                      <button
-                        type="button"
-                        onClick={() => setCatalogIdx(nextIdx)}
-                        aria-label="Próxima página"
-                        className="absolute right-2 sm:-right-12 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#063b21]/90 hover:bg-amber-400 hover:text-[#022112] text-white border border-amber-400/40 shadow-xl flex items-center justify-center transition-all cursor-pointer"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
                     </div>
 
                     {/* Próxima Página (Desktop, ofuscada) */}
@@ -2014,8 +1995,16 @@ export default function ChalesFundadoresPage() {
                 );
               })()}
 
-              {/* Indicador discreto abaixo da imagem (sem tampar o rodapé do catálogo) */}
-              <div className="flex justify-center">
+              {/* Controles de navegação e zoom abaixo da imagem (sem obstruir a lâmina) */}
+              <div className="flex items-center justify-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setCatalogIdx((catalogIdx - 1 + CATALOG_PAGES.length) % CATALOG_PAGES.length)}
+                  aria-label="Página anterior"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#063b21] hover:bg-amber-400 text-amber-200 hover:text-[#022112] border border-amber-400/50 text-xs font-black transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" /> Anterior
+                </button>
                 <button
                   type="button"
                   onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
@@ -2024,6 +2013,14 @@ export default function ChalesFundadoresPage() {
                   <span>Página {activeCatalogPage.page} de {CATALOG_PAGES.length}</span>
                   <span>•</span>
                   <span className="inline-flex items-center gap-1"><ZoomIn className="w-3.5 h-3.5" /> Ampliar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatalogIdx((catalogIdx + 1) % CATALOG_PAGES.length)}
+                  aria-label="Próxima página"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#063b21] hover:bg-amber-400 text-amber-200 hover:text-[#022112] border border-amber-400/50 text-xs font-black transition-colors cursor-pointer"
+                >
+                  Próxima <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
@@ -2535,8 +2532,8 @@ export default function ChalesFundadoresPage() {
                       <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
                       <span>
                         {unitQty >= 2
-                          ? `Enviar simulação (${unitQty} unid.)`
-                          : 'Enviar simulação para o consultor'}
+                          ? `Enviar Simulação (${unitQty} unid.)`
+                          : 'Enviar Simulação'}
                       </span>
                     </Button>
                   </a>

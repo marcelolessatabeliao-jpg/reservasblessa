@@ -134,7 +134,7 @@ export function ChalesFundadoresSection() {
         {/* Grid Principal: Flyer à Esquerda + Oferta e Vantagens à Direita */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Coluna Esquerda: Carrossel Vertical do Catálogo Oficial (1080x1350) + Bloco Airbnb */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 space-y-3">
             <div className="relative rounded-2xl overflow-hidden border-2 border-amber-400/45 shadow-2xl shadow-black/50 bg-[#022112] aspect-[4/5]">
               <button
                 type="button"
@@ -147,29 +147,32 @@ export function ChalesFundadoresSection() {
                   alt={activeSlide.title}
                   className="w-full h-full object-contain block"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pt-8 pb-3 px-3 flex items-center justify-center">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-amber-400/60 text-amber-200 text-[11px] font-bold shadow-lg">
-                    <ZoomIn className="w-3.5 h-3.5" /> Página {activeSlide.page} de {CATALOG_VERTICAL_PAGES.length} • Ampliar
-                  </span>
-                </div>
               </button>
+            </div>
 
+            <div className="flex items-center justify-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={prevSlide}
                 aria-label="Página anterior do catálogo"
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#063b21]/90 hover:bg-amber-400 text-white hover:text-[#022112] border border-amber-400/50 shadow-lg flex items-center justify-center transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#063b21] hover:bg-amber-400 text-amber-200 hover:text-[#022112] border border-amber-400/50 text-[11px] font-black transition-all cursor-pointer"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-3.5 h-3.5" /> Anterior
               </button>
-
+              <button
+                type="button"
+                onClick={() => setFlyerZoomOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 hover:bg-black/80 border border-amber-400/50 text-amber-200 text-[11px] font-bold cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5" /> {activeSlide.page} / {CATALOG_VERTICAL_PAGES.length} • Ampliar
+              </button>
               <button
                 type="button"
                 onClick={nextSlide}
                 aria-label="Próxima página do catálogo"
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#063b21]/90 hover:bg-amber-400 text-white hover:text-[#022112] border border-amber-400/50 shadow-lg flex items-center justify-center transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#063b21] hover:bg-amber-400 text-amber-200 hover:text-[#022112] border border-amber-400/50 text-[11px] font-black transition-all cursor-pointer"
               >
-                <ChevronRight className="w-5 h-5" />
+                Próxima <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
