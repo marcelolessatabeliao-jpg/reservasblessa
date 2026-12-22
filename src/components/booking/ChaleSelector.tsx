@@ -1390,9 +1390,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 639 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 819 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (2 Noites)
                     </div>
                   </button>
 
@@ -1414,9 +1413,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 522 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 702 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (2 Noites)
                     </div>
                   </button>
 
@@ -1438,9 +1436,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 531 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 711 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (2 Noites)
                     </div>
                   </button>
 
@@ -1462,9 +1459,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 855 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 1.125 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (3 Noites)
                     </div>
                   </button>
 
@@ -1486,9 +1482,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 837 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 1.107 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (3 Noites)
                     </div>
                   </button>
 
@@ -1510,9 +1505,8 @@ function ChaleSelectorInner({
                       </div>
                       <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 1.053 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 1.413 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar período (4 Noites)
                     </div>
                   </button>
                 </div>
@@ -1548,9 +1542,8 @@ function ChaleSelectorInner({
                     )}
                   >
                     <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">📅 Quinta a Sexta</span>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 240 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 340 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar 1 noite
                     </div>
                   </button>
 
@@ -1566,9 +1559,8 @@ function ChaleSelectorInner({
                     )}
                   >
                     <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">📅 Sexta a Sábado</span>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 340 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 440 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar 1 noite
                     </div>
                   </button>
 
@@ -1584,9 +1576,8 @@ function ChaleSelectorInner({
                     )}
                   >
                     <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">☀️ Sábado a Domingo</span>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 370 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 470 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar 1 noite
                     </div>
                   </button>
 
@@ -1602,9 +1593,8 @@ function ChaleSelectorInner({
                     )}
                   >
                     <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🌙 Domingo a Segunda</span>
-                    <div className="pt-2 border-t border-slate-950/15 flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-950">R$ 220 <span className="text-[10.5px] text-slate-900 font-extrabold">ind.</span></span>
-                      <span className="text-slate-950">R$ 320 <span className="text-[10.5px] text-slate-900 font-extrabold">casal</span></span>
+                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
+                      Selecionar 1 noite
                     </div>
                   </button>
                 </div>
@@ -1708,7 +1698,7 @@ function ChaleSelectorInner({
 
                   <div className="pt-2">
                     <span className={cn(
-                      "text-[11px] font-extrabold block",
+                      "text-[11px] font-extrabold block whitespace-nowrap",
                       isHarmoniaUnavailable
                         ? "text-amber-200/60"
                         : isMaintenance
@@ -1732,127 +1722,11 @@ function ChaleSelectorInner({
               );
             };
 
-            return (
-              <div className="space-y-5">
-                {/* CATEGORIA 1: ALVENARIA TRADICIONAL */}
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 sm:p-4 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h4 className="text-sm font-black uppercase tracking-wide text-emerald-950">
-                        Alvenaria Tradicional (Chalés 01 ao 06)
-                      </h4>
-                      <p className="text-[11px] font-semibold text-emerald-800">
-                        Suíte completa com cama de casal • Até 2 adultos (+ crianças)
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setZoomMedia({
-                          type: 'image',
-                          src: '/images/poster-chales-lessa.png',
-                          title: 'Pôster Promocional — Chalés Alvenaria Tradicional (Balneário Lessa)',
-                          alt: 'Pôster Promocional dos Chalés Balneário Lessa',
-                        })
-                      }
-                      className="group flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-950 border border-emerald-300 hover:border-amber-400 px-2.5 py-1.5 shadow-xs transition-all cursor-pointer"
-                    >
-                      <img
-                        src="/images/poster-chales-lessa.png"
-                        alt="Pôster Promocional dos Chalés Balneário Lessa"
-                        className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0"
-                      />
-                      <div className="text-left">
-                        <span className="block text-[11px] font-black text-emerald-950 group-hover:text-amber-300">
-                          Ver foto do chalé
-                        </span>
-                        <span className="block text-[10px] font-semibold text-emerald-700 group-hover:text-emerald-200">
-                          Alvenaria Tradicional
-                        </span>
-                      </div>
-                      <ZoomIn className="w-3.5 h-3.5 text-emerald-700 group-hover:text-amber-300 ml-1" />
-                    </button>
-                  </div>
+            const selectedAlvenaria = selectedChaleUnits.filter((id) => id <= 6);
+            const selectedHarmonia = selectedChaleUnits.filter((id) => id >= 7);
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
-                    {alvenariaUnits.map((unit) => renderUnitCard(unit, false))}
-                  </div>
-                </div>
-
-                {/* CATEGORIA 2: CHALÉ HARMONIA • COLEÇÃO FUNDADORES (VISUAL PREMIUM) */}
-                <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-[#021d11] via-[#042a18] to-[#02180e] p-3.5 sm:p-5 space-y-4 shadow-xl">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-300">
-                        ★ Coleção Especial Fundadores
-                      </span>
-                      <h4 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
-                        Chalé Harmonia (Chalés 07 ao 18)
-                      </h4>
-                      <p className="text-[11px] font-medium text-emerald-200/80">
-                        Arquitetura A-Frame exclusiva com acabamento premium
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setZoomMedia({
-                          type: 'image',
-                          src: '/chales-fundadores/chale-exterior-entardecer.webp',
-                          title: 'Chalé Harmonia — Coleção Fundadores (Balneário Lessa)',
-                          alt: 'Foto do Chalé Harmonia da Coleção Fundadores',
-                        })
-                      }
-                      className="group flex items-center gap-2.5 rounded-xl bg-[#063b21] hover:bg-amber-400 border border-amber-400/60 px-2.5 py-1.5 shadow-md transition-all cursor-pointer"
-                    >
-                      <img
-                        src="/chales-fundadores/chale-exterior-entardecer.webp"
-                        alt="Foto Chalé Harmonia"
-                        className="w-10 h-10 rounded-lg object-cover border border-amber-300/60 shrink-0"
-                      />
-                      <div className="text-left">
-                        <span className="block text-[11px] font-black text-amber-300 group-hover:text-[#022112]">
-                          Ver foto do chalé
-                        </span>
-                        <span className="block text-[10px] font-semibold text-emerald-200/90 group-hover:text-[#022112]/80">
-                          Chalé Harmonia
-                        </span>
-                      </div>
-                      <ZoomIn className="w-3.5 h-3.5 text-amber-300 group-hover:text-[#022112] ml-1" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
-                    {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-          {readyUnits.every((unit) => getUnitStatus(unit.id).isOccupied) && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Todos os chalés estão indisponíveis ou bloqueados para manutenção no momento.</span>
-            </div>
-          )}
-        </div>
-
-        {/* ROW 3: CONFIGURAÇÃO AGRUPADA POR CHALÉ (MODALIDADE + ADICIONAL DE CRIANÇAS LADO A LADO) */}
-        <div id="chale-guests-section" className="space-y-4 pt-3 border-t border-slate-100">
-          {chaletsCount > 0 && (
-            <>
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-emerald-700" />
-                  Configuração por Chalé (Ocupação & Crianças):
-                </span>
-                <span className="bg-amber-100 text-amber-950 border border-amber-300 font-black text-[10px] uppercase px-2.5 py-0.5 rounded-md shadow-2xs">
-                  {currentAdults} Adultos · {chale.childrenCount || 0} Crianças · {chaletsCount} Chalé{chaletsCount > 1 ? 's' : ''}
-                </span>
-              </div>
-
-              <div className="space-y-3">
-            {selectedChaleUnits.map((chaleId, unitIdx) => {
+            const renderChaleConfigCard = (chaleId: number) => {
+              const unitIdx = selectedChaleUnits.indexOf(chaleId);
               const isChaleCasal = chaleOccupancies[chaleId] !== 'individual';
               const kidsList = chaleKidsMap[chaleId] || [];
               const kidsCount = kidsList.length;
@@ -1864,7 +1738,6 @@ function ChaleSelectorInner({
               const kidUnder11Price = kidRates.isCustom ? (stayNights * kidRates.under11) : (isComboStay ? (stayNights * 45) : (stayNights * 50));
               const kid12PlusPrice = kidRates.isCustom ? (stayNights * kidRates.plus12) : (isComboStay ? (stayNights * 90) : (stayNights * 100));
 
-              // Preço específico deste chalé (adulto conforme ocupação casal/individual + crianças deste chalé)
               const occMode = isChaleCasal ? 'casal' : 'individual';
               const ownerAdultOverride = getHarmoniaUnitPriceOverride(chaleId, activePackageKey, occMode, stayNights, checkInActive, checkOutActive);
               const chaleAdultPrice = ownerAdultOverride !== null ? ownerAdultOverride : (isChaleCasal ? stayPricing.totalCasal : stayPricing.totalIndividual);
@@ -1873,22 +1746,21 @@ function ChaleSelectorInner({
               }, 0);
               const thisChaleTotal = chaleAdultPrice + chaleKidsPrice;
 
-              // Calculate adult index for this chalet
-              const baseAdultIdx = selectedChaleUnits.slice(0, unitIdx).reduce((acc, prevId) => {
+              const baseAdultIdx = selectedChaleUnits.slice(0, Math.max(0, unitIdx)).reduce((acc, prevId) => {
                 return acc + (chaleOccupancies[prevId] === 'individual' ? 1 : 2);
               }, 0);
 
-              // Calculate kid offset for this chalet
-              const baseKidOffset = selectedChaleUnits.slice(0, unitIdx).reduce((acc, prevId) => {
+              const baseKidOffset = selectedChaleUnits.slice(0, Math.max(0, unitIdx)).reduce((acc, prevId) => {
                 return acc + (chaleKidsMap[prevId]?.length || 0);
               }, 0);
+
+              const unitLabel = getUnitDisplayName(chaleId);
 
               return (
                 <div
                   key={`chale-group-card-${chaleId}`}
-                  className="bg-slate-50 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-xs space-y-3"
+                  className="bg-slate-50 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-xs space-y-3 text-slate-900"
                 >
-                  {/* Cabeçalho do Chalé */}
                   <div className="flex items-center justify-between border-b border-slate-200/80 pb-2 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-black text-xs">
@@ -1896,7 +1768,7 @@ function ChaleSelectorInner({
                       </div>
                       <div>
                         <span className="text-xs font-black uppercase text-slate-950 block">
-                          {getUnitDisplayName(chaleId)} • {chaleId >= 7 ? 'Chalé Harmonia' : 'Alvenaria Tradicional'}
+                          {unitLabel} • {chaleId >= 7 ? 'Chalé Harmonia' : 'Alvenaria Tradicional'}
                         </span>
                         <span className="text-[10px] font-bold text-emerald-800">
                           {isChaleCasal ? 'Casal (2 Adultos)' : 'Individual (1 Adulto)'}
@@ -1917,9 +1789,7 @@ function ChaleSelectorInner({
                     </div>
                   </div>
 
-                  {/* Lado a Lado: Ocupação do Chalé e Adicionais de Crianças */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-                    {/* Lado Esquerdo: Ocupação (Casal vs Individual) */}
                     <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col justify-between space-y-2">
                       <div>
                         <span className="text-[10.5px] font-black uppercase text-slate-700 block">
@@ -1959,7 +1829,6 @@ function ChaleSelectorInner({
                       </div>
                     </div>
 
-                    {/* Lado Direito: Adicional de Crianças para este Chalé */}
                     <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col justify-between space-y-2">
                       <div className="flex items-center justify-between">
                         <div>
@@ -1994,7 +1863,6 @@ function ChaleSelectorInner({
                         </div>
                       </div>
 
-                      {/* Se houver crianças neste chalé, mostra o seletor de idade da criança aqui mesmo */}
                       {kidsCount > 0 ? (
                         <div className="space-y-1.5 pt-1.5 border-t border-slate-100">
                           {kidsList.map((kAge, kidIdx) => (
@@ -2051,15 +1919,14 @@ function ChaleSelectorInner({
                     </div>
                   </div>
 
-                  {/* NOMES DOS HÓSPEDES DESTE CHALÉ (ADULTOS E CRIANÇAS) DENTRO DO MESMO CARD */}
                   <div data-chale-names-box="true" className="pt-3 border-t border-emerald-100 space-y-2.5 bg-emerald-50/40 p-3 sm:p-3.5 rounded-xl border border-emerald-200/70">
                     <span className="text-[11px] font-black uppercase text-emerald-950 flex items-center gap-1.5">
-                      <span>✍️</span> Hóspedes do Chalé {String(chaleId).padStart(2, '0')}:
+                      <span>✍️</span> Hóspedes — {unitLabel}:
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-[11px] font-bold text-slate-800 block">
-                          Adulto 1 - Titular do Chalé {String(chaleId).padStart(2, '0')}:
+                          Adulto 1 - Titular ({unitLabel}):
                         </label>
                         <Input
                           placeholder="Nome completo do titular..."
@@ -2072,7 +1939,7 @@ function ChaleSelectorInner({
                       {isChaleCasal && (
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold text-slate-800 flex items-center justify-between">
-                            <span>Adulto 2 - Acompanhante do Chalé {String(chaleId).padStart(2, '0')}:</span>
+                            <span>Adulto 2 - Acompanhante ({unitLabel}):</span>
                             <span className="text-[10px] text-red-600 font-black uppercase">* Obrigatório</span>
                           </label>
                           <Input
@@ -2117,16 +1984,147 @@ function ChaleSelectorInner({
                       )}
                     </div>
                   </div>
-
                 </div>
               );
-            })}
-              </div>
-            </>
-          )}
+            };
 
+            return (
+              <div className="space-y-5">
+                {/* CATEGORIA 1: ALVENARIA TRADICIONAL */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 sm:p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-black uppercase tracking-wide text-emerald-950">
+                        Alvenaria Tradicional (Chalés 01 ao 06)
+                      </h4>
+                      <p className="text-[11px] font-semibold text-emerald-800">
+                        Suíte completa com cama de casal • Até 2 adultos (+ crianças)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomMedia({
+                          type: 'image',
+                          src: '/images/poster-chales-lessa.png',
+                          title: 'Pôster Promocional — Chalés Alvenaria Tradicional (Balneário Lessa)',
+                          alt: 'Pôster Promocional dos Chalés Balneário Lessa',
+                        })
+                      }
+                      className="group flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-950 border border-emerald-300 hover:border-amber-400 px-2.5 py-1.5 shadow-xs transition-all cursor-pointer"
+                    >
+                      <img
+                        src="/images/poster-chales-lessa.png"
+                        alt="Pôster Promocional dos Chalés Balneário Lessa"
+                        className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0"
+                      />
+                      <div className="text-left">
+                        <span className="block text-[11px] font-black text-emerald-950 group-hover:text-amber-300">
+                          Ver foto do chalé
+                        </span>
+                        <span className="block text-[10px] font-semibold text-emerald-700 group-hover:text-emerald-200">
+                          Alvenaria Tradicional
+                        </span>
+                      </div>
+                      <ZoomIn className="w-3.5 h-3.5 text-emerald-700 group-hover:text-amber-300 ml-1" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
+                    {alvenariaUnits.map((unit) => renderUnitCard(unit, false))}
+                  </div>
+
+                  {selectedAlvenaria.length > 0 && (
+                    <div className="space-y-3 pt-3 border-t border-emerald-200/80">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <span className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-emerald-700" />
+                          Ocupação, Crianças & Hóspedes — Alvenaria:
+                        </span>
+                      </div>
+                      <div className="space-y-3">
+                        {selectedAlvenaria.map((id) => renderChaleConfigCard(id))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* CATEGORIA 2: CHALÉ HARMONIA • COLEÇÃO FUNDADORES (VISUAL PREMIUM) */}
+                <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-[#021d11] via-[#042a18] to-[#02180e] p-3.5 sm:p-5 space-y-4 shadow-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-300">
+                        ★ Coleção Especial Fundadores
+                      </span>
+                      <h4 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                        Chalé Harmonia (Chalés 07 ao 18)
+                      </h4>
+                      <p className="text-[11px] font-medium text-emerald-200/80">
+                        Arquitetura A-Frame exclusiva com acabamento premium
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomMedia({
+                          type: 'image',
+                          src: '/chales-fundadores/chale-exterior-entardecer.webp',
+                          title: 'Chalé Harmonia — Coleção Fundadores (Balneário Lessa)',
+                          alt: 'Foto do Chalé Harmonia da Coleção Fundadores',
+                        })
+                      }
+                      className="group flex items-center gap-2.5 rounded-xl bg-[#063b21] hover:bg-amber-400 border border-amber-400/60 px-2.5 py-1.5 shadow-md transition-all cursor-pointer"
+                    >
+                      <img
+                        src="/chales-fundadores/chale-exterior-entardecer.webp"
+                        alt="Foto Chalé Harmonia"
+                        className="w-10 h-10 rounded-lg object-cover border border-amber-300/60 shrink-0"
+                      />
+                      <div className="text-left">
+                        <span className="block text-[11px] font-black text-amber-300 group-hover:text-[#022112]">
+                          Ver foto do chalé
+                        </span>
+                        <span className="block text-[10px] font-semibold text-emerald-200/90 group-hover:text-[#022112]/80">
+                          Chalé Harmonia
+                        </span>
+                      </div>
+                      <ZoomIn className="w-3.5 h-3.5 text-amber-300 group-hover:text-[#022112] ml-1" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
+                    {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
+                  </div>
+
+                  {selectedHarmonia.length > 0 && (
+                    <div className="space-y-3 pt-3 border-t border-amber-400/30">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <span className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-amber-300" />
+                          Ocupação, Crianças & Hóspedes — Chalé Harmonia:
+                        </span>
+                      </div>
+                      <div className="space-y-3">
+                        {selectedHarmonia.map((id) => renderChaleConfigCard(id))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+          {readyUnits.every((unit) => getUnitStatus(unit.id).isOccupied) && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Todos os chalés estão indisponíveis ou bloqueados para manutenção no momento.</span>
+            </div>
+          )}
+        </div>
+
+        {/* AVISO IMPORTANTE SOBRE ADICIONAL DE CRIANÇAS */}
+        <div id="chale-guests-section" className="space-y-4 pt-3 border-t border-slate-100">
           {/* AVISO IMPORTANTE: OCUPANDO TODA A LARGURA (FULL WIDTH) ABAIXO DOS CHALÉS */}
-          <div className="w-full bg-amber-50/90 border-2 border-amber-300 p-3.5 sm:p-4 rounded-2xl flex items-start gap-3 text-xs text-amber-950 leading-relaxed shadow-xs mt-3">
+          <div className="w-full bg-amber-50/90 border-2 border-amber-300 p-3.5 sm:p-4 rounded-2xl flex items-start gap-3 text-xs text-amber-950 leading-relaxed shadow-xs mt-1">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <span className="font-black block uppercase text-xs text-amber-900 tracking-wider mb-0.5">
