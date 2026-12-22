@@ -4189,13 +4189,49 @@ export function AdminChaleTab({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
-                  Cancelar
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    setEditingHarmoniaOwner((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            status: 'AVAILABLE_FOR_SALE',
+                            customName: `Chalé Harmonia ${String(prev.chaleId).padStart(2, '0')}`,
+                            ownerName: '',
+                            ownerCpf: '',
+                            ownerEmail: '',
+                            ownerPhone: '',
+                            pixKey: '',
+                            accessLogin: '',
+                            accessPassword: '',
+                            addressCep: '',
+                            addressStreet: '',
+                            addressNumber: '',
+                            addressComplement: '',
+                            addressNeighborhood: '',
+                            addressCity: '',
+                            addressState: '',
+                            allowThirdPartyRentals: false,
+                            payouts: [],
+                          }
+                        : prev
+                    )
+                  }
+                  className="border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs cursor-pointer"
+                >
+                  Limpar Dados / Resetar Chalé
                 </Button>
-                <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
-                  {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
-                </Button>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" onClick={() => setEditingHarmoniaOwner(null)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={isSavingHarmoniaOwner} className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer">
+                    {isSavingHarmoniaOwner ? 'Salvando...' : 'Salvar Proprietário'}
+                  </Button>
+                </div>
               </div>
             </form>
           )}
