@@ -1638,7 +1638,7 @@ function ChaleSelectorInner({
                   key={unit.id}
                   onClick={() => handleToggleUnitSelection(unit.id, isOccupied, isMaintenance)}
                   className={cn(
-                    "p-3 pt-4 sm:p-4 sm:pt-4.5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[100px] sm:min-h-[110px] select-none shadow-md",
+                    "p-3 pt-4 sm:px-4 sm:py-3.5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[82px] sm:min-h-[88px] select-none shadow-md",
                     isHarmoniaUnavailable
                       ? "bg-gradient-to-b from-[#072617]/90 to-[#03160d]/95 border-amber-400/30 cursor-not-allowed text-amber-100/80"
                       : isMaintenance
@@ -1678,12 +1678,11 @@ function ChaleSelectorInner({
                     {isOccupied ? status.badge : isUnitSelected ? 'SELECIONADO' : status.badge}
                   </div>
 
-                  <div className="w-full overflow-hidden px-1">
+                  <div className="w-full overflow-hidden">
                     <span
                       title={getUnitDisplayName(unit.id)}
                       className={cn(
-                        "font-black uppercase tracking-tight block font-sans leading-tight whitespace-nowrap truncate",
-                        isHarmoniaCategory ? "text-xs sm:text-sm" : "text-sm sm:text-base",
+                        "font-black uppercase tracking-tight block font-sans leading-tight whitespace-nowrap truncate text-sm sm:text-base",
                         isHarmoniaUnavailable
                           ? "text-amber-200/90"
                           : isMaintenance
@@ -1869,16 +1868,16 @@ function ChaleSelectorInner({
                       {kidsCount > 0 ? (
                         <div className="space-y-1.5 pt-1.5 border-t border-slate-100">
                           {kidsList.map((kAge, kidIdx) => (
-                            <div key={`chale-${chaleId}-kid-${kidIdx}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                              <span className="text-[10px] font-black text-slate-800 shrink-0">
+                            <div key={`chale-${chaleId}-kid-${kidIdx}`} className="flex flex-col gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                              <span className="text-[10px] font-black text-slate-800">
                                 Criança {kidIdx + 1}:
                               </span>
-                              <div className="grid grid-cols-3 sm:flex items-center gap-1 w-full sm:w-auto">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full">
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under2')}
                                   className={cn(
-                                    "px-2 py-1 rounded-lg text-[9.5px] sm:text-[10px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
                                     kAge === 'under2'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
@@ -1890,7 +1889,7 @@ function ChaleSelectorInner({
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under11')}
                                   className={cn(
-                                    "px-2 py-1 rounded-lg text-[9.5px] sm:text-[10px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
                                     kAge === 'under11'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
@@ -1902,7 +1901,7 @@ function ChaleSelectorInner({
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, '12plus')}
                                   className={cn(
-                                    "px-2 py-1 rounded-lg text-[9.5px] sm:text-[10px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
                                     kAge === '12plus'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
@@ -1964,10 +1963,10 @@ function ChaleSelectorInner({
                               const kidSlotIdx = currentAdults + baseKidOffset + kIdx;
                               const ageLabel =
                                 age === '12plus'
-                                  ? `12 a 18 anos (+ R$ ${kid12PlusPrice})`
+                                  ? `12 a 18 anos · + R$ ${kid12PlusPrice}`
                                   : age === 'under2'
-                                  ? `Até 2 anos (${kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})`
-                                  : `2 a 11 anos (+ R$ ${kidUnder11Price})`;
+                                  ? `Até 2 anos · ${kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`}`
+                                  : `2 a 11 anos · + R$ ${kidUnder11Price}`;
                               return (
                                 <div key={`chale-${chaleId}-kid-name-${kIdx}`} className="space-y-1">
                                   <label className="text-[11px] font-bold text-slate-800 block">
@@ -2033,7 +2032,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {alvenariaUnits.map((unit) => renderUnitCard(unit, false))}
                   </div>
 
@@ -2095,7 +2094,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
                   </div>
 
