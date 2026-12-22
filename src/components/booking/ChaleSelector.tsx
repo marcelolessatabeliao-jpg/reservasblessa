@@ -1893,40 +1893,37 @@ function ChaleSelectorInner({
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under2')}
                                   className={cn(
-                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
+                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
                                     kAge === 'under2'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  <span className="block">Até 2 anos</span>
-                                  <span className="block whitespace-nowrap">({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})</span>
+                                  Até 2 anos ({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under11')}
                                   className={cn(
-                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
+                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
                                     kAge === 'under11'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  <span className="block">2 a 11 anos</span>
-                                  <span className="block whitespace-nowrap">(+ R$ {kidUnder11Price})</span>
+                                  2 a 11 anos (+ R$ {kidUnder11Price})
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, '12plus')}
                                   className={cn(
-                                    "px-2 py-1.5 rounded-lg text-[10px] font-black transition-all border cursor-pointer text-center leading-tight",
+                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
                                     kAge === '12plus'
                                       ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  <span className="block">12 a 18 anos</span>
-                                  <span className="block whitespace-nowrap">(+ R$ {kid12PlusPrice})</span>
+                                  12 a 18 anos (+ R$ {kid12PlusPrice})
                                 </button>
                               </div>
                             </div>
