@@ -60,7 +60,7 @@ const MEDIA_SLOTS = {
   splitCardChale: '/chales-fundadores/chale-exterior-entardecer.webp',
   splitCardComplexo: '/images/hero-webp/cachoeira-nova-larga.webp',
   entryBanner: '/chales-fundadores/banner-entrada-programada.jpg',
-  catalogPdf: '/chales-fundadores/Catalogo_12_Fundadores_V8_Locacao.pdf',
+  catalogPdf: '/chales-fundadores/Catalogo_12_Fundadores_Imagens_1920x1080/Catalogo_12_Fundadores_Balneario_Lessa_16x9.pdf',
   contractDocx: '/chales-fundadores/Contrato_V5_Fundadores.docx',
 };
 
@@ -73,12 +73,12 @@ const COMPLEXO_HERO_CAROUSEL = [
   '/images/hero-webp/hero-cachoeira-familia.webp',
 ];
 
-const CATALOG_PAGES = Array.from({ length: 11 }, (_, i) => {
+const CATALOG_PAGES = Array.from({ length: 16 }, (_, i) => {
   const num = String(i + 1).padStart(2, '0');
   return {
     page: i + 1,
-    src: `/chales-fundadores/catalogo-pages/${num}_Feed.jpg`,
-    title: `Catálogo Oficial — Página ${num} de 11`,
+    src: `/chales-fundadores/Catalogo_12_Fundadores_Imagens_1920x1080/Fundadores_16x9_${num}.jpg`,
+    title: `Catálogo Oficial — Página ${num} de 16`,
   };
 });
 
@@ -1903,7 +1903,7 @@ export default function ChalesFundadoresPage() {
             >
               <div className="space-y-2 max-w-3xl">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400">
-                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 11 Páginas
+                  <BookOpen className="w-4 h-4" /> Catálogo Oficial • 16 Páginas (16:9)
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[-0.02em] leading-[1.12]">
                   <span className="block">Conheça o projeto página por página.</span>
@@ -1943,24 +1943,24 @@ export default function ChalesFundadoresPage() {
                 const nextPage = CATALOG_PAGES[nextIdx];
 
                 return (
-                  <div className="relative flex items-center justify-center gap-4 lg:gap-6 max-w-5xl mx-auto">
+                  <div className="relative flex items-center justify-center gap-4 lg:gap-6 max-w-7xl mx-auto">
                     {/* Página Anterior (Desktop, ofuscada) */}
                     <button
                       type="button"
                       onClick={() => setCatalogIdx(prevIdx)}
                       aria-label={`Ir para página ${prevPage.page}`}
-                      className="hidden lg:block w-[230px] xl:w-[260px] shrink-0 rounded-[20px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
+                      className="hidden lg:block w-[220px] xl:w-[270px] aspect-video shrink-0 rounded-[16px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
                     >
                       <img
                         src={prevPage.src}
                         alt={prevPage.title}
-                        className="max-h-[54vh] w-full object-contain block"
+                        className="w-full h-full object-cover block"
                         loading="lazy"
                       />
                     </button>
 
-                    {/* Palco Principal */}
-                    <div className="relative max-w-[340px] sm:max-w-[400px] shrink-0 z-10">
+                    {/* Palco Principal (16:9) */}
+                    <div className="relative w-full max-w-[680px] xl:max-w-[740px] shrink-0 z-10">
                       <button
                         type="button"
                         onClick={() => setCatalogIdx(prevIdx)}
@@ -1977,12 +1977,12 @@ export default function ChalesFundadoresPage() {
                         transition={{ duration: 0.28, ease: 'easeOut' }}
                         type="button"
                         onClick={() => setLightboxImage({ src: activeCatalogPage.src, title: activeCatalogPage.title })}
-                        className="group relative block w-fit mx-auto rounded-[20px] overflow-hidden border-2 border-amber-400/70 shadow-2xl cursor-zoom-in bg-[#022112]"
+                        className="group relative block w-full aspect-video mx-auto rounded-[18px] overflow-hidden border-2 border-amber-400/70 shadow-2xl cursor-zoom-in bg-[#022112]"
                       >
                         <img
                           src={activeCatalogPage.src}
                           alt={activeCatalogPage.title}
-                          className="max-h-[60vh] sm:max-h-[66vh] w-auto max-w-full object-contain block mx-auto"
+                          className="w-full h-full object-contain block mx-auto"
                         />
                       </motion.button>
 
@@ -2001,12 +2001,12 @@ export default function ChalesFundadoresPage() {
                       type="button"
                       onClick={() => setCatalogIdx(nextIdx)}
                       aria-label={`Ir para página ${nextPage.page}`}
-                      className="hidden lg:block w-[230px] xl:w-[260px] shrink-0 rounded-[20px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
+                      className="hidden lg:block w-[220px] xl:w-[270px] aspect-video shrink-0 rounded-[16px] overflow-hidden border border-white/15 opacity-35 blur-[1px] scale-90 hover:opacity-75 hover:blur-0 hover:scale-95 transition-all duration-300 cursor-pointer bg-[#022112] shadow-xl"
                     >
                       <img
                         src={nextPage.src}
                         alt={nextPage.title}
-                        className="max-h-[54vh] w-full object-contain block"
+                        className="w-full h-full object-cover block"
                         loading="lazy"
                       />
                     </button>
@@ -2044,14 +2044,14 @@ export default function ChalesFundadoresPage() {
                 ))}
               </div>
 
-              {/* Miniaturas das 11 páginas (visível no mobile/tablet) */}
+              {/* Miniaturas das 16 páginas (visível no mobile/tablet) */}
               <div className="grid grid-cols-4 sm:grid-cols-6 lg:hidden gap-2">
                 {CATALOG_PAGES.map((p, idx) => (
                   <button
                     key={p.src}
                     type="button"
                     onClick={() => setCatalogIdx(idx)}
-                    className={`relative rounded-xl overflow-hidden border-2 aspect-[4/5] transition-all cursor-pointer ${
+                    className={`relative rounded-xl overflow-hidden border-2 aspect-video transition-all cursor-pointer ${
                       idx === catalogIdx
                         ? 'border-amber-400 ring-2 ring-amber-400/40 scale-[1.03]'
                         : 'border-white/15 opacity-70 hover:opacity-100'
