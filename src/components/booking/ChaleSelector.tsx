@@ -1698,7 +1698,7 @@ function ChaleSelectorInner({
                     </span>
                   </div>
 
-                  <div className="pt-2">
+                  <div className="pt-2 flex items-center justify-between gap-2 flex-wrap">
                     <span className={cn(
                       "text-[11px] font-extrabold block whitespace-nowrap",
                       isHarmoniaUnavailable
@@ -1719,6 +1719,21 @@ function ChaleSelectorInner({
                           ? '✓ Selecionado'
                           : 'Quero este'}
                     </span>
+                    {!isOccupied && isUnitSelected && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const el = document.getElementById(`chale-config-card-${unit.id}`);
+                          if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 bg-slate-950 hover:bg-emerald-950 text-amber-300 text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg shadow-sm border border-slate-800 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        Preencher informações ↓
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -1761,7 +1776,8 @@ function ChaleSelectorInner({
               return (
                 <div
                   key={`chale-group-card-${chaleId}`}
-                  className="bg-slate-50 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-xs space-y-3 text-slate-900"
+                  id={`chale-config-card-${chaleId}`}
+                  className="scroll-mt-24 bg-slate-50 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-xs space-y-3 text-slate-900"
                 >
                   <div className="flex items-center justify-between border-b border-slate-200/80 pb-2 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
@@ -1838,7 +1854,7 @@ function ChaleSelectorInner({
                             👶 Crianças neste Chalé (Filhos):
                           </span>
                           <span className="text-[9.5px] text-emerald-800 font-bold block mt-0.5">
-                            Até 2a: {kidUnder2Price === 0 ? 'Grátis' : `R$ ${kidUnder2Price}`} · 2-11a: R$ {kidUnder11Price} · 12-18a: R$ {kid12PlusPrice} ({stayNights} noite{stayNights > 1 ? 's' : ''})
+                            Valores por noite
                           </span>
                         </div>
 
@@ -1883,7 +1899,8 @@ function ChaleSelectorInner({
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  Até 2 anos ({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})
+                                  <span className="block">Até 2 anos</span>
+                                  <span className="block whitespace-nowrap">({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1895,7 +1912,8 @@ function ChaleSelectorInner({
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  2 a 11 anos (+ R$ {kidUnder11Price})
+                                  <span className="block">2 a 11 anos</span>
+                                  <span className="block whitespace-nowrap">(+ R$ {kidUnder11Price})</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1907,7 +1925,8 @@ function ChaleSelectorInner({
                                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                                   )}
                                 >
-                                  12 a 18 anos (+ R$ {kid12PlusPrice})
+                                  <span className="block">12 a 18 anos</span>
+                                  <span className="block whitespace-nowrap">(+ R$ {kid12PlusPrice})</span>
                                 </button>
                               </div>
                             </div>
