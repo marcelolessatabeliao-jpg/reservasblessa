@@ -516,8 +516,8 @@ export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]
   const parkClosed = await getParkClosedDates();
   const baseBlocked = Array.from(new Set([...CHALE_OFFICIAL_BLOCKED_DATES, ...parkClosed])).sort();
   const normalized: Record<number, string[]> = {};
-  // Aplica bloqueios oficiais (Natal + Dias Fechados do Balneário) a todos os chalés (01 ao 12)
-  for (let id = 1; id <= 12; id += 1) {
+  // Aplica bloqueios oficiais apenas como padrão inicial para chalés sem configuração própria salva
+  for (let id = 1; id <= 18; id += 1) {
     normalized[id] = [...baseBlocked];
   }
   try {
@@ -526,13 +526,10 @@ export async function getChaleBlockedDatesMap(): Promise<Record<number, string[]
       Object.entries(raw).forEach(([k, val]) => {
         const id = Number(k);
         if (!isNaN(id) && id > 0 && Array.isArray(val)) {
-          const clean = Array.from(
-            new Set([
-              ...(normalized[id] || []),
-              ...val.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
-            ])
+          // Respeita exatamente as datas salvas para o chalé (incluindo lista vazia [] se o proprietário/admin desbloqueou tudo)
+          normalized[id] = Array.from(
+            new Set(val.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
           ).sort();
-          if (clean.length > 0) normalized[id] = clean;
         }
       });
     }
@@ -692,7 +689,7 @@ export async function getGlobalSetting(key: string, defaultValue: any = null): P
       .maybeSingle();
 
     const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-      setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 1200)
+      setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 5000)
     );
 
     const { data, error }: any = await Promise.race([fetchPromise, timeoutPromise]);
@@ -725,15 +722,16 @@ export async function updateGlobalSetting(key: string, value: any): Promise<bool
       window.dispatchEvent(new CustomEvent('global_setting_updated', { detail: { key, value } }));
     }
     const { error } = await (supabase.from('site_settings') as any)
-      .upsert({ key, value, updated_at: new Date().toISOString() });
+      .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
     
     if (error) {
-      console.warn(`[BookingService] Aviso ao sincronizar site_settings.${key} na nuvem (mantido localmente):`, error);
+      console.error(`[BookingService] Erro ao sincronizar site_settings.${key} na nuvem:`, error);
+      return false;
     }
     return true;
   } catch (error) {
     console.error(`Error updating setting ${key}:`, error);
-    return true;
+    return false;
   }
 }
 

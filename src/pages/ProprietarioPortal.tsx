@@ -321,6 +321,37 @@ export default function ProprietarioPortal() {
       )
     ).sort();
     setBlockedDates(nextStrs);
+    void persistBlockedDatesList(nextStrs);
+  };
+
+  const persistBlockedDatesList = async (
+    nextDates: string[],
+    toastMessage?: { title: string; description: string }
+  ) => {
+    if (!owner) return;
+    if (isDemoMode) {
+      if (toastMessage) {
+        toast(toastMessage);
+      }
+      return;
+    }
+    setIsSavingBlocks(true);
+    try {
+      const ok = await setHarmoniaBlockedDates(owner.chaleId, nextDates);
+      if (!ok) {
+        toast({
+          title: 'Erro ao salvar bloqueios',
+          description: 'Não foi possível gravar os bloqueios no servidor. Tente novamente.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (toastMessage) {
+        toast(toastMessage);
+      }
+    } finally {
+      setIsSavingBlocks(false);
+    }
   };
 
   const applyDateRangeBlock = (mode: 'block' | 'unblock', startStr: string, endStr: string) => {
@@ -353,16 +384,15 @@ export default function ProprietarioPortal() {
       cursor.setDate(cursor.getDate() + 1);
       safety++;
     }
-    setBlockedDates((prev) => {
-      if (mode === 'block') {
-        return Array.from(new Set([...prev, ...rangeDays])).sort();
-      }
-      const removeSet = new Set(rangeDays);
-      return prev.filter((d) => !removeSet.has(d));
-    });
-    toast({
-      title: mode === 'block' ? 'Período bloqueado!' : 'Período desbloqueado!',
-      description: `${rangeDays.length} dia(s) ${mode === 'block' ? 'adicionados aos bloqueios' : 'removidos dos bloqueios'}. Clique em "Salvar Bloqueios" para confirmar.`,
+    const removeSet = new Set(rangeDays);
+    const nextDates =
+      mode === 'block'
+        ? Array.from(new Set([...blockedDates, ...rangeDays])).sort()
+        : blockedDates.filter((d) => !removeSet.has(d));
+    setBlockedDates(nextDates);
+    void persistBlockedDatesList(nextDates, {
+      title: mode === 'block' ? 'Período bloqueado e salvo!' : 'Período desbloqueado e salvo!',
+      description: `${rangeDays.length} dia(s) ${mode === 'block' ? 'adicionados aos bloqueios' : 'removidos dos bloqueios'} no site.`,
     });
   };
 
@@ -375,16 +405,10 @@ export default function ProprietarioPortal() {
       });
       return;
     }
-    setIsSavingBlocks(true);
-    try {
-      await setHarmoniaBlockedDates(owner.chaleId, blockedDates);
-      toast({
-        title: 'Dias de bloqueio / uso pessoal salvos!',
-        description: `${blockedDates.length} data(s) bloqueada(s) para locação de terceiros.`,
-      });
-    } finally {
-      setIsSavingBlocks(false);
-    }
+    await persistBlockedDatesList(blockedDates, {
+      title: 'Dias de bloqueio / uso pessoal salvos!',
+      description: `${blockedDates.length} data(s) bloqueada(s) para locação de terceiros.`,
+    });
   };
 
   const financialSummary = useMemo(() => {
@@ -1153,7 +1177,13 @@ export default function ProprietarioPortal() {
                 {blockedDates.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setBlockedDates([])}
+                    onClick={() => {
+                      setBlockedDates([]);
+                      void persistBlockedDatesList([], {
+                        title: 'Todos os bloqueios removidos!',
+                        description: 'As datas foram desbloqueadas e salvas no sistema.',
+                      });
+                    }}
                     className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-800 hover:bg-rose-100 cursor-pointer transition-colors"
                   >
                     Limpar Todos ({blockedDates.length})
@@ -1188,7 +1218,11 @@ export default function ProprietarioPortal() {
                         key={d}
                         variant="outline"
                         className="bg-white border-amber-400 text-amber-950 font-mono text-xs cursor-pointer hover:bg-rose-50"
-                        onClick={() => setBlockedDates((prev) => prev.filter((x) => x !== d))}
+                        onClick={() => {
+                          const nextDates = blockedDates.filter((x) => x !== d);
+                          setBlockedDates(nextDates);
+                          void persistBlockedDatesList(nextDates);
+                        }}
                         title="Clique para remover bloqueio"
                       >
                         {formatDateBR(d)} ×

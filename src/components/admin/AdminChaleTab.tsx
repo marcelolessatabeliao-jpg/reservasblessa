@@ -1412,12 +1412,7 @@ export function AdminChaleTab({
 
   const handleSetChaleBlockedDates = async (chaleId: number, dates: string[]) => {
     const clean = Array.from(new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort();
-    const nextMap = { ...chaleBlockedDatesMap };
-    if (clean.length > 0) {
-      nextMap[chaleId] = clean;
-    } else {
-      delete nextMap[chaleId];
-    }
+    const nextMap = { ...chaleBlockedDatesMap, [chaleId]: clean };
     await persistChaleBlockedDates(nextMap);
   };
 
