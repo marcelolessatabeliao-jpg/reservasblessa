@@ -7,8 +7,11 @@ import {
   CheckCircle2,
   CreditCard,
   DollarSign,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Home,
   KeyRound,
   Lock,
@@ -631,7 +634,7 @@ export default function ProprietarioPortal() {
           }}
           className="space-y-4"
         >
-          <TabsList className="grid grid-cols-2 sm:grid-cols-5 h-auto gap-1.5 bg-emerald-950/5 p-1.5 rounded-2xl border-2 border-emerald-300 shadow-sm">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto gap-1.5 bg-emerald-950/5 p-1.5 rounded-2xl border-2 border-emerald-300 shadow-sm">
             <TabsTrigger value="ocupacoes" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <Users className="w-3.5 h-3.5 mr-1.5" /> Ocupações ({bookings.length})
             </TabsTrigger>
@@ -646,6 +649,9 @@ export default function ProprietarioPortal() {
             </TabsTrigger>
             <TabsTrigger value="carteirinhas" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <CreditCard className="w-3.5 h-3.5 mr-1.5" /> Carteirinhas ({harmoniaClubSub?.members?.length || 0}/6)
+            </TabsTrigger>
+            <TabsTrigger value="contrato" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
+              <FileText className="w-3.5 h-3.5 mr-1.5" /> Contrato & Termos
             </TabsTrigger>
           </TabsList>
 
@@ -1614,6 +1620,83 @@ export default function ProprietarioPortal() {
                 )}
               </div>
             )}
+          </TabsContent>
+
+          {/* 6. CONTRATO DE COMPRA E VENDA + TERMOS DE USO DO BALNEÁRIO */}
+          <TabsContent value="contrato" className="bg-white rounded-3xl border-2 border-emerald-400 shadow-md p-5 sm:p-6 space-y-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b-2 border-emerald-100">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-emerald-950 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-700" />
+                  Contrato do Chalé & Termos de Uso do Balneário
+                </h3>
+                <p className="text-xs text-slate-600 mt-1">
+                  Documentos oficiais da coleção <strong>Os 12 Fundadores — Chalés Harmonia</strong> e regulamento interno do Balneário Lessa.
+                </p>
+              </div>
+            </div>
+
+            {/* Bloco 1: Contrato V6 */}
+            <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/30 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-black text-emerald-950">
+                    Contrato de Compra e Venda de Chalé — Versão V6 (PDF)
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Instrumento particular de cessão onerosa de uso do espaço, prestação de serviços turísticos e Anexos I a V.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild size="sm" variant="outline" className="border-emerald-400 text-emerald-900 font-bold text-xs">
+                    <a href="/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf" target="_blank" rel="noreferrer">
+                      <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> Abrir PDF
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" className="bg-[#022112] hover:bg-[#05351e] text-amber-300 font-black text-xs">
+                    <a href="/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf" download="Contrato_V6_Fundadores_Balneario_Lessa.pdf">
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> Baixar Contrato
+                    </a>
+                  </Button>
+                </div>
+              </div>
+              <iframe
+                src="/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf#view=FitH"
+                title="Contrato de Compra e Venda de Chalé Harmonia V6"
+                className="w-full h-[540px] rounded-xl border border-emerald-200 bg-white"
+              />
+            </div>
+
+            {/* Bloco 2: Termos de Uso do Balneário */}
+            <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/30 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-black text-amber-950">
+                    Termos de Uso e Regulamento Interno do Balneário Lessa (PDF)
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Regras gerais de acesso, funcionamento das atrações, segurança e convivência no parque.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild size="sm" variant="outline" className="border-amber-400 text-amber-950 font-bold text-xs">
+                    <a href="/chales-fundadores/Termos_de_Uso_Balneario_Lessa.pdf" target="_blank" rel="noreferrer">
+                      <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> Abrir PDF
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs">
+                    <a href="/chales-fundadores/Termos_de_Uso_Balneario_Lessa.pdf" download="Termos_de_Uso_Balneario_Lessa.pdf">
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> Baixar Termos
+                    </a>
+                  </Button>
+                </div>
+              </div>
+              <iframe
+                src="/chales-fundadores/Termos_de_Uso_Balneario_Lessa.pdf#view=FitH"
+                title="Termos de Uso do Balneário Lessa"
+                className="w-full h-[460px] rounded-xl border border-amber-200 bg-white"
+              />
+            </div>
           </TabsContent>
         </Tabs>
       </main>

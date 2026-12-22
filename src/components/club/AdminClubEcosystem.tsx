@@ -23573,6 +23573,46 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                     </p>
                   </div>
 
+                  {/* DOCUMENTOS DO PROPRIETÁRIO HARMONIA (CONTRATO V6 PDF + TERMOS PDF) */}
+                  {(selectedSubForDetail.members?.some((m) => m.modalityCode === 'HARMONIA_CHALE') ||
+                    /^HARMONIA-CHALE-|^0(0[7-9]|1[0-8])$/.test(String(selectedSubForDetail.subscriptionCode || ''))) && (
+                    <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50/40 p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-black text-emerald-950">
+                            Contrato de Compra e Venda do Chalé Harmonia (V6) & Termos do Balneário
+                          </h4>
+                          <p className="text-[11px] text-slate-600">
+                            Passaporte Família Fundadora • Visualização direta do contrato PDF V6 e dos Termos de Uso oficiais.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href="/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#022112] hover:bg-[#05351e] text-amber-300 font-black text-xs"
+                          >
+                            Abrir Contrato V6 (PDF)
+                          </a>
+                          <a
+                            href="/chales-fundadores/Termos_de_Uso_Balneario_Lessa.pdf"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs"
+                          >
+                            Abrir Termos do Balneário (PDF)
+                          </a>
+                        </div>
+                      </div>
+                      <iframe
+                        src="/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf#view=FitH"
+                        title="Contrato V6 Chalés Harmonia"
+                        className="w-full h-[500px] rounded-xl border border-emerald-200 bg-white"
+                      />
+                    </div>
+                  )}
+
                   {/* PARTE 1: TERMOS DE USO E REGULAMENTO INTERNO COMPLETOS (TODAS AS 14 CLÁUSULAS) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">

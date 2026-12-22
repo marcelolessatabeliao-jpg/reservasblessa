@@ -61,7 +61,7 @@ const MEDIA_SLOTS = {
   splitCardComplexo: '/images/hero-webp/cachoeira-nova-larga.webp',
   entryBanner: '/chales-fundadores/banner-entrada-programada.jpg',
   catalogPdf: '/chales-fundadores/Catalogo_12_Fundadores_Imagens_1920x1080/Catalogo_12_Fundadores_Balneario_Lessa_16x9.pdf',
-  contractDocx: '/chales-fundadores/Contrato_V5_Fundadores.docx',
+  contractDocx: '/chales-fundadores/Contrato_V6_Fundadores_Balneario_Lessa.pdf',
 };
 
 const COMPLEXO_HERO_CAROUSEL = [
