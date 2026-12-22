@@ -1678,20 +1678,23 @@ function ChaleSelectorInner({
                     {isOccupied ? status.badge : isUnitSelected ? 'SELECIONADO' : status.badge}
                   </div>
 
-                  <div>
-                    <span className={cn(
-                      "font-black uppercase tracking-tight block font-sans leading-tight",
-                      isHarmoniaCategory ? "text-sm sm:text-base" : "text-base",
-                      isHarmoniaUnavailable
-                        ? "text-amber-200/90"
-                        : isMaintenance
-                          ? "text-amber-300"
-                          : isOccupied
-                            ? "text-red-300"
-                            : isUnitSelected
-                              ? "text-slate-950"
-                              : "text-white group-hover:text-amber-300"
-                    )}>
+                  <div className="w-full overflow-hidden px-1">
+                    <span
+                      title={getUnitDisplayName(unit.id)}
+                      className={cn(
+                        "font-black uppercase tracking-tight block font-sans leading-tight whitespace-nowrap truncate",
+                        isHarmoniaCategory ? "text-xs sm:text-sm" : "text-sm sm:text-base",
+                        isHarmoniaUnavailable
+                          ? "text-amber-200/90"
+                          : isMaintenance
+                            ? "text-amber-300"
+                            : isOccupied
+                              ? "text-red-300"
+                              : isUnitSelected
+                                ? "text-slate-950"
+                                : "text-white group-hover:text-amber-300"
+                      )}
+                    >
                       {getUnitDisplayName(unit.id)}
                     </span>
                   </div>
@@ -2092,7 +2095,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
                     {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
                   </div>
 
