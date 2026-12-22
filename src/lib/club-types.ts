@@ -732,6 +732,39 @@ export const DEFAULT_CLUB_MODALITIES: ClubModality[] = [
     active: true,
     emoji: '🎫',
     badgeText: 'CONVÊNIO'
+  },
+  {
+    id: 'mod-lessa-harmonia-chale',
+    code: 'HARMONIA_CHALE',
+    name: 'Lessa Harmonia (Proprietário)',
+    subtitle: 'PROPRIETÁRIO DE CHALÉ • CORTESIA',
+    verse: '“A bênção do Senhor enriquece, e com ela ele não traz desgosto.” – Provérbios 10:22',
+    monthlyPrice: 0.00,
+    annualInstallment: 0.00,
+    annualPrice: 0.00,
+    adhesionFee: 0,
+    maxDependents: 5, // Titular + 5 dependentes = 6 familiares com carteirinha
+    gracePeriodDays: 0,
+    frontCardUrl: '/cards/21.png',
+    dependentFrontCardUrl: '/cards/13.png',
+    backCardUrl: '/cards/24.png',
+    dependentBackCardUrl: '/cards/24.png',
+    requiresDocument: false,
+    documentLabel: 'Documento Oficial com Foto (RG ou CNH)',
+    isFreeTier: true,
+    visibleOnSite: false,
+    visibleInSimulator: false,
+    visibleToConsultants: false,
+    visibleToInfluencers: false,
+    contractType: 'ADESAO_PF',
+    active: true,
+    emoji: '🏡',
+    badgeText: 'CHALÉ HARMONIA • CORTESIA',
+    benefits: [
+      'Acesso gratuito ao Parque e Chalé',
+      'Até 6 familiares com carteirinha (Titular + 5 dependentes)',
+      'Modalidade Cortesia exclusiva para Proprietários dos Chalés',
+    ],
   }
 ];
 

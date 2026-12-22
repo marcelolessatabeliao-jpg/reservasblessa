@@ -2191,8 +2191,10 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
       parts.push(`${qty}x ${mod.name}`);
     });
 
+    const holderModNameLower = findMod(holderCode).name.toLowerCase();
     const isSingleLessaFamily =
-      countMap.size === 1 && findMod(holderCode).name.toLowerCase().includes('lessa family');
+      countMap.size === 1 &&
+      (holderModNameLower.includes('lessa family') || holderModNameLower.includes('harmonia'));
     const nextPlanSummary =
       allCodes.length > 1 && !isSingleLessaFamily
         ? `Família Personalizado (${cycleLabel}): ${parts.join(' + ')} - ${formatCurrency(monthlyTotal)}`

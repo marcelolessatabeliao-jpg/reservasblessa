@@ -5,6 +5,7 @@ import {
   Calendar as CalendarIcon,
   CalendarDays,
   CheckCircle2,
+  CreditCard,
   DollarSign,
   Eye,
   EyeOff,
@@ -12,9 +13,11 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Plus,
   Save,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -27,6 +30,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDateBR } from '@/lib/club-service';
+import type { ClubMember, ClubSubscription } from '@/lib/club-types';
+import { loadMemberPermanentDocs, saveMemberPermanentDocs } from '@/lib/club-permanent-docs';
 import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
 import { CHALE_PACKAGES } from '@/lib/booking-types';
 import { getChaleBlockedDatesMap } from '@/lib/booking-service';
@@ -92,17 +97,34 @@ export default function ProprietarioPortal() {
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [isSavingBlocks, setIsSavingBlocks] = useState(false);
 
+  // Plano Cortesia Lessa Harmonia (6 familiares com carteirinha para acesso ao parque e chalé)
+  const [harmoniaClubSub, setHarmoniaClubSub] = useState<ClubSubscription | null>(null);
+  const [isLoadingHarmoniaClub, setIsLoadingHarmoniaClub] = useState(false);
+  const [isSavingHarmoniaClub, setIsSavingHarmoniaClub] = useState(false);
+  const [newDepName, setNewDepName] = useState('');
+  const [newDepCpf, setNewDepCpf] = useState('');
+  const [newDepKinship, setNewDepKinship] = useState('Familiar');
+  const [newDepBirthDate, setNewDepBirthDate] = useState('');
+
+  const getHarmoniaSubCode = (chaleId: number) =>
+    `HARMONIA-CHALE-${String(chaleId).padStart(2, '0')}`;
+
   const loadOwnerDashboard = async (targetOwner: HarmoniaOwnerRecord) => {
     setIsLoadingData(true);
+    setIsLoadingHarmoniaClub(true);
     try {
-      const [allBookings, blockedMap] = await Promise.all([
+      const subCode = getHarmoniaSubCode(targetOwner.chaleId);
+      const [allBookings, blockedMap, clubRec] = await Promise.all([
         fetchHarmoniaBookings(targetOwner.chaleId, [targetOwner]),
         getChaleBlockedDatesMap(),
+        loadMemberPermanentDocs(subCode).catch(() => null),
       ]);
       setBookings(allBookings);
       setBlockedDates(blockedMap[targetOwner.chaleId] || []);
+      setHarmoniaClubSub(clubRec ? (clubRec as ClubSubscription) : null);
     } finally {
       setIsLoadingData(false);
+      setIsLoadingHarmoniaClub(false);
     }
   };
 
@@ -523,7 +545,7 @@ export default function ProprietarioPortal() {
           }}
           className="space-y-4"
         >
-          <TabsList className="grid grid-cols-2 sm:grid-cols-4 h-auto gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-5 h-auto gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
             <TabsTrigger value="ocupacoes" className="rounded-xl py-2.5 text-xs font-black uppercase">
               <Users className="w-3.5 h-3.5 mr-1.5" /> Ocupações ({bookings.length})
             </TabsTrigger>
@@ -535,6 +557,9 @@ export default function ProprietarioPortal() {
             </TabsTrigger>
             <TabsTrigger value="pagamentos" className="rounded-xl py-2.5 text-xs font-black uppercase">
               <Wallet className="w-3.5 h-3.5 mr-1.5" /> Pagamentos & Repasses
+            </TabsTrigger>
+            <TabsTrigger value="carteirinhas" className="rounded-xl py-2.5 text-xs font-black uppercase">
+              <CreditCard className="w-3.5 h-3.5 mr-1.5" /> Carteirinhas ({harmoniaClubSub?.members?.length || 0}/6)
             </TabsTrigger>
           </TabsList>
 
@@ -1115,6 +1140,308 @@ export default function ProprietarioPortal() {
                 </tbody>
               </table>
             </div>
+          </TabsContent>
+
+          {/* 5. CARTEIRINHAS LESSA HARMONIA (CORTESIA 6 FAMILIARES) */}
+          <TabsContent value="carteirinhas" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base font-black text-slate-900">
+                    Plano Lessa Harmonia (Proprietário)
+                  </h3>
+                  <Badge className="bg-emerald-700 text-white text-[10px] font-black uppercase">
+                    Cortesia · R$ 0,00
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Benefício exclusivo para proprietários dos chalés: <strong>até 6 familiares com carteirinha</strong> (Titular + 5 dependentes) para acesso ao <strong>Parque e Chalé</strong>, sem cobrança de mensalidade.
+                </p>
+                <p className="text-[11px] text-amber-700 font-medium mt-1">
+                  * A arte personalizada dos cartões será atualizada em breve no sistema.
+                </p>
+              </div>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-900 font-black text-xs px-3 py-1">
+                {harmoniaClubSub?.members?.length || 0} / 6 familiares
+              </Badge>
+            </div>
+
+            {isLoadingHarmoniaClub ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                Carregando carteirinhas Lessa Harmonia...
+              </div>
+            ) : !harmoniaClubSub ? (
+              <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/50 p-6 text-center space-y-3">
+                <p className="text-xs text-slate-700">
+                  Seu plano cortesia <strong>Lessa Harmonia (Proprietário)</strong> ainda não foi ativado para o <strong>{owner.customName}</strong>.
+                </p>
+                <Button
+                  disabled={isSavingHarmoniaClub}
+                  onClick={async () => {
+                    if (isDemoMode) {
+                      toast({ title: 'Modo demonstração', description: 'Ativação disponível apenas para proprietários reais.' });
+                      return;
+                    }
+                    setIsSavingHarmoniaClub(true);
+                    try {
+                      const subCode = getHarmoniaSubCode(owner.chaleId);
+                      const nowIso = new Date().toISOString();
+                      const subId = `sub-harmonia-chale-${String(owner.chaleId).padStart(2, '0')}`;
+                      const titularMember: ClubMember = {
+                        id: `mem-${subCode}-1`,
+                        subscriptionId: subId,
+                        role: 'TITULAR',
+                        modalityCode: 'HARMONIA_CHALE',
+                        modalityName: 'Lessa Harmonia (Proprietário)',
+                        planCycleLabel: 'Lessa Harmonia (Proprietário) - Cortesia',
+                        fullName: owner.ownerName || owner.customName,
+                        cpf: owner.ownerCpf || '',
+                        phone: owner.ownerPhone || '',
+                        cardNumber: subCode,
+                        holderCardNumber: subCode,
+                        qrToken: `LC-${subCode}`,
+                        frontCardUrl: '/cards/21.png',
+                        backCardUrl: '/cards/24.png',
+                        validityLabel: 'INDETERMINADO',
+                        monthlyValue: 0,
+                        status: 'ACTIVE',
+                        manualStatusOverride: true,
+                        kinship: 'Titular',
+                        createdAt: nowIso,
+                      };
+                      const newSub: ClubSubscription = {
+                        id: subId,
+                        subscriptionCode: subCode,
+                        personType: 'PF',
+                        holderName: owner.ownerName || owner.customName,
+                        holderCpf: owner.ownerCpf || '',
+                        holderPhone: owner.ownerPhone || '',
+                        holderEmail: owner.ownerEmail || '',
+                        billingCycle: 'ANNUAL',
+                        paymentMethod: 'COURTESY',
+                        status: 'ACTIVE',
+                        monthlyEquivalent: 0,
+                        totalContractValue: 0,
+                        planSummaryLabel: 'Lessa Harmonia (Proprietário)',
+                        validityLabel: 'INDETERMINADO',
+                        startDate: nowIso.slice(0, 10),
+                        endDate: '2035-12-31',
+                        dueDay: 10,
+                        members: [titularMember],
+                        invoices: [],
+                        visits: [],
+                        notes: `Plano Cortesia Lessa Harmonia exclusivo Proprietário Chalé ${owner.chaleId} (${owner.customName}) — até 6 familiares`,
+                        origin: 'SITE_ADMIN',
+                        isModifiedFromSeed: true,
+                        createdAt: nowIso,
+                        updatedAt: nowIso,
+                      };
+                      const ok = await saveMemberPermanentDocs(subCode, newSub, 'OWNER_PORTAL_HARMONIA_CREATE');
+                      if (ok) {
+                        setHarmoniaClubSub(newSub);
+                        toast({
+                          title: 'Plano Lessa Harmonia ativado!',
+                          description: 'Agora você pode cadastrar até 5 dependentes (6 familiares no total).',
+                        });
+                      }
+                    } finally {
+                      setIsSavingHarmoniaClub(false);
+                    }
+                  }}
+                  className="bg-[#022112] hover:bg-[#05351e] text-amber-300 font-black cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 mr-1.5" />
+                  {isSavingHarmoniaClub ? 'Ativando...' : 'Ativar Plano Cortesia Lessa Harmonia (6 familiares)'}
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {/* Lista dos familiares com carteirinha */}
+                <div className="space-y-2.5">
+                  {(harmoniaClubSub.members || []).map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className={m.role === 'TITULAR' ? 'bg-[#022112] text-amber-300 text-[10px]' : 'bg-emerald-100 text-emerald-900 text-[10px]'}>
+                            {m.role === 'TITULAR' ? 'TITULAR' : m.kinship || 'DEPENDENTE'}
+                          </Badge>
+                          <span className="text-xs font-black text-slate-900">{m.fullName}</span>
+                          <Badge variant="outline" className="border-emerald-400 text-emerald-800 text-[10px]">
+                            ATIVO · CORTESIA
+                          </Badge>
+                        </div>
+                        <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                          <span>Cartão: <strong className="font-mono">{m.cardNumber}</strong></span>
+                          {m.cpf && <span>CPF: <strong className="font-mono">{m.cpf}</strong></span>}
+                          {m.birthDate && <span>Nascimento: <strong>{m.birthDate}</strong></span>}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {m.role !== 'TITULAR' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isSavingHarmoniaClub}
+                            onClick={async () => {
+                              if (isDemoMode) return;
+                              setIsSavingHarmoniaClub(true);
+                              try {
+                                const nowIso = new Date().toISOString();
+                                const updatedSub: ClubSubscription = {
+                                  ...harmoniaClubSub,
+                                  members: (harmoniaClubSub.members || []).filter((x) => x.id !== m.id),
+                                  updatedAt: nowIso,
+                                };
+                                const ok = await saveMemberPermanentDocs(
+                                  harmoniaClubSub.subscriptionCode,
+                                  updatedSub,
+                                  'OWNER_PORTAL_HARMONIA_REMOVE_DEP'
+                                );
+                                if (ok) {
+                                  setHarmoniaClubSub(updatedSub);
+                                  toast({ title: 'Familiar removido', description: `${m.fullName} foi removido do plano.` });
+                                }
+                              } finally {
+                                setIsSavingHarmoniaClub(false);
+                              }
+                            }}
+                            className="text-rose-700 border-rose-200 hover:bg-rose-50 text-xs cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 mr-1" /> Remover
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Formulário para adicionar novo familiar (até 6 no total) */}
+                {(harmoniaClubSub.members || []).length < 6 ? (
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                    <h4 className="text-xs font-black uppercase text-emerald-950 flex items-center gap-1.5">
+                      <Plus className="w-3.5 h-3.5" /> Adicionar Familiar ({(harmoniaClubSub.members || []).length}/6)
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div className="space-y-1 sm:col-span-2">
+                        <Label className="text-[11px] font-bold">Nome Completo *</Label>
+                        <Input
+                          value={newDepName}
+                          onChange={(e) => setNewDepName(e.target.value)}
+                          placeholder="Nome do familiar"
+                          className="bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px] font-bold">CPF</Label>
+                        <Input
+                          value={newDepCpf}
+                          onChange={(e) => setNewDepCpf(e.target.value)}
+                          placeholder="000.000.000-00"
+                          className="bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px] font-bold">Parentesco</Label>
+                        <Input
+                          value={newDepKinship}
+                          onChange={(e) => setNewDepKinship(e.target.value)}
+                          placeholder="Cônjuge, Filho(a)..."
+                          className="bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px] font-bold">Data de Nascimento</Label>
+                        <Input
+                          value={newDepBirthDate}
+                          onChange={(e) => setNewDepBirthDate(e.target.value)}
+                          placeholder="DD/MM/AAAA"
+                          className="bg-white"
+                        />
+                      </div>
+                      <div className="sm:col-span-3 flex items-end">
+                        <Button
+                          disabled={isSavingHarmoniaClub || !newDepName.trim()}
+                          onClick={async () => {
+                            if (isDemoMode) {
+                              toast({ title: 'Modo demonstração', description: 'Cadastro disponível apenas para proprietários reais.' });
+                              return;
+                            }
+                            if (!newDepName.trim()) return;
+                            const currentMembers = harmoniaClubSub.members || [];
+                            if (currentMembers.length >= 6) {
+                              toast({ title: 'Limite atingido', description: 'Máximo de 6 familiares por chalé.', variant: 'destructive' });
+                              return;
+                            }
+                            setIsSavingHarmoniaClub(true);
+                            try {
+                              const nowIso = new Date().toISOString();
+                              const nextIdx = currentMembers.length + 1;
+                              const depCard = `${harmoniaClubSub.subscriptionCode}-${nextIdx}`;
+                              const newMember: ClubMember = {
+                                id: `mem-${depCard}-${Date.now()}`,
+                                subscriptionId: harmoniaClubSub.id,
+                                role: 'DEPENDENTE',
+                                modalityCode: 'HARMONIA_CHALE',
+                                modalityName: 'Lessa Harmonia (Proprietário)',
+                                planCycleLabel: 'Lessa Harmonia (Proprietário) - Cortesia',
+                                fullName: newDepName.trim(),
+                                cpf: newDepCpf.trim(),
+                                birthDate: newDepBirthDate.trim() || undefined,
+                                kinship: newDepKinship.trim() || 'Familiar',
+                                cardNumber: depCard,
+                                holderCardNumber: harmoniaClubSub.subscriptionCode,
+                                qrToken: `LC-${depCard}`,
+                                frontCardUrl: '/cards/13.png',
+                                backCardUrl: '/cards/24.png',
+                                validityLabel: 'INDETERMINADO',
+                                monthlyValue: 0,
+                                status: 'ACTIVE',
+                                manualStatusOverride: true,
+                                createdAt: nowIso,
+                              };
+                              const updatedSub: ClubSubscription = {
+                                ...harmoniaClubSub,
+                                members: [...currentMembers, newMember],
+                                updatedAt: nowIso,
+                              };
+                              const ok = await saveMemberPermanentDocs(
+                                harmoniaClubSub.subscriptionCode,
+                                updatedSub,
+                                'OWNER_PORTAL_HARMONIA_ADD_DEP'
+                              );
+                              if (ok) {
+                                setHarmoniaClubSub(updatedSub);
+                                setNewDepName('');
+                                setNewDepCpf('');
+                                setNewDepBirthDate('');
+                                setNewDepKinship('Familiar');
+                                toast({
+                                  title: 'Familiar adicionado!',
+                                  description: `${newMember.fullName} recebeu a carteirinha ${depCard} (Cortesia).`,
+                                });
+                              }
+                            } finally {
+                              setIsSavingHarmoniaClub(false);
+                            }
+                          }}
+                          className="bg-emerald-700 hover:bg-emerald-800 text-white font-black cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4 mr-1.5" />
+                          {isSavingHarmoniaClub ? 'Salvando...' : 'Adicionar Familiar (Cortesia)'}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 font-semibold">
+                    Limite máximo de 6 familiares atingido para este chalé (Titular + 5 dependentes).
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </main>

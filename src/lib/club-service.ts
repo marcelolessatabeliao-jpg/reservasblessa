@@ -723,6 +723,9 @@ export const normalizeClientPlanName = (sub: ClubSubscription): string => {
   if (lower.includes('publicidade') || lower.includes('family publicidade')) {
     return 'Lessa Family Publicidade';
   }
+  if (lower.includes('harmonia')) {
+    return 'Lessa Harmonia (Proprietário)';
+  }
   if (lower.includes('lessa family')) {
     return 'Lessa Family';
   }
@@ -4139,10 +4142,14 @@ export const createClubSubscription = async (
   const modalityNames = Object.keys(countsByModality);
   const isSingleLessaFamily =
     modalityNames.length === 1 && modalityNames[0].toLowerCase().includes('lessa family');
+  const isSingleHarmonia =
+    modalityNames.length === 1 && modalityNames[0].toLowerCase().includes('harmonia');
   const summaryParts = Object.entries(countsByModality).map(([name, count]) => `${count}x ${name}`);
   const planSummaryLabel =
     builtMembers.length === 1
       ? `${builtMembers[0].planCycleLabel}`
+      : isSingleHarmonia
+      ? 'Lessa Harmonia (Proprietário)'
       : isSingleLessaFamily
       ? `Lessa Family ${cycleSuffix}`
       : `Família Personalizado ${cycleSuffix}: ${summaryParts.join(' + ')}`;
