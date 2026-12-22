@@ -112,6 +112,9 @@ export default function ProprietarioPortal() {
   const [newDepBirthDate, setNewDepBirthDate] = useState('');
 
   const getHarmoniaSubCode = (chaleId: number) =>
+    String(toBookingChaleUnitId(chaleId)).padStart(3, '0');
+
+  const getLegacyHarmoniaSubCode = (chaleId: number) =>
     `HARMONIA-CHALE-${String(chaleId).padStart(2, '0')}`;
 
   const loadOwnerDashboard = async (targetOwner: HarmoniaOwnerRecord) => {
@@ -119,6 +122,7 @@ export default function ProprietarioPortal() {
     setIsLoadingHarmoniaClub(true);
     try {
       const subCode = getHarmoniaSubCode(targetOwner.chaleId);
+      const legacyCode = getLegacyHarmoniaSubCode(targetOwner.chaleId);
       const [allBookings, blockedMap, clubRec] = await Promise.all([
         fetchHarmoniaBookings(targetOwner.chaleId, [targetOwner]),
         getChaleBlockedDatesMap(),
@@ -126,7 +130,36 @@ export default function ProprietarioPortal() {
       ]);
       setBookings(allBookings);
       setBlockedDates(blockedMap[toBookingChaleUnitId(targetOwner.chaleId)] || []);
-      setHarmoniaClubSub(clubRec ? (clubRec as ClubSubscription) : null);
+      let resolvedSub = clubRec ? (clubRec as ClubSubscription) : null;
+      if (!resolvedSub) {
+        const legacyRec = await loadMemberPermanentDocs(legacyCode).catch(() => null);
+        if (legacyRec) {
+          const legacySub = legacyRec as ClubSubscription;
+          const migratedMembers = (legacySub.members || []).map((m, idx) => {
+            const nextCard = m.role === 'TITULAR' ? subCode : `${subCode}-${idx + 1}`;
+            return {
+              ...m,
+              cardNumber: nextCard,
+              holderCardNumber: subCode,
+              qrToken: `LC-${nextCard}`,
+              frontCardUrl: '/cards/proprietario-frente.png',
+              backCardUrl: '/cards/proprietario-verso.png',
+              modalityName: 'Passaporte Família Fundadora',
+              planCycleLabel: 'Lazer Familiar • Titular + 5 pessoas',
+            };
+          });
+          const migratedSub: ClubSubscription = {
+            ...legacySub,
+            subscriptionCode: subCode,
+            planSummaryLabel: 'Passaporte Família Fundadora',
+            members: migratedMembers,
+            updatedAt: new Date().toISOString(),
+          };
+          await saveMemberPermanentDocs(subCode, migratedSub, 'OWNER_PORTAL_MIGRATE_007').catch(() => false);
+          resolvedSub = migratedSub;
+        }
+      }
+      setHarmoniaClubSub(resolvedSub);
     } finally {
       setIsLoadingData(false);
       setIsLoadingHarmoniaClub(false);
