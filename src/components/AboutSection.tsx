@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Star, ArrowRight, PlayCircle } from 'lucide-react';
+import { Star, ArrowRight } from 'lucide-react';
 
 export function AboutSection() {
   return (
@@ -48,12 +48,6 @@ export function AboutSection() {
               className="scroll-mt-24 flex flex-col items-center lg:col-span-5"
             >
               <div className="w-full max-w-[340px] mx-auto space-y-3">
-                <div className="flex items-center justify-center">
-                  <span className="inline-flex items-center gap-2 bg-emerald-900 text-amber-300 font-black text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md border border-amber-400/30">
-                    <PlayCircle className="w-4 h-4 text-amber-300" /> Conheça o Balneário e Atrações em 1 Vídeo
-                  </span>
-                </div>
-
                 <div className="rounded-[28px] overflow-hidden shadow-2xl border-4 border-emerald-900/20 bg-slate-950 relative w-full aspect-[9/16]">
                   <iframe
                     src="https://www.youtube.com/embed/SkGEQ1UL8Vk?rel=0&modestbranding=1&playsinline=1"
