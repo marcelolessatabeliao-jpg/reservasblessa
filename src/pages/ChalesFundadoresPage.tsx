@@ -453,6 +453,36 @@ export default function ChalesFundadoresPage() {
   const [buyOwnerEmail, setBuyOwnerEmail] = useState('');
   const [buyOwnerPhone, setBuyOwnerPhone] = useState('');
   const [buyPixKey, setBuyPixKey] = useState('');
+  const [buyAddressCep, setBuyAddressCep] = useState('');
+  const [buyAddressStreet, setBuyAddressStreet] = useState('');
+  const [buyAddressNumber, setBuyAddressNumber] = useState('');
+  const [buyAddressComplement, setBuyAddressComplement] = useState('');
+  const [buyAddressNeighborhood, setBuyAddressNeighborhood] = useState('');
+  const [buyAddressCity, setBuyAddressCity] = useState('');
+  const [buyAddressState, setBuyAddressState] = useState('');
+  const [isFetchingBuyCep, setIsFetchingBuyCep] = useState(false);
+
+  const handleBuyCepChange = async (rawVal: string) => {
+    const digits = rawVal.replace(/\D/g, '').slice(0, 8);
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    setBuyAddressCep(formatted);
+    if (digits.length === 8) {
+      setIsFetchingBuyCep(true);
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (data && !data.erro) {
+          if (data.logradouro) setBuyAddressStreet(data.logradouro);
+          if (data.bairro) setBuyAddressNeighborhood(data.bairro);
+          if (data.localidade) setBuyAddressCity(data.localidade);
+          if (data.uf) setBuyAddressState(data.uf);
+        }
+      } catch {
+      } finally {
+        setIsFetchingBuyCep(false);
+      }
+    }
+  };
   const [buyPassword, setBuyPassword] = useState('');
   const [buyPlan, setBuyPlan] = useState<'A_VISTA' | 'ENTRADA_PROGRAMADA'>('A_VISTA');
   const [buyInitialEntry, setBuyInitialEntry] = useState<number>(5000);
@@ -3052,6 +3082,13 @@ export default function ChalesFundadoresPage() {
                     ownerEmail: buyOwnerEmail,
                     ownerPhone: buyOwnerPhone,
                     pixKey: buyPixKey,
+                    addressCep: buyAddressCep,
+                    addressStreet: buyAddressStreet,
+                    addressNumber: buyAddressNumber,
+                    addressComplement: buyAddressComplement,
+                    addressNeighborhood: buyAddressNeighborhood,
+                    addressCity: buyAddressCity,
+                    addressState: buyAddressState,
                     accessPassword: buyPassword,
                     purchasePlan: buyPlan,
                     purchaseValue:
@@ -3242,6 +3279,41 @@ export default function ChalesFundadoresPage() {
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Chave PIX para Repasses (75% das locações) *</label>
                   <Input required value={buyPixKey} onChange={(e) => setBuyPixKey(e.target.value)} placeholder="CPF, e-mail, telefone ou aleatória" />
+                </div>
+                <div className="sm:col-span-2 pt-2 border-t border-slate-200 space-y-2.5">
+                  <span className="text-xs font-black uppercase text-emerald-900 block">
+                    Endereço do Proprietário (CEP preenche automaticamente)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">CEP * {isFetchingBuyCep ? '(buscando...)' : ''}</label>
+                      <Input required value={buyAddressCep} onChange={(e) => handleBuyCepChange(e.target.value)} placeholder="00000-000" maxLength={9} />
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="text-xs font-bold text-slate-700">Rua / Logradouro *</label>
+                      <Input required value={buyAddressStreet} onChange={(e) => setBuyAddressStreet(e.target.value)} placeholder="Rua, Avenida..." />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Número *</label>
+                      <Input required value={buyAddressNumber} onChange={(e) => setBuyAddressNumber(e.target.value)} placeholder="Nº" />
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="text-xs font-bold text-slate-700">Complemento</label>
+                      <Input value={buyAddressComplement} onChange={(e) => setBuyAddressComplement(e.target.value)} placeholder="Apto, casa, quadra..." />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Bairro *</label>
+                      <Input required value={buyAddressNeighborhood} onChange={(e) => setBuyAddressNeighborhood(e.target.value)} placeholder="Bairro" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Cidade *</label>
+                      <Input required value={buyAddressCity} onChange={(e) => setBuyAddressCity(e.target.value)} placeholder="Cidade" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">UF *</label>
+                      <Input required value={buyAddressState} onChange={(e) => setBuyAddressState(e.target.value.toUpperCase().slice(0, 2))} placeholder="RO" maxLength={2} />
+                    </div>
+                  </div>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <div className="flex items-center justify-between">

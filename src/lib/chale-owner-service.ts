@@ -80,6 +80,13 @@ export interface HarmoniaOwnerRecord {
   ownerEmail: string;
   ownerPhone: string;
   pixKey: string;
+  addressCep?: string;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressComplement?: string;
+  addressNeighborhood?: string;
+  addressCity?: string;
+  addressState?: string;
   photoUrl?: string;
   accessLogin: string; // CPF (dígitos ou formatado) ou e-mail
   accessPassword: string;
@@ -277,6 +284,13 @@ export async function purchaseHarmoniaChale(params: {
   ownerEmail: string;
   ownerPhone: string;
   pixKey: string;
+  addressCep?: string;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressComplement?: string;
+  addressNeighborhood?: string;
+  addressCity?: string;
+  addressState?: string;
   accessPassword: string;
   purchasePlan: 'A_VISTA' | 'ENTRADA_PROGRAMADA';
   purchaseValue: number;
@@ -301,6 +315,13 @@ export async function purchaseHarmoniaChale(params: {
     ownerEmail: params.ownerEmail.trim(),
     ownerPhone: params.ownerPhone.trim(),
     pixKey: params.pixKey.trim(),
+    addressCep: params.addressCep?.trim() || '',
+    addressStreet: params.addressStreet?.trim() || '',
+    addressNumber: params.addressNumber?.trim() || '',
+    addressComplement: params.addressComplement?.trim() || '',
+    addressNeighborhood: params.addressNeighborhood?.trim() || '',
+    addressCity: params.addressCity?.trim() || '',
+    addressState: params.addressState?.trim() || '',
     accessLogin: cleanDigits(params.ownerCpf) || params.ownerEmail.trim().toLowerCase(),
     accessPassword: params.accessPassword.trim(),
     allowThirdPartyRentals: false, // proprietário habilita no portal quando quiser abrir para terceiros

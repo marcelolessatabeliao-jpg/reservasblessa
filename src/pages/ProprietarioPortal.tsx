@@ -601,6 +601,22 @@ export default function ProprietarioPortal() {
               <span className="text-[10px] font-black uppercase text-amber-900 block">Chave PIX (75%)</span>
               <span className="font-bold text-slate-900 truncate block">{owner.pixKey || '—'}</span>
             </div>
+            {(owner.addressStreet || owner.addressCity || owner.addressCep) && (
+              <div className="bg-white/90 rounded-xl border border-emerald-200 px-3 py-2 sm:col-span-2 lg:col-span-5">
+                <span className="text-[10px] font-black uppercase text-emerald-800 block">Endereço Cadastrado</span>
+                <span className="font-bold text-slate-900 block">
+                  {[
+                    owner.addressStreet && `${owner.addressStreet}${owner.addressNumber ? `, ${owner.addressNumber}` : ''}`,
+                    owner.addressComplement,
+                    owner.addressNeighborhood,
+                    owner.addressCity && `${owner.addressCity}${owner.addressState ? `/${owner.addressState}` : ''}`,
+                    owner.addressCep && `CEP: ${owner.addressCep}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

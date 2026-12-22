@@ -159,6 +159,36 @@ export function AdminChaleTab({
   const [isLoadingHarmonia, setIsLoadingHarmonia] = useState(false);
   const [editingHarmoniaOwner, setEditingHarmoniaOwner] = useState<HarmoniaOwnerRecord | null>(null);
   const [isSavingHarmoniaOwner, setIsSavingHarmoniaOwner] = useState(false);
+  const [isFetchingOwnerCep, setIsFetchingOwnerCep] = useState(false);
+
+  const handleAdminOwnerCepChange = async (rawVal: string) => {
+    const digits = rawVal.replace(/\D/g, '').slice(0, 8);
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    setEditingHarmoniaOwner((prev) => (prev ? { ...prev, addressCep: formatted } : prev));
+    if (digits.length === 8) {
+      setIsFetchingOwnerCep(true);
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (data && !data.erro) {
+          setEditingHarmoniaOwner((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  addressStreet: data.logradouro || prev.addressStreet || '',
+                  addressNeighborhood: data.bairro || prev.addressNeighborhood || '',
+                  addressCity: data.localidade || prev.addressCity || '',
+                  addressState: data.uf || prev.addressState || '',
+                }
+              : prev
+          );
+        }
+      } catch {
+      } finally {
+        setIsFetchingOwnerCep(false);
+      }
+    }
+  };
 
   const loadHarmoniaAdminData = async () => {
     setIsLoadingHarmonia(true);
@@ -4096,6 +4126,71 @@ export function AdminChaleTab({
                     onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, accessPassword: e.target.value })}
                     placeholder="Senha de acesso"
                   />
+                </div>
+                <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                  <span className="text-[11px] font-black uppercase text-emerald-900 block mb-2">
+                    Endereço do Proprietário (CEP busca automaticamente)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">CEP {isFetchingOwnerCep ? '(buscando...)' : ''}</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressCep || ''}
+                        onChange={(e) => handleAdminOwnerCepChange(e.target.value)}
+                        placeholder="00000-000"
+                        maxLength={9}
+                      />
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="font-bold text-slate-700">Rua / Logradouro</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressStreet || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressStreet: e.target.value })}
+                        placeholder="Rua, Avenida..."
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">Número</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressNumber || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressNumber: e.target.value })}
+                        placeholder="Nº"
+                      />
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="font-bold text-slate-700">Complemento</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressComplement || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressComplement: e.target.value })}
+                        placeholder="Apto, casa, quadra..."
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">Bairro</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressNeighborhood || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressNeighborhood: e.target.value })}
+                        placeholder="Bairro"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">Cidade</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressCity || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressCity: e.target.value })}
+                        placeholder="Cidade"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">UF</label>
+                      <Input
+                        value={editingHarmoniaOwner.addressState || ''}
+                        onChange={(e) => setEditingHarmoniaOwner({ ...editingHarmoniaOwner, addressState: e.target.value.toUpperCase().slice(0, 2) })}
+                        placeholder="RO"
+                        maxLength={2}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
