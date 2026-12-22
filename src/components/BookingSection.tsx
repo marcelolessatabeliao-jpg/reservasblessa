@@ -45,7 +45,8 @@ import {
   Clock,
   Coffee,
   Users,
-  Bike
+  Bike,
+  PlayCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -1143,17 +1144,33 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       onlyMainInfo={true}
                       hideTitle={true}
                       blockedDates={blockedDates}
+                      primaryAction={
+                        <Button 
+                          size="lg"
+                          disabled={!booking.entry.visitDate || (booking.entry.phone || '').replace(/\D/g, '').length < 10}
+                          onClick={() => setCurrentStep('escolha_modalidade')}
+                          className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white font-bold h-16 px-10 rounded-2xl shadow-xl shadow-primary/20 text-lg group"
+                        >
+                          Continue com a sua reserva <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                        </Button>
+                      }
                     />
 
-                    <div className="pt-6 flex flex-col sm:flex-row justify-center items-center gap-3 px-4">
-                      <Button 
-                        size="lg"
-                        disabled={!booking.entry.visitDate || (booking.entry.phone || '').replace(/\D/g, '').length < 10}
-                        onClick={() => setCurrentStep('escolha_modalidade')}
-                        className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white font-bold h-16 px-10 rounded-2xl shadow-xl shadow-primary/20 text-lg group"
+                    <div className="pt-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4">
+                      <a
+                        href="#video-balneario"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-950 hover:bg-emerald-900 text-amber-300 border border-amber-400/50 text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap max-w-full"
                       >
-                        Continue com a sua reserva <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                      </Button>
+                        <PlayCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
+                      </a>
+
+                      <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full">
+                        <span className="text-xs sm:text-sm shrink-0">📍</span>
+                        <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
+                          Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+                        </span>
+                      </div>
                     </div>
                   </motion.div>
                 )}

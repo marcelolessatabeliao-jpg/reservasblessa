@@ -81,12 +81,13 @@ interface Props {
   onlyMainInfo?: boolean;
   hideTitle?: boolean;
   blockedDates?: string[];
+  primaryAction?: React.ReactNode;
 }
 
 type WizardType = 'adult' | 'child' | 'senior' | 'pcd' | null;
 type WizardStep = 1 | 2 | 3 | 4;
 
-export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChild, onUpdateAdult, onUpdateChild, hideMainInfo, onlyMainInfo, hideTitle, blockedDates = [] }: Props) {
+export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChild, onUpdateAdult, onUpdateChild, hideMainInfo, onlyMainInfo, hideTitle, blockedDates = [], primaryAction }: Props) {
   const { toast } = useToast();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -1585,22 +1586,28 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 pt-1">
-            <a
-              href="#video-balneario"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-950 hover:bg-emerald-900 text-amber-300 border border-amber-400/50 text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap max-w-full"
-            >
-              <PlayCircle className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
-            </a>
-
-            <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full">
-              <span className="text-xs sm:text-sm shrink-0">📍</span>
-              <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
-                Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
-              </span>
+          {primaryAction ? (
+            <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3">
+              {primaryAction}
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 pt-1">
+              <a
+                href="#video-balneario"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-950 hover:bg-emerald-900 text-amber-300 border border-amber-400/50 text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap max-w-full"
+              >
+                <PlayCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
+              </a>
+
+              <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full">
+                <span className="text-xs sm:text-sm shrink-0">📍</span>
+                <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
+                  Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+                </span>
+              </div>
+            </div>
+          )}
           </div>
         )}
 
