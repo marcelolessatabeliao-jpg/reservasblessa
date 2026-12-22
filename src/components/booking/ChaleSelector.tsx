@@ -1807,8 +1807,8 @@ function ChaleSelectorInner({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col justify-between space-y-2">
+                  <div className="space-y-2.5">
+                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div>
                         <span className="text-[10.5px] font-black uppercase text-slate-700 block">
                           Modalidade de Ocupação:
@@ -1818,7 +1818,7 @@ function ChaleSelectorInner({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:w-64 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleToggleChaleMode(chaleId, 'casal')}
