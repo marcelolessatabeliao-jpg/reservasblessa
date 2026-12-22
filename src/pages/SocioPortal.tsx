@@ -40,7 +40,9 @@ import {
   Mail,
   Phone,
   Save,
+  KeyRound,
 } from 'lucide-react';
+import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -181,7 +183,7 @@ const SocioPortal: React.FC = () => {
     return null;
   });
   const [loggedConsultant, setLoggedConsultant] = useState<ClubConsultant | null>(null);
-  const [portalType, setPortalType] = useState<'ASSOCIADO' | 'CONSULTOR'>(
+  const [portalType, setPortalType] = useState<'ASSOCIADO' | 'CONSULTOR' | 'PROPRIETARIO'>(
     isConsultantRoute ? 'CONSULTOR' : 'ASSOCIADO'
   );
 
@@ -839,6 +841,36 @@ const SocioPortal: React.FC = () => {
 
     setIsLoggingIn(true);
     try {
+      // 0. Acesso direto pela aba Proprietário do Chalé
+      if (portalType === 'PROPRIETARIO') {
+        if (!passwordInput.trim()) {
+          toast({
+            title: 'Senha obrigatória',
+            description: 'Informe sua senha de acesso ao Portal do Proprietário.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        const matchedOwner = await authenticateHarmoniaOwner(loginInput, passwordInput);
+        if (matchedOwner) {
+          try {
+            sessionStorage.setItem('lessa_harmonia_owner_chale_id', String(matchedOwner.chaleId));
+          } catch {}
+          toast({
+            title: `Bem-vindo(a), ${(matchedOwner.ownerName || matchedOwner.customName).split(' ')[0]}!`,
+            description: `Redirecionando para o Portal do Proprietário (${matchedOwner.customName})...`,
+          });
+          window.location.href = `/proprietario?chale=${matchedOwner.chaleId}`;
+          return;
+        }
+        toast({
+          title: 'Acesso não encontrado',
+          description: 'Verifique seu CPF, e-mail ou número do cartão e a senha de acesso.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       let currentState = state;
 
       const findInState = (st: ClubDatabaseState) => {
@@ -1857,33 +1889,138 @@ const SocioPortal: React.FC = () => {
         })() : !subscription ? (
           <>
             {/* Login Card */}
-            <div className="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-8 mt-8">
-              {/* Seletor Associado vs Consultor */}
-              <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
-                <button
-                  type="button"
-                  onClick={() => setPortalType('ASSOCIADO')}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                    portalType === 'ASSOCIADO'
-                      ? 'bg-[#004d00] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+            <div
+              className={
+                portalType === 'PROPRIETARIO'
+                  ? 'max-w-md mx-auto bg-white rounded-3xl shadow-2xl border-2 border-amber-400/60 overflow-hidden mt-8'
+                  : 'max-w-md mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 mt-8'
+              }
+            >
+              {/* Seletor: Área do Associado | Consultores & Influencers | Proprietário do Chalé */}
+              <div
+                className={
+                  portalType === 'PROPRIETARIO'
+                    ? 'bg-[#01180d] p-2 border-b border-amber-400/20'
+                    : 'mb-6'
+                }
+              >
+                <div
+                  className={
+                    portalType === 'PROPRIETARIO'
+                      ? 'grid grid-cols-3 gap-1 rounded-xl bg-[#022b18] p-1'
+                      : 'grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1'
+                  }
                 >
-                  Área do Associado
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPortalType('CONSULTOR')}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                    portalType === 'CONSULTOR'
-                      ? 'bg-[#004d00] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Consultores & Influencers
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setPortalType('ASSOCIADO')}
+                    className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold leading-tight text-center transition-all cursor-pointer ${
+                      portalType === 'ASSOCIADO'
+                        ? 'bg-[#004d00] text-white shadow-sm'
+                        : portalType === 'PROPRIETARIO'
+                          ? 'text-emerald-100/75 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Área do Associado
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPortalType('CONSULTOR')}
+                    className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold leading-tight text-center transition-all cursor-pointer ${
+                      portalType === 'CONSULTOR'
+                        ? 'bg-[#004d00] text-white shadow-sm'
+                        : portalType === 'PROPRIETARIO'
+                          ? 'text-emerald-100/75 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Consultores & Influencers
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPortalType('PROPRIETARIO')}
+                    className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold leading-tight text-center transition-all cursor-pointer ${
+                      portalType === 'PROPRIETARIO'
+                        ? 'bg-amber-400 text-[#022112] shadow-sm font-black'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Proprietário do Chalé
+                  </button>
+                </div>
               </div>
 
+              {portalType === 'PROPRIETARIO' ? (
+                <>
+                  <div className="bg-gradient-to-r from-[#022112] to-[#063b21] p-6 text-center space-y-2 border-b border-amber-400/30">
+                    <img src={logo} alt="Balneário Lessa" className="h-14 mx-auto object-contain" />
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[10px] font-black uppercase tracking-widest">
+                      <Sparkles className="w-3 h-3" /> Coleção Fundadores • Chalés Harmonia
+                    </div>
+                    <h1 className="text-xl font-black text-white">Portal do Proprietário</h1>
+                    <p className="text-xs text-emerald-200/80">
+                      Gerencie ocupações, diárias, bloqueios de uso pessoal e repasses do seu Chalé Harmonia.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleLogin} className="p-6 space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700 block">
+                        CPF, E-mail ou Carteirinha
+                      </label>
+                      <Input
+                        value={loginInput}
+                        onChange={(e) => setLoginInput(e.target.value)}
+                        placeholder="Digite seu CPF, e-mail ou cartão..."
+                        required
+                        className="h-11"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700 block">Senha de Acesso</label>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? 'text' : 'password'}
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          placeholder="Sua senha do Portal do Proprietário"
+                          required
+                          className="h-11 pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          aria-label="Mostrar ou ocultar senha"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isLoggingIn}
+                      className="w-full h-11 bg-[#022112] hover:bg-[#063b21] text-amber-300 font-black uppercase tracking-wider rounded-xl cursor-pointer"
+                    >
+                      <KeyRound className="w-4 h-4 mr-2" />
+                      {isLoggingIn ? 'Entrando...' : 'Acessar Meu Chalé'}
+                    </Button>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                      <Link to="/chales" className="text-emerald-800 font-bold hover:underline flex items-center gap-1">
+                        <ArrowLeft className="w-3.5 h-3.5" /> Conhecer Chalés Harmonia
+                      </Link>
+                      <Link to="/" className="hover:underline">
+                        Site Principal
+                      </Link>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <>
               <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-5 mx-auto">
                 <CreditCard className="w-7 h-7" />
               </div>
@@ -1893,7 +2030,7 @@ const SocioPortal: React.FC = () => {
               <p className="text-sm text-center text-slate-600 mb-6">
                 {portalType === 'CONSULTOR'
                   ? 'Acesse suas vendas, acompanhe comissões em tempo real, copie seu link e gere QR Codes para divulgação.'
-                  : 'Acesse suas carteirinhas digitais, Portal do Proprietário de Chalé, mensalidades e contrato.'}
+                  : 'Acesse suas carteirinhas digitais com QR Code, envie sua foto 3×4, consulte mensalidades e baixe seu contrato assinado.'}
               </p>
 
               <form onSubmit={handleLogin} className="space-y-4">
@@ -1974,6 +2111,8 @@ const SocioPortal: React.FC = () => {
                   </Button>
                 </a>
               </div>
+                </>
+              )}
             </div>
 
           <div className="mt-6 max-w-md mx-auto bg-emerald-950 text-white rounded-3xl p-5 border border-emerald-500/30 shadow-lg space-y-3">
