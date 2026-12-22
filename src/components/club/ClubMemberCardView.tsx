@@ -81,6 +81,24 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
 
   const isHolder = member.role === 'TITULAR';
   const isCardActive = !locked && member.status === 'ACTIVE';
+  const isDarkTextYellowBg =
+    member.modalityCode === 'HARMONIA_CHALE' ||
+    member.modalityCode === 'PROPRIETARIO_HARMONIA' ||
+    String(member.frontCardUrl || '').includes('proprietario-frente') ||
+    String(member.frontCardUrl || '').includes('PLANOS labcard');
+  const resolvedFrontCardUrl =
+    member.modalityCode === 'HARMONIA_CHALE' || member.modalityCode === 'PROPRIETARIO_HARMONIA'
+      ? '/cards/proprietario-frente.png'
+      : member.frontCardUrl;
+  const resolvedBackCardUrl =
+    member.modalityCode === 'HARMONIA_CHALE' || member.modalityCode === 'PROPRIETARIO_HARMONIA'
+      ? '/cards/proprietario-verso.png'
+      : member.backCardUrl;
+  const labelColor = isDarkTextYellowBg ? '#064e3b' : 'rgba(255,255,255,0.85)';
+  const valueColor = isDarkTextYellowBg ? '#022112' : '#ffffff';
+  const planLabelColor = isDarkTextYellowBg ? '#064e3b' : '#fde047';
+  const planValueColor = isDarkTextYellowBg ? '#022112' : '#facc15';
+  const cardTextShadow = isDarkTextYellowBg ? 'none' : '0 2px 4px rgba(0,0,0,0.5)';
 
   const cardValidity = React.useMemo(() => {
     if (member.expirationDate) {
@@ -635,7 +653,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
           >
             {/* Imagem de Fundo Oficial do Plano */}
             <img
-              src={member.frontCardUrl}
+              src={resolvedFrontCardUrl}
               alt={member.modalityName}
               crossOrigin="anonymous"
               className="absolute inset-0 w-full h-full object-fill pointer-events-none"
@@ -666,7 +684,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
                 width: '24.6%',
                 height: '56.5%',
                 borderRadius: '12px',
-                border: '3px solid #f7e600',
+                border: isDarkTextYellowBg ? '3px solid #064e3b' : '3px solid #f7e600',
                 backgroundColor: '#005c14',
                 overflow: 'hidden',
                 zIndex: 10,
@@ -728,7 +746,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(5.5px, 1.6cqw, 9.5px)',
-                  color: 'rgba(255,255,255,0.85)',
+                  color: labelColor,
                   fontWeight: 700,
                   lineHeight: 1.05,
                   letterSpacing: '0.04em',
@@ -741,14 +759,14 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(8.5px, 2.9cqw, 17px)',
-                  color: '#ffffff',
+                  color: valueColor,
                   fontWeight: 900,
                   lineHeight: 1.15,
                   textTransform: 'uppercase',
                   whiteSpace: 'nowrap',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                  textShadow: cardTextShadow,
                 }}
                 title={member.fullName}
               >
@@ -770,7 +788,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(5.5px, 1.6cqw, 9.5px)',
-                  color: 'rgba(255,255,255,0.85)',
+                  color: labelColor,
                   fontWeight: 700,
                   lineHeight: 1.05,
                   letterSpacing: '0.04em',
@@ -783,14 +801,14 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(8.5px, 2.85cqw, 16.5px)',
-                  color: '#ffffff',
+                  color: valueColor,
                   fontWeight: 900,
                   lineHeight: 1.15,
                   letterSpacing: '0.03em',
                   whiteSpace: 'nowrap',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                  textShadow: cardTextShadow,
                 }}
               >
                 {member.cpf || 'ISENTO / DEP.'}
@@ -811,7 +829,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(5px, 1.5cqw, 9px)',
-                  color: 'rgba(255,255,255,0.85)',
+                  color: labelColor,
                   fontWeight: 700,
                   lineHeight: 1.05,
                   letterSpacing: '0.04em',
@@ -824,14 +842,14 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(7.5px, 2.6cqw, 15.5px)',
-                  color: '#ffffff',
+                  color: valueColor,
                   fontWeight: 900,
                   lineHeight: 1.15,
                   letterSpacing: '0.03em',
                   whiteSpace: 'nowrap',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                  textShadow: cardTextShadow,
                 }}
               >
                 {member.cardNumber}
@@ -852,7 +870,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(5px, 1.5cqw, 9px)',
-                  color: 'rgba(255,255,255,0.85)',
+                  color: labelColor,
                   fontWeight: 700,
                   lineHeight: 1.05,
                   letterSpacing: '0.04em',
@@ -865,21 +883,21 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(7.5px, 2.6cqw, 15.5px)',
-                  color: '#ffffff',
+                  color: valueColor,
                   fontWeight: 900,
                   lineHeight: 1.15,
                   letterSpacing: '0.03em',
                   whiteSpace: 'nowrap',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                  textShadow: cardTextShadow,
                 }}
               >
                 {cardValidity}
               </div>
             </div>
 
-            {/* LINHA 2: PLANO (DIREITA COM DESTAQUE EM AMARELO - SEM CORTES) */}
+            {/* LINHA 2: PLANO (DIREITA) */}
             <div
               style={{
                 position: 'absolute',
@@ -893,7 +911,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: 'clamp(5px, 1.5cqw, 9px)',
-                  color: '#fde047',
+                  color: planLabelColor,
                   fontWeight: 800,
                   lineHeight: 1.05,
                   letterSpacing: '0.04em',
@@ -906,14 +924,14 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
               <div
                 style={{
                   fontSize: planFontSize,
-                  color: '#facc15',
+                  color: planValueColor,
                   fontWeight: 900,
                   lineHeight: 1.15,
                   textTransform: 'uppercase',
                   whiteSpace: 'nowrap',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.6)',
+                  textShadow: cardTextShadow,
                 }}
                 title={cleanPlanName}
               >
@@ -935,7 +953,7 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
             }}
           >
             <img
-              src={member.backCardUrl}
+              src={resolvedBackCardUrl}
               alt={`Verso ${member.modalityName}`}
               crossOrigin="anonymous"
               className="absolute inset-0 w-full h-full object-fill pointer-events-none"

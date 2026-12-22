@@ -31,6 +31,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDateBR } from '@/lib/club-service';
 import type { ClubMember, ClubSubscription } from '@/lib/club-types';
+import { ClubMemberCardView } from '@/components/club/ClubMemberCardView';
 import { loadMemberPermanentDocs, saveMemberPermanentDocs } from '@/lib/club-permanent-docs';
 import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
 import { CHALE_PACKAGES } from '@/lib/booking-types';
@@ -1200,8 +1201,8 @@ export default function ProprietarioPortal() {
                         cardNumber: subCode,
                         holderCardNumber: subCode,
                         qrToken: `LC-${subCode}`,
-                        frontCardUrl: '/cards/21.png',
-                        backCardUrl: '/cards/24.png',
+                        frontCardUrl: '/cards/proprietario-frente.png',
+                        backCardUrl: '/cards/proprietario-verso.png',
                         validityLabel: 'INDETERMINADO',
                         monthlyValue: 0,
                         status: 'ACTIVE',
@@ -1261,59 +1262,88 @@ export default function ProprietarioPortal() {
                   {(harmoniaClubSub.members || []).map((m) => (
                     <div
                       key={m.id}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className={m.role === 'TITULAR' ? 'bg-[#022112] text-amber-300 text-[10px]' : 'bg-emerald-100 text-emerald-900 text-[10px]'}>
-                            {m.role === 'TITULAR' ? 'TITULAR' : m.kinship || 'DEPENDENTE'}
-                          </Badge>
-                          <span className="text-xs font-black text-slate-900">{m.fullName}</span>
-                          <Badge variant="outline" className="border-emerald-400 text-emerald-800 text-[10px]">
-                            ATIVO · CORTESIA
-                          </Badge>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge className={m.role === 'TITULAR' ? 'bg-[#022112] text-amber-300 text-[10px]' : 'bg-emerald-100 text-emerald-900 text-[10px]'}>
+                              {m.role === 'TITULAR' ? 'TITULAR' : m.kinship || 'DEPENDENTE'}
+                            </Badge>
+                            <span className="text-xs font-black text-slate-900">{m.fullName}</span>
+                            <Badge variant="outline" className="border-emerald-400 text-emerald-800 text-[10px]">
+                              ATIVO · CORTESIA
+                            </Badge>
+                          </div>
+                          <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span>Cartão: <strong className="font-mono">{m.cardNumber}</strong></span>
+                            {m.cpf && <span>CPF: <strong className="font-mono">{m.cpf}</strong></span>}
+                            {m.birthDate && <span>Nascimento: <strong>{m.birthDate}</strong></span>}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
-                          <span>Cartão: <strong className="font-mono">{m.cardNumber}</strong></span>
-                          {m.cpf && <span>CPF: <strong className="font-mono">{m.cpf}</strong></span>}
-                          {m.birthDate && <span>Nascimento: <strong>{m.birthDate}</strong></span>}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {m.role !== 'TITULAR' && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={isSavingHarmoniaClub}
-                            onClick={async () => {
-                              if (isDemoMode) return;
-                              setIsSavingHarmoniaClub(true);
-                              try {
-                                const nowIso = new Date().toISOString();
-                                const updatedSub: ClubSubscription = {
-                                  ...harmoniaClubSub,
-                                  members: (harmoniaClubSub.members || []).filter((x) => x.id !== m.id),
-                                  updatedAt: nowIso,
-                                };
-                                const ok = await saveMemberPermanentDocs(
-                                  harmoniaClubSub.subscriptionCode,
-                                  updatedSub,
-                                  'OWNER_PORTAL_HARMONIA_REMOVE_DEP'
-                                );
-                                if (ok) {
-                                  setHarmoniaClubSub(updatedSub);
-                                  toast({ title: 'Familiar removido', description: `${m.fullName} foi removido do plano.` });
+                        <div className="flex items-center gap-2 shrink-0">
+                          {m.role !== 'TITULAR' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isSavingHarmoniaClub}
+                              onClick={async () => {
+                                if (isDemoMode) return;
+                                setIsSavingHarmoniaClub(true);
+                                try {
+                                  const nowIso = new Date().toISOString();
+                                  const updatedSub: ClubSubscription = {
+                                    ...harmoniaClubSub,
+                                    members: (harmoniaClubSub.members || []).filter((x) => x.id !== m.id),
+                                    updatedAt: nowIso,
+                                  };
+                                  const ok = await saveMemberPermanentDocs(
+                                    harmoniaClubSub.subscriptionCode,
+                                    updatedSub,
+                                    'OWNER_PORTAL_HARMONIA_REMOVE_DEP'
+                                  );
+                                  if (ok) {
+                                    setHarmoniaClubSub(updatedSub);
+                                    toast({ title: 'Familiar removido', description: `${m.fullName} foi removido do plano.` });
+                                  }
+                                } finally {
+                                  setIsSavingHarmoniaClub(false);
                                 }
-                              } finally {
-                                setIsSavingHarmoniaClub(false);
-                              }
-                            }}
-                            className="text-rose-700 border-rose-200 hover:bg-rose-50 text-xs cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 mr-1" /> Remover
-                          </Button>
-                        )}
+                              }}
+                              className="text-rose-700 border-rose-200 hover:bg-rose-50 text-xs cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 mr-1" /> Remover
+                            </Button>
+                          )}
+                        </div>
                       </div>
+                      <ClubMemberCardView
+                        member={{
+                          ...m,
+                          frontCardUrl: '/cards/proprietario-frente.png',
+                          backCardUrl: '/cards/proprietario-verso.png',
+                        }}
+                        onUpdatePhoto={async (memberId, photoDataUrl) => {
+                          if (isDemoMode) return;
+                          const nowIso = new Date().toISOString();
+                          const updatedSub: ClubSubscription = {
+                            ...harmoniaClubSub,
+                            members: (harmoniaClubSub.members || []).map((x) =>
+                              x.id === memberId ? { ...x, photoUrl: photoDataUrl } : x
+                            ),
+                            updatedAt: nowIso,
+                          };
+                          const ok = await saveMemberPermanentDocs(
+                            harmoniaClubSub.subscriptionCode,
+                            updatedSub,
+                            'OWNER_PORTAL_HARMONIA_PHOTO'
+                          );
+                          if (ok) {
+                            setHarmoniaClubSub(updatedSub);
+                            toast({ title: 'Foto atualizada na carteirinha!' });
+                          }
+                        }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -1394,8 +1424,8 @@ export default function ProprietarioPortal() {
                                 cardNumber: depCard,
                                 holderCardNumber: harmoniaClubSub.subscriptionCode,
                                 qrToken: `LC-${depCard}`,
-                                frontCardUrl: '/cards/13.png',
-                                backCardUrl: '/cards/24.png',
+                                frontCardUrl: '/cards/proprietario-frente.png',
+                                backCardUrl: '/cards/proprietario-verso.png',
                                 validityLabel: 'INDETERMINADO',
                                 monthlyValue: 0,
                                 status: 'ACTIVE',

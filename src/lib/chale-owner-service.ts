@@ -71,6 +71,7 @@ export interface HarmoniaOwnerRecord {
   ownerEmail: string;
   ownerPhone: string;
   pixKey: string;
+  photoUrl?: string;
   accessLogin: string; // CPF (dígitos ou formatado) ou e-mail
   accessPassword: string;
   allowThirdPartyRentals: boolean;
@@ -325,7 +326,7 @@ export async function authenticateHarmoniaOwner(
 
 export async function updateHarmoniaOwnerSettings(
   chaleId: number,
-  patch: Partial<Pick<HarmoniaOwnerRecord, 'customName' | 'allowThirdPartyRentals' | 'rates' | 'pixKey' | 'ownerPhone' | 'ownerEmail' | 'accessPassword'>>
+  patch: Partial<Pick<HarmoniaOwnerRecord, 'customName' | 'allowThirdPartyRentals' | 'rates' | 'pixKey' | 'photoUrl' | 'ownerPhone' | 'ownerEmail' | 'accessPassword'>>
 ): Promise<HarmoniaOwnerRecord> {
   const list = await fetchHarmoniaOwners();
   const current = list.find((o) => o.chaleId === chaleId);
