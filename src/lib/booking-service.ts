@@ -552,15 +552,27 @@ export async function getBookedChaleIds(
   const defaultUnavailable = [7, 8, 9, 10, 11, 12];
   
   try {
-    const [customDisabled, indeterminateOccupied, blockedDatesMap] = await Promise.all([
+    const [customDisabled, indeterminateOccupied, blockedDatesMap, harmoniaOwnersRaw] = await Promise.all([
       getGlobalSetting('disabled_chale_ids', defaultUnavailable),
       getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
-      getChaleBlockedDatesMap()
+      getChaleBlockedDatesMap(),
+      getGlobalSetting('harmonia_chales_owners_v1', [] as any[])
     ]);
+    const openHarmoniaBookingIds = new Set<number>(
+      Array.isArray(harmoniaOwnersRaw)
+        ? harmoniaOwnersRaw
+            .filter((o: any) => o?.status === 'OWNED' && Boolean(o?.allowThirdPartyRentals))
+            .map((o: any) => {
+              const cid = Number(o.chaleId);
+              return cid >= 1 && cid <= 12 ? cid + 6 : cid;
+            })
+            .filter((n: number) => !isNaN(n))
+        : []
+    );
     const bookedIds: number[] = [
       ...(Array.isArray(customDisabled)
-        ? customDisabled.map(Number).filter(n => !isNaN(n))
-        : [...defaultUnavailable]),
+        ? customDisabled.map(Number).filter(n => !isNaN(n) && !openHarmoniaBookingIds.has(n))
+        : defaultUnavailable.filter(n => !openHarmoniaBookingIds.has(n))),
       ...(Array.isArray(indeterminateOccupied)
         ? indeterminateOccupied.map(Number).filter(n => !isNaN(n))
         : [6]),
