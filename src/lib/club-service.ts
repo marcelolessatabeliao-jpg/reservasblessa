@@ -723,6 +723,9 @@ export const normalizeClientPlanName = (sub: ClubSubscription): string => {
   if (lower.includes('publicidade') || lower.includes('family publicidade')) {
     return 'Lessa Family Publicidade';
   }
+  if (lower.includes('lessa family')) {
+    return 'Lessa Family';
+  }
   if (lower.includes('servidor') || lower.includes('servidores')) {
     if (lower.includes('anual') || sub.billingCycle === 'ANNUAL') return 'Lessa Servidor Pass (Anual)';
     return 'Lessa Servidor Pass (Mensal)';
@@ -4133,10 +4136,15 @@ export const createClubSubscription = async (
   builtMembers.forEach((m) => {
     countsByModality[m.modalityName] = (countsByModality[m.modalityName] || 0) + 1;
   });
+  const modalityNames = Object.keys(countsByModality);
+  const isSingleLessaFamily =
+    modalityNames.length === 1 && modalityNames[0].toLowerCase().includes('lessa family');
   const summaryParts = Object.entries(countsByModality).map(([name, count]) => `${count}x ${name}`);
   const planSummaryLabel =
     builtMembers.length === 1
       ? `${builtMembers[0].planCycleLabel}`
+      : isSingleLessaFamily
+      ? `Lessa Family ${cycleSuffix}`
       : `Família Personalizado ${cycleSuffix}: ${summaryParts.join(' + ')}`;
 
   // Geração das Faturas / Cobranças conforme regras do Plano Anual vs Plano Mensal
