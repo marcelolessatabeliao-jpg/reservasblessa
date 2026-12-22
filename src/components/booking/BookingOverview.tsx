@@ -444,7 +444,7 @@ export function BookingOverview({
       { dedupeKey: `lead_booking_${Math.round((totals.total || 0) * 100)}` }
     );
 
-    if (!booking.entry.cpf || !isValidCPF(booking.entry.cpf)) {
+    if (method !== 'LOCAL' && (!booking.entry.cpf || !isValidCPF(booking.entry.cpf))) {
        setCpfError(true);
        const cpfEl = document.getElementById('booking-cpf-input');
        if (cpfEl) {
@@ -1885,7 +1885,7 @@ export function BookingOverview({
                       <Button
                         size="lg"
                         onClick={() => {
-                          if (!booking.entry.cpf || !isValidCPF(booking.entry.cpf)) {
+                          if (method !== 'LOCAL' && (!booking.entry.cpf || !isValidCPF(booking.entry.cpf))) {
                             setCpfError(true);
                             const cpfEl = document.getElementById('booking-cpf-input');
                             if (cpfEl) {
@@ -1939,6 +1939,35 @@ export function BookingOverview({
                           </span>
                           <span className="block text-sm sm:text-base md:text-lg font-black uppercase tracking-wide text-white truncate">
                             {saving && (activePaymentMethod === 'CREDIT_CARD' || activePaymentMethod === 'DEBIT_CARD') ? 'Processando Cartão...' : 'CARTÃO DÉBITO E CRÉDITO'}
+                          </span>
+                        </div>
+                      </Button>
+                    </div>
+
+                    {/* Botão CONFIRMAR COMPRA NO WHATSAPP (envia o resumo completo) */}
+                    <div className={cn(
+                      "mt-3 transition-opacity",
+                      hasSelectedChaleBooking && !isChaleTermsAccepted && "opacity-60"
+                    )}>
+                      <Button
+                        size="lg"
+                        onClick={() => handleAction('LOCAL')}
+                        disabled={saving}
+                        className="min-h-[4.75rem] py-3 px-5 rounded-2xl bg-gradient-to-b from-[#16a34a] to-[#15803d] hover:from-[#15803d] hover:to-[#166534] text-white font-black flex items-center justify-center gap-3 sm:gap-4 shadow-xl active:scale-[0.98] transition-all border-2 border-emerald-300 cursor-pointer w-full"
+                      >
+                        <div className="p-2 bg-white/15 rounded-xl border border-white/25 shrink-0 flex items-center justify-center">
+                          {saving && !activePaymentMethod ? (
+                            <Loader2 className="h-6 w-6 animate-spin text-white" />
+                          ) : (
+                            <MessageCircle className="h-6 w-6 text-white" />
+                          )}
+                        </div>
+                        <div className="text-left leading-tight min-w-0">
+                          <span className="inline-block bg-white/20 text-white font-black text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
+                            📲 Enviar resumo da reserva
+                          </span>
+                          <span className="block text-sm sm:text-base md:text-lg font-black uppercase tracking-wide text-white">
+                            {saving && !activePaymentMethod ? 'Abrindo WhatsApp...' : 'CONFIRMAR COMPRA NO WHATSAPP'}
                           </span>
                         </div>
                       </Button>
