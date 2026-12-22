@@ -48,7 +48,7 @@ import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
 import { getBookedChaleIds, getGlobalSetting, getChaleBlockedDatesMap, isChaleBlockedForRange, CHALE_OFFICIAL_BLOCKED_DATES } from '@/lib/booking-service';
-import { HarmoniaOwnerRecord, fetchHarmoniaOwners } from '@/lib/chale-owner-service';
+import { HarmoniaOwnerRecord, fetchHarmoniaOwners, toHarmoniaChaleId } from '@/lib/chale-owner-service';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { format, addDays } from 'date-fns';
@@ -354,17 +354,17 @@ function ChaleSelectorInner({
     const blockedSet = new Set([
       ...bookedChaleIds,
       ...maintenanceChaleIds.filter((id) => {
-        const ho = harmoniaOwners.find((o) => o.chaleId === id);
+        const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
         return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
       }),
       ...indeterminateOccupiedIds,
       ...disabledChaleIds.filter((id) => {
-        const ho = harmoniaOwners.find((o) => o.chaleId === id);
+        const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
         return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
       }),
     ]);
     for (let hid = 7; hid <= 18; hid++) {
-      const ho = harmoniaOwners.find((o) => o.chaleId === hid);
+      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(hid));
       if (!(ho?.status === 'OWNED' && ho.allowThirdPartyRentals)) {
         blockedSet.add(hid);
       }
@@ -662,7 +662,7 @@ function ChaleSelectorInner({
 
   // Toggle de seleção de múltiplos chalés
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
-    const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
+    const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
     const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
     if (unitId >= 7 && unitId <= 18 && !isHarmoniaOpen) {
       toast({
@@ -794,7 +794,7 @@ function ChaleSelectorInner({
   // Status de ocupação para cada chalé
   const getUnitStatus = (unitId: number) => {
     if (unitId >= 7 && unitId <= 18) {
-      const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === unitId);
+      const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
       const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
       if (!isHarmoniaOpen) {
         return {
@@ -820,7 +820,7 @@ function ChaleSelectorInner({
     const isHarmoniaOpen =
       unitId >= 7 &&
       unitId <= 18 &&
-      Boolean(harmoniaOwners.find((o) => o.chaleId === unitId && o.status === 'OWNED' && o.allowThirdPartyRentals));
+      Boolean(harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId) && o.status === 'OWNED' && o.allowThirdPartyRentals));
     const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
@@ -1682,7 +1682,7 @@ function ChaleSelectorInner({
                       Chalé {String(unit.id).padStart(2, '0')}
                     </span>
                     {isHarmoniaCategory && (() => {
-                      const ho = harmoniaOwners.find((o) => o.chaleId === unit.id);
+                      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unit.id));
                       if (ho?.status === 'OWNED' && ho.customName) {
                         return (
                           <span className="text-[10px] font-bold text-amber-300/90 block truncate mt-0.5">

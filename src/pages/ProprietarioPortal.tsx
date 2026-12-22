@@ -48,6 +48,7 @@ import {
   fetchHarmoniaBookings,
   fetchHarmoniaOwners,
   setHarmoniaBlockedDates,
+  toBookingChaleUnitId,
   updateHarmoniaOwnerSettings,
 } from '@/lib/chale-owner-service';
 import { ptBR } from 'date-fns/locale';
@@ -121,7 +122,7 @@ export default function ProprietarioPortal() {
         loadMemberPermanentDocs(subCode).catch(() => null),
       ]);
       setBookings(allBookings);
-      setBlockedDates(blockedMap[targetOwner.chaleId] || []);
+      setBlockedDates(blockedMap[toBookingChaleUnitId(targetOwner.chaleId)] || []);
       setHarmoniaClubSub(clubRec ? (clubRec as ClubSubscription) : null);
     } finally {
       setIsLoadingData(false);

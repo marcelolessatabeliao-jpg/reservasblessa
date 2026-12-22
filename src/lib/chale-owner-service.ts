@@ -3,6 +3,12 @@ import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap } from '
 import { RuntimeHarmoniaRateConfig, setRuntimeHarmoniaOwnerRates } from '@/lib/booking-types';
 
 export const HARMONIA_CHALE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
+export const toBookingChaleUnitId = (harmoniaChaleId: number): number =>
+  harmoniaChaleId >= 1 && harmoniaChaleId <= 12 ? harmoniaChaleId + 6 : harmoniaChaleId;
+
+export const toHarmoniaChaleId = (bookingUnitId: number): number =>
+  bookingUnitId >= 7 && bookingUnitId <= 18 ? bookingUnitId - 6 : bookingUnitId;
 export const HARMONIA_ADMIN_FEE_PCT = 25; // 25% taxa administrativa do Balneário Lessa
 const OWNERS_SETTING_KEY = 'harmonia_chales_owners_v1';
 const LOCAL_CACHE_KEY = 'lessa_harmonia_owners_v1';
@@ -200,7 +206,7 @@ const syncRuntimeRatesFromOwners = (owners: HarmoniaOwnerRecord[]) => {
   const map: Record<number, RuntimeHarmoniaRateConfig> = {};
   owners.forEach((o) => {
     if (o.status === 'OWNED' && o.allowThirdPartyRentals && o.rates) {
-      map[o.chaleId] = {
+      map[toBookingChaleUnitId(o.chaleId)] = {
         thursday: o.rates.thursday,
         friday: o.rates.friday,
         saturday: o.rates.saturday,
@@ -424,10 +430,8 @@ export async function fetchHarmoniaBookings(
           : [];
 
       const matchingUnits = unitIds.filter((id) => {
-        if (chaleId) return id === chaleId;
-        if (!HARMONIA_CHALE_IDS.includes(id as any)) return false;
-        if (id >= 7) return true;
-        return ownersById.get(id)?.status === 'OWNED' && meta.package_type === 'harmonia';
+        if (chaleId) return id === toBookingChaleUnitId(chaleId);
+        return id >= 7 && id <= 18;
       });
       if (matchingUnits.length === 0) return;
 
@@ -440,7 +444,7 @@ export async function fetchHarmoniaBookings(
       const isPaid = paidStatuses.has(orderStatusStr);
 
       matchingUnits.forEach((uId) => {
-        const owner = ownersById.get(uId);
+        const owner = ownersById.get(toHarmoniaChaleId(uId));
         const payout = owner?.payouts?.find((p) => p.orderId === order.id);
         const rawGuestNames = Array.isArray(meta.guest_names)
           ? meta.guest_names.map(String).filter(Boolean)
@@ -487,7 +491,8 @@ export async function fetchHarmoniaBookings(
 export async function setHarmoniaBlockedDates(chaleId: number, dates: string[]): Promise<boolean> {
   const currentMap = await getChaleBlockedDatesMap();
   const cleanDates = Array.from(new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort();
-  const nextMap = { ...currentMap, [chaleId]: cleanDates };
+  const bookingUnitId = toBookingChaleUnitId(chaleId);
+  const nextMap = { ...currentMap, [bookingUnitId]: cleanDates };
   return updateGlobalSetting('chale_blocked_dates', nextMap);
 }
 
