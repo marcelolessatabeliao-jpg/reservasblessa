@@ -505,42 +505,68 @@ export default function ProprietarioPortal() {
           </div>
         )}
         {/* Card Resumo do Chalé */}
-        <div className="bg-white rounded-3xl border-2 border-emerald-200 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className={owner.allowThirdPartyRentals ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}>
-                {owner.allowThirdPartyRentals
-                  ? '● Aberto p/ Locações de Terceiros'
-                  : '● Uso Pessoal Exclusivo'}
-              </Badge>
-              <Badge variant="outline" className="border-slate-300 text-slate-700 font-bold text-xs">
-                Taxa Administrativa Balneário: {HARMONIA_ADMIN_FEE_PCT}% (Asaas → Repasse 75%)
-              </Badge>
+        <div className="bg-gradient-to-br from-white via-emerald-50/40 to-amber-50/30 rounded-3xl border-2 border-emerald-500/70 shadow-md p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className={owner.allowThirdPartyRentals ? 'bg-emerald-700 text-white border border-emerald-900/20' : 'bg-amber-500 text-slate-950 border border-amber-700/20'}>
+                  {owner.allowThirdPartyRentals
+                    ? '● Aberto p/ Locações de Terceiros'
+                    : '● Uso Pessoal Exclusivo'}
+                </Badge>
+                <Badge variant="outline" className="border-2 border-emerald-300 bg-white text-emerald-950 font-bold text-xs">
+                  Taxa Administrativa Balneário: {HARMONIA_ADMIN_FEE_PCT}% (Asaas → Repasse 75%)
+                </Badge>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-emerald-950">{owner.customName}</h2>
+              <p className="text-xs font-semibold text-slate-700">
+                Diárias configuradas: Qui {formatCurrency(owner.rates.thursday)} · Sex {formatCurrency(owner.rates.friday)} · Sáb {formatCurrency(owner.rates.saturday)} · Dom {formatCurrency(owner.rates.sunday)}
+              </p>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">{owner.customName}</h2>
-            <p className="text-xs text-slate-600">
-              Diárias configuradas: Qui {formatCurrency(owner.rates.thursday)} · Sex {formatCurrency(owner.rates.friday)} · Sáb {formatCurrency(owner.rates.saturday)} · Dom {formatCurrency(owner.rates.sunday)}
-            </p>
+
+            <div className="grid grid-cols-3 gap-2.5 shrink-0">
+              <div className="rounded-2xl bg-white border-2 border-slate-300 px-3.5 py-2.5 text-center shadow-xs">
+                <span className="text-[10px] font-black uppercase text-slate-600 block">Bruto Asaas</span>
+                <span className="text-sm sm:text-base font-black text-slate-900">
+                  {formatCurrency(financialSummary.grossTotal)}
+                </span>
+              </div>
+              <div className="rounded-2xl bg-amber-50 border-2 border-amber-400 px-3.5 py-2.5 text-center shadow-xs">
+                <span className="text-[10px] font-black uppercase text-amber-900 block">A Receber (75%)</span>
+                <span className="text-sm sm:text-base font-black text-amber-950">
+                  {formatCurrency(financialSummary.pendingPayoutTotal)}
+                </span>
+              </div>
+              <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-500 px-3.5 py-2.5 text-center shadow-xs">
+                <span className="text-[10px] font-black uppercase text-emerald-900 block">Já Repassado</span>
+                <span className="text-sm sm:text-base font-black text-emerald-800">
+                  {formatCurrency(financialSummary.paidOutTotal)}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 shrink-0">
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-center">
-              <span className="text-[10px] font-bold uppercase text-slate-500 block">Bruto Asaas</span>
-              <span className="text-sm sm:text-base font-black text-slate-900">
-                {formatCurrency(financialSummary.grossTotal)}
-              </span>
+          {/* Dados Cadastrais do Proprietário */}
+          <div className="pt-3 border-t-2 border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+            <div className="bg-white/90 rounded-xl border border-emerald-200 px-3 py-2">
+              <span className="text-[10px] font-black uppercase text-emerald-800 block">Proprietário</span>
+              <span className="font-bold text-slate-900 truncate block">{owner.ownerName || '—'}</span>
             </div>
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-center">
-              <span className="text-[10px] font-bold uppercase text-amber-800 block">A Receber (75%)</span>
-              <span className="text-sm sm:text-base font-black text-amber-900">
-                {formatCurrency(financialSummary.pendingPayoutTotal)}
-              </span>
+            <div className="bg-white/90 rounded-xl border border-emerald-200 px-3 py-2">
+              <span className="text-[10px] font-black uppercase text-emerald-800 block">CPF / Login</span>
+              <span className="font-bold text-slate-900 truncate block">{owner.ownerCpf || owner.accessLogin || '—'}</span>
             </div>
-            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-center">
-              <span className="text-[10px] font-bold uppercase text-emerald-800 block">Já Repassado</span>
-              <span className="text-sm sm:text-base font-black text-emerald-700">
-                {formatCurrency(financialSummary.paidOutTotal)}
-              </span>
+            <div className="bg-white/90 rounded-xl border border-emerald-200 px-3 py-2">
+              <span className="text-[10px] font-black uppercase text-emerald-800 block">WhatsApp</span>
+              <span className="font-bold text-slate-900 truncate block">{owner.ownerPhone || '—'}</span>
+            </div>
+            <div className="bg-white/90 rounded-xl border border-emerald-200 px-3 py-2">
+              <span className="text-[10px] font-black uppercase text-emerald-800 block">E-mail</span>
+              <span className="font-bold text-slate-900 truncate block">{owner.ownerEmail || '—'}</span>
+            </div>
+            <div className="bg-amber-50/80 rounded-xl border border-amber-300 px-3 py-2">
+              <span className="text-[10px] font-black uppercase text-amber-900 block">Chave PIX (75%)</span>
+              <span className="font-bold text-slate-900 truncate block">{owner.pixKey || '—'}</span>
             </div>
           </div>
         </div>
@@ -556,26 +582,26 @@ export default function ProprietarioPortal() {
           }}
           className="space-y-4"
         >
-          <TabsList className="grid grid-cols-2 sm:grid-cols-5 h-auto gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
-            <TabsTrigger value="ocupacoes" className="rounded-xl py-2.5 text-xs font-black uppercase">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-5 h-auto gap-1.5 bg-emerald-950/5 p-1.5 rounded-2xl border-2 border-emerald-300 shadow-sm">
+            <TabsTrigger value="ocupacoes" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <Users className="w-3.5 h-3.5 mr-1.5" /> Ocupações ({bookings.length})
             </TabsTrigger>
-            <TabsTrigger value="diarias" className="rounded-xl py-2.5 text-xs font-black uppercase">
+            <TabsTrigger value="diarias" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <DollarSign className="w-3.5 h-3.5 mr-1.5" /> Diárias & Nome
             </TabsTrigger>
-            <TabsTrigger value="bloqueios" className="rounded-xl py-2.5 text-xs font-black uppercase">
+            <TabsTrigger value="bloqueios" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <Lock className="w-3.5 h-3.5 mr-1.5" /> Uso Pessoal / Bloqueios
             </TabsTrigger>
-            <TabsTrigger value="pagamentos" className="rounded-xl py-2.5 text-xs font-black uppercase">
+            <TabsTrigger value="pagamentos" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <Wallet className="w-3.5 h-3.5 mr-1.5" /> Pagamentos & Repasses
             </TabsTrigger>
-            <TabsTrigger value="carteirinhas" className="rounded-xl py-2.5 text-xs font-black uppercase">
+            <TabsTrigger value="carteirinhas" className="rounded-xl py-2.5 text-xs font-black uppercase data-[state=active]:bg-[#022112] data-[state=active]:text-amber-300 data-[state=active]:shadow-sm">
               <CreditCard className="w-3.5 h-3.5 mr-1.5" /> Carteirinhas ({harmoniaClubSub?.members?.length || 0}/6)
             </TabsTrigger>
           </TabsList>
 
           {/* 1. OCUPAÇÕES & HÓSPEDES */}
-          <TabsContent value="ocupacoes" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <TabsContent value="ocupacoes" className="bg-white rounded-3xl border-2 border-emerald-300 shadow-sm p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-black text-slate-900">Ocupações & Dados dos Hóspedes</h3>
@@ -653,7 +679,7 @@ export default function ProprietarioPortal() {
           </TabsContent>
 
           {/* 2. DIÁRIAS & NOME DO CHALÉ */}
-          <TabsContent value="diarias" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
+          <TabsContent value="diarias" className="bg-white rounded-3xl border-2 border-emerald-300 shadow-sm p-5 sm:p-6 space-y-5">
             <div>
               <h3 className="text-base font-black text-slate-900">Configuração do Chalé, Nome & Valores das Diárias</h3>
               <p className="text-xs text-slate-500">
@@ -949,7 +975,7 @@ export default function ProprietarioPortal() {
           </TabsContent>
 
           {/* 3. DIAS DE BLOQUEIO / USO PESSOAL */}
-          <TabsContent value="bloqueios" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <TabsContent value="bloqueios" className="bg-white rounded-3xl border-2 border-emerald-300 shadow-sm p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-black text-slate-900">Dias de Bloqueio / Uso Pessoal</h3>
@@ -1120,7 +1146,7 @@ export default function ProprietarioPortal() {
           </TabsContent>
 
           {/* 4. PAGAMENTOS & REPASSES */}
-          <TabsContent value="pagamentos" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
+          <TabsContent value="pagamentos" className="bg-white rounded-3xl border-2 border-emerald-300 shadow-sm p-5 sm:p-6 space-y-5">
             <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-black text-emerald-950 uppercase">
@@ -1210,38 +1236,38 @@ export default function ProprietarioPortal() {
             </div>
           </TabsContent>
 
-          {/* 5. CARTEIRINHAS LESSA HARMONIA (CORTESIA 6 FAMILIARES) */}
-          <TabsContent value="carteirinhas" className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* 5. CARTEIRINHAS PASSAPORTE FAMÍLIA FUNDADORA (CORTESIA 6 FAMILIARES) */}
+          <TabsContent value="carteirinhas" className="bg-white rounded-3xl border-2 border-emerald-400 shadow-md p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b-2 border-emerald-100">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base font-black text-slate-900">
-                    Plano Lessa Harmonia (Proprietário)
+                  <h3 className="text-base sm:text-lg font-black text-emerald-950">
+                    Passaporte Família Fundadora
                   </h3>
                   <Badge className="bg-emerald-700 text-white text-[10px] font-black uppercase">
+                    Lazer Familiar · Titular + 5 pessoas
+                  </Badge>
+                  <Badge className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
                     Cortesia · R$ 0,00
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
-                  Benefício exclusivo para proprietários dos chalés: <strong>até 6 familiares com carteirinha</strong> (Titular + 5 dependentes) para acesso ao <strong>Parque e Chalé</strong>, sem cobrança de mensalidade.
-                </p>
-                <p className="text-[11px] text-amber-700 font-medium mt-1">
-                  * A arte personalizada dos cartões será atualizada em breve no sistema.
+                <p className="text-xs text-slate-700 mt-1">
+                  Benefício exclusivo para proprietários dos chalés: <strong>Lazer Familiar — Titular + 5 pessoas</strong> (até 6 familiares com carteirinha para acesso ao <strong>Parque e Chalé</strong>, sem cobrança de mensalidade).
                 </p>
               </div>
-              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-900 font-black text-xs px-3 py-1">
+              <Badge variant="outline" className="border-2 border-emerald-400 bg-emerald-50 text-emerald-950 font-black text-xs px-3 py-1">
                 {harmoniaClubSub?.members?.length || 0} / 6 familiares
               </Badge>
             </div>
 
             {isLoadingHarmoniaClub ? (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
-                Carregando carteirinhas Lessa Harmonia...
+              <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                Carregando carteirinhas Passaporte Família Fundadora...
               </div>
             ) : !harmoniaClubSub ? (
-              <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/50 p-6 text-center space-y-3">
+              <div className="rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 p-6 text-center space-y-3">
                 <p className="text-xs text-slate-700">
-                  Seu plano cortesia <strong>Lessa Harmonia (Proprietário)</strong> ainda não foi ativado para o <strong>{owner.customName}</strong>.
+                  Seu plano cortesia <strong>Passaporte Família Fundadora (Titular + 5 pessoas)</strong> ainda não foi ativado para o <strong>{owner.customName}</strong>.
                 </p>
                 <Button
                   disabled={isSavingHarmoniaClub}
@@ -1260,8 +1286,8 @@ export default function ProprietarioPortal() {
                         subscriptionId: subId,
                         role: 'TITULAR',
                         modalityCode: 'HARMONIA_CHALE',
-                        modalityName: 'Lessa Harmonia (Proprietário)',
-                        planCycleLabel: 'Lessa Harmonia (Proprietário) - Cortesia',
+                        modalityName: 'Passaporte Família Fundadora',
+                        planCycleLabel: 'Lazer Familiar • Titular + 5 pessoas',
                         fullName: owner.ownerName || owner.customName,
                         cpf: owner.ownerCpf || '',
                         phone: owner.ownerPhone || '',
@@ -1290,7 +1316,7 @@ export default function ProprietarioPortal() {
                         status: 'ACTIVE',
                         monthlyEquivalent: 0,
                         totalContractValue: 0,
-                        planSummaryLabel: 'Lessa Harmonia (Proprietário)',
+                        planSummaryLabel: 'Passaporte Família Fundadora',
                         validityLabel: 'INDETERMINADO',
                         startDate: nowIso.slice(0, 10),
                         endDate: '2035-12-31',
@@ -1298,7 +1324,7 @@ export default function ProprietarioPortal() {
                         members: [titularMember],
                         invoices: [],
                         visits: [],
-                        notes: `Plano Cortesia Lessa Harmonia exclusivo Proprietário Chalé ${owner.chaleId} (${owner.customName}) — até 6 familiares`,
+                        notes: `Passaporte Família Fundadora (Lazer Familiar — Titular + 5 pessoas) exclusivo Proprietário Chalé ${owner.chaleId} (${owner.customName})`,
                         origin: 'SITE_ADMIN',
                         isModifiedFromSeed: true,
                         createdAt: nowIso,
@@ -1308,8 +1334,8 @@ export default function ProprietarioPortal() {
                       if (ok) {
                         setHarmoniaClubSub(newSub);
                         toast({
-                          title: 'Plano Lessa Harmonia ativado!',
-                          description: 'Agora você pode cadastrar até 5 dependentes (6 familiares no total).',
+                          title: 'Passaporte Família Fundadora ativado!',
+                          description: 'Agora você pode cadastrar até 5 dependentes (Titular + 5 pessoas).',
                         });
                       }
                     } finally {
@@ -1319,7 +1345,7 @@ export default function ProprietarioPortal() {
                   className="bg-[#022112] hover:bg-[#05351e] text-amber-300 font-black cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 mr-1.5" />
-                  {isSavingHarmoniaClub ? 'Ativando...' : 'Ativar Plano Cortesia Lessa Harmonia (6 familiares)'}
+                  {isSavingHarmoniaClub ? 'Ativando...' : 'Ativar Passaporte Família Fundadora (Titular + 5 pessoas)'}
                 </Button>
               </div>
             ) : (
@@ -1329,7 +1355,7 @@ export default function ProprietarioPortal() {
                   {(harmoniaClubSub.members || []).map((m) => (
                     <div
                       key={m.id}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                      className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50/40 to-white p-4 space-y-3 shadow-xs"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-1">
@@ -1482,8 +1508,8 @@ export default function ProprietarioPortal() {
                                 subscriptionId: harmoniaClubSub.id,
                                 role: 'DEPENDENTE',
                                 modalityCode: 'HARMONIA_CHALE',
-                                modalityName: 'Lessa Harmonia (Proprietário)',
-                                planCycleLabel: 'Lessa Harmonia (Proprietário) - Cortesia',
+                                modalityName: 'Passaporte Família Fundadora',
+                                planCycleLabel: 'Lazer Familiar • Titular + 5 pessoas',
                                 fullName: newDepName.trim(),
                                 cpf: newDepCpf.trim(),
                                 birthDate: newDepBirthDate.trim() || undefined,
