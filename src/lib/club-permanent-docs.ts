@@ -424,6 +424,16 @@ async function executeSaveMemberPermanentDocs(
   const isExplicitRestore = actionLabel.startsWith('RESTORE_V');
   const isExplicitRemoveAttachment =
     actionLabel === 'REMOVE_ATTACHMENT' || actionLabel === 'DELETE_DOC_PANEL';
+  const isExplicitDocReset =
+    isExplicitRestore ||
+    isExplicitRemoveAttachment ||
+    actionLabel === 'DOC_REJECT' ||
+    actionLabel === 'DOC_REVOKE' ||
+    actionLabel === 'DOC_SINGLE_REJECT' ||
+    actionLabel === 'UPLOAD_DOC_PANEL' ||
+    actionLabel === 'SOCIO_DOC_UPLOAD' ||
+    actionLabel === 'SOCIO_SAVE_DEPENDENT' ||
+    actionLabel === 'VERIFY_DOC';
   const isExplicitInvoiceAction =
     actionLabel === 'ADMIN_DELETE_INVOICE' ||
     actionLabel === 'ADMIN_EDIT_INVOICES' ||
@@ -494,14 +504,50 @@ async function executeSaveMemberPermanentDocs(
                   : isRealAttachmentUrl(em.photoUrl)
                   ? em.photoUrl
                   : m.photoUrl || em.photoUrl;
+                const mergedMemberAtts = mergeAttachmentsLists(m.attachments, em.attachments);
+                const wasApprovedInDb =
+                  em.documentVerified === true || em.documentStatus === 'APROVADO';
+                const hasAnyProofAfterMerge =
+                  isRealAttachmentUrl(docProofUrl) || mergedMemberAtts.length > 0;
+                const uploadedBrandNewProof =
+                  Boolean(m.documentProofUrl) &&
+                  Boolean(em.documentProofUrl) &&
+                  m.documentProofUrl !== em.documentProofUrl;
+                const preserveApprovedDoc =
+                  !isExplicitDocReset &&
+                  wasApprovedInDb &&
+                  hasAnyProofAfterMerge &&
+                  !uploadedBrandNewProof &&
+                  m.documentStatus !== 'REJEITADO';
+
                 return {
                   ...m,
                   photoUrl,
                   documentProofUrl: docProofUrl,
                   documentProofName: m.documentProofName || em.documentProofName,
-                  attachments: mergeAttachmentsLists(m.attachments, em.attachments),
+                  attachments: mergedMemberAtts,
+                  ...(preserveApprovedDoc
+                    ? {
+                        documentVerified: true,
+                        documentStatus: 'APROVADO' as const,
+                        documentRejectionReason: undefined,
+                        documentVerifiedAt: m.documentVerifiedAt || em.documentVerifiedAt,
+                        documentVerifiedBy: m.documentVerifiedBy || em.documentVerifiedBy || 'Administrador',
+                      }
+                    : {}),
                 };
               });
+            }
+
+            if (
+              !isExplicitDocReset &&
+              actionLabel !== 'VEHICLE_STICKER_UPLOAD' &&
+              actionLabel !== 'VEHICLE_STICKER_REJECT' &&
+              (existingPayload as any).vehicleStickerStatus === 'APROVADO' &&
+              (finalPayload as any).vehicleStickerStatus !== 'REJEITADO'
+            ) {
+              (finalPayload as any).vehicleStickerStatus = 'APROVADO';
+              (finalPayload as any).vehicleStickerRejectionReason = undefined;
             }
           }
 
