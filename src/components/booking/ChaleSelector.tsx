@@ -1195,7 +1195,7 @@ function ChaleSelectorInner({
             {/* CAMPO DE SAÍDA */}
             <div className="space-y-1.5">
               <label className="text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs font-black text-slate-900 block uppercase tracking-tighter sm:tracking-tight whitespace-nowrap truncate">
-                📅 Dia de Saída ({stayPricing.hasSunday ? 'Check-out chalé 12h • Parque até 17h' : 'Check-out às 12h'}):
+                📅 Dia de Saída ({outDay === 0 ? 'Check-out chalé 12h • Parque até 17h' : 'Check-out às 12h'}):
               </label>
 
               <Popover open={isCheckOutCalendarOpen} onOpenChange={setIsCheckOutCalendarOpen}>
@@ -1273,7 +1273,7 @@ function ChaleSelectorInner({
                     </div>
                     <div className="flex items-start gap-1.5 text-amber-300">
                       <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">Check-out às 12h · Domingo: Day Use no parque incluso até 17h</span>
+                      <span className="leading-tight">Check-out às 12h (Segunda: parque fechado, saída até 12h; Domingo: parque até 17h)</span>
                     </div>
 
                     <button
