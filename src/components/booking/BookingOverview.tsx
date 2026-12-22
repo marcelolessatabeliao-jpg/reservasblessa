@@ -565,7 +565,8 @@ export function BookingOverview({
           booking.chale.checkOutDate,
           booking.chale.chaleOccupancies,
           booking.chale.chaleIds,
-          booking.chale.childrenAges
+          booking.chale.childrenAges,
+          booking.chale.chaleKids
         );
         const chalePrice = calculateChaleTotal(
           booking.chale.packageType,
@@ -578,7 +579,8 @@ export function BookingOverview({
           booking.chale.checkOutDate,
           booking.chale.chaleOccupancies,
           booking.chale.chaleIds,
-          booking.chale.childrenAges
+          booking.chale.childrenAges,
+          booking.chale.chaleKids
         );
         const chaleSiteNet = chaleGross > chalePrice
           ? chalePrice
@@ -1222,7 +1224,8 @@ export function BookingOverview({
             booking.chale.checkOutDate,
             booking.chale.chaleOccupancies,
             activeIds,
-            booking.chale.childrenAges
+            booking.chale.childrenAges,
+            booking.chale.chaleKids
           );
 
           const chaleGrossPrice = calculateChaleGrossTotal(
@@ -1234,7 +1237,8 @@ export function BookingOverview({
             booking.chale.checkOutDate,
             booking.chale.chaleOccupancies,
             activeIds,
-            booking.chale.childrenAges
+            booking.chale.childrenAges,
+            booking.chale.chaleKids
           );
 
           const chaleSiteNet = chaleGrossPrice > chalePrice

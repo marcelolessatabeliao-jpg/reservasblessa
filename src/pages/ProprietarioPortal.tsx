@@ -94,6 +94,8 @@ export default function ProprietarioPortal() {
   const [packageRatesDraft, setPackageRatesDraft] = useState<Record<string, HarmoniaPackageRateEntry>>({
     ...DEFAULT_HARMONIA_PACKAGE_RATES,
   });
+  const [kidUnder11Draft, setKidUnder11Draft] = useState<number>(50);
+  const [kid12PlusDraft, setKid12PlusDraft] = useState<number>(100);
   const [blockRangeStart, setBlockRangeStart] = useState('');
   const [blockRangeEnd, setBlockRangeEnd] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
@@ -143,6 +145,8 @@ export default function ProprietarioPortal() {
       saturday: rec.rates.saturday,
       sunday: rec.rates.sunday,
     });
+    setKidUnder11Draft(rec.rates.kidUnder11PerNight ?? 50);
+    setKid12PlusDraft(rec.rates.kid12PlusPerNight ?? 100);
     setPackageRatesDraft({
       ...DEFAULT_HARMONIA_PACKAGE_RATES,
       ...(rec.rates.packages || {}),
@@ -246,6 +250,8 @@ export default function ProprietarioPortal() {
           friday: Math.max(100, Number(packageRatesDraft['diaria-sex-sab']?.casal || ratesDraft.friday) || 440),
           saturday: Math.max(100, Number(packageRatesDraft['diaria-sab-dom']?.casal || ratesDraft.saturday) || 470),
           sunday: Math.max(100, Number(packageRatesDraft['diaria-dom-seg']?.casal || ratesDraft.sunday) || 320),
+          kidUnder11PerNight: Math.max(0, Number(kidUnder11Draft) || 0),
+          kid12PlusPerNight: Math.max(0, Number(kid12PlusDraft) || 0),
           packages: packageRatesDraft,
         },
       });
@@ -810,6 +816,47 @@ export default function ProprietarioPortal() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Adicionais de Crianças por Noite */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <h4 className="text-[11px] font-black uppercase tracking-wider text-emerald-800">
+                Adicionais de Crianças (Valor por Noite)
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                  <div>
+                    <div className="text-xs font-black text-slate-900">Criança até 11 anos</div>
+                    <div className="text-[10px] text-slate-500">Valor cobrado por noite de hospedagem</div>
+                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={kidUnder11Draft}
+                    onChange={(e) => setKidUnder11Draft(Math.max(0, Number(e.target.value)))}
+                    className="bg-white font-black text-sm h-9"
+                  />
+                  <div className="text-[10px] text-slate-500">
+                    Líq. 75%: <strong className="text-emerald-700">{formatCurrency(kidUnder11Draft * (1 - HARMONIA_ADMIN_FEE_PCT / 100))}</strong>
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                  <div>
+                    <div className="text-xs font-black text-slate-900">Criança 12+ anos</div>
+                    <div className="text-[10px] text-slate-500">Valor cobrado por noite de hospedagem</div>
+                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={kid12PlusDraft}
+                    onChange={(e) => setKid12PlusDraft(Math.max(0, Number(e.target.value)))}
+                    className="bg-white font-black text-sm h-9"
+                  />
+                  <div className="text-[10px] text-slate-500">
+                    Líq. 75%: <strong className="text-emerald-700">{formatCurrency(kid12PlusDraft * (1 - HARMONIA_ADMIN_FEE_PCT / 100))}</strong>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end">

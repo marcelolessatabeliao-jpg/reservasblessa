@@ -319,7 +319,8 @@ export function useBooking() {
         booking.chale.checkOutDate,
         booking.chale.chaleOccupancies,
         effectiveIds,
-        booking.chale.childrenAges
+        booking.chale.childrenAges,
+        booking.chale.chaleKids
       );
       chaleGrossTotal = calculateChaleGrossTotal(
         booking.chale.packageType,
@@ -330,7 +331,8 @@ export function useBooking() {
         booking.chale.checkOutDate,
         booking.chale.chaleOccupancies,
         effectiveIds,
-        booking.chale.childrenAges
+        booking.chale.childrenAges,
+        booking.chale.chaleKids
       );
     }
 

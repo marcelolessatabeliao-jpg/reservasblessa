@@ -30,6 +30,9 @@ import {
   CHALE_RULES, 
   CHALE_UNITS,
   calculateChaleTotal,
+  calculateChaleGrossTotal,
+  getChaleKidNightRates,
+  getHarmoniaUnitPriceOverride,
   formatCurrency,
   isOperatingDay,
   isHolidayDate,
@@ -660,14 +663,25 @@ function ChaleSelectorInner({
     if (onUpdateVisitDate) onUpdateVisitDate(inDate);
   };
 
+  const getUnitDisplayName = (unitId: number) => {
+    if (unitId >= 7 && unitId <= 18) {
+      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
+      if (ho?.status === 'OWNED' && ho.customName?.trim()) {
+        return ho.customName.trim();
+      }
+    }
+    return `Chalé ${String(unitId).padStart(2, '0')}`;
+  };
+
   // Toggle de seleção de múltiplos chalés
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
     const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
     const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
+    const unitLabel = getUnitDisplayName(unitId);
     if (unitId >= 7 && unitId <= 18 && !isHarmoniaOpen) {
       toast({
         title: "Chalé Indisponível",
-        description: `O Chalé ${String(unitId).padStart(2, '0')} (${harmoniaOwner?.customName || 'Harmonia — Coleção Fundadores'}) está indisponível para reservas online no momento.`,
+        description: `${unitLabel} (${harmoniaOwner?.status === 'OWNED' ? 'Uso pessoal' : 'Harmonia — Coleção Fundadores'}) está indisponível para reservas online no momento.`,
         variant: "destructive"
       });
       return;
@@ -676,8 +690,8 @@ function ChaleSelectorInner({
       toast({
         title: isMaintenance ? "Chalé em Manutenção" : "Chalé Ocupado",
         description: isMaintenance
-          ? `O Chalé ${String(unitId).padStart(2, '0')} está temporariamente bloqueado para manutenção. Por favor, escolha outro chalé livre.`
-          : `O Chalé ${String(unitId).padStart(2, '0')} está ocupado neste período. Por favor, escolha outro chalé livre.`,
+          ? `${unitLabel} está temporariamente bloqueado para manutenção. Por favor, escolha outro chalé livre.`
+          : `${unitLabel} está ocupado neste período. Por favor, escolha outro chalé livre.`,
         variant: "destructive"
       });
       return;
@@ -738,7 +752,7 @@ function ChaleSelectorInner({
 
     toast({
       title: updated.includes(unitId) ? "Chalé Selecionado!" : "Chalé Removido",
-      description: `${updated.length} chalé(s) na reserva: ${updated.map(id => `Chalé ${String(id).padStart(2, '0')}`).join(', ')}.`,
+      description: `${updated.length} chalé(s) na reserva: ${updated.map(id => getUnitDisplayName(id)).join(', ')}.`,
     });
   };
 
@@ -824,20 +838,23 @@ function ChaleSelectorInner({
     const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
-    const isParkClosedRange = isParkClosedDate(formattedDate) || (isDateBlocked && !isChristmasBlocked);
+    const isOwnerBlocked = unitId >= 7 && unitId <= 18 && isDateBlocked && !isChristmasBlocked && !isParkClosedDate(formattedDate);
+    const isParkClosedRange = isParkClosedDate(formattedDate) || (isDateBlocked && !isChristmasBlocked && !isOwnerBlocked);
     if (isGlobalMaintenance || isDateBlocked) {
       return {
         isOccupied: true,
         isMaintenance: true,
         isHarmoniaUnavailable: false,
-        badge: isGlobalMaintenance ? 'Manutenção' : isChristmasBlocked ? 'Natal (Bloqueado)' : isParkClosedRange ? 'Balneário Fechado' : 'Indisponível',
+        badge: isGlobalMaintenance ? 'Manutenção' : isChristmasBlocked ? 'Natal (Bloqueado)' : isOwnerBlocked ? 'Indisponível' : isParkClosedRange ? 'Balneário Fechado' : 'Indisponível',
         subtext: isGlobalMaintenance
           ? 'Bloqueado p/ manutenção'
           : isChristmasBlocked
             ? 'Fechado para chalés em 24 e 25/12 (Natal)'
-            : isParkClosedRange
-              ? 'Balneário fechado nesta data'
-              : 'Indisponível nestas datas',
+            : isOwnerBlocked
+              ? 'Bloqueado pelo proprietário'
+              : isParkClosedRange
+                ? 'Balneário fechado nesta data'
+                : 'Indisponível nestas datas',
         color: 'bg-amber-500 text-slate-950 border-amber-400'
       };
     }
@@ -907,10 +924,12 @@ function ChaleSelectorInner({
     return `Hospedagem Personalizada (${stayPricing.nightsCount} Noite${stayPricing.nightsCount > 1 ? 's' : ''})`;
   }, [isComboSexDomActive, isComboQuiSabActive, isComboSabSegActive, isComboQuiDomActive, isComboSexSegActive, isComboQuiSegActive, inDay, outDay, diffNights, stayPricing.nightsCount]);
 
+  const activePackageKey = (chale.packageType || 'combo-2n-sex-dom') as ChalePackageType;
+
   // Cálculo do total ativo com ocupação por chalé (apenas quando houver chalé selecionado)
   const calculatedTotal = chaletsCount > 0
     ? calculateChaleTotal(
-        chale.packageType || 'combo-2n-sex-dom',
+        activePackageKey,
         currentAdults,
         chale.childrenCount || 0,
         getPrice,
@@ -920,25 +939,27 @@ function ChaleSelectorInner({
         checkOutActive,
         chaleOccupancies,
         selectedChaleUnits,
-        chale.childrenAges
+        chale.childrenAges,
+        chale.chaleKids
       )
     : 0;
 
   // Valor bruto (sem desconto) de acordo com a modalidade (individual ou casal) de cada chalé selecionado
   const selectedGrossTotal = useMemo(() => {
     if (chaletsCount === 0) return 0;
-    let gross = 0;
-    selectedChaleUnits.forEach(id => {
-      const isCasal = (chaleOccupancies[id] || 'casal') !== 'individual';
-      gross += isCasal ? stayPricing.totalCasalGross : stayPricing.totalIndividualGross;
-    });
-    const kidsList = chale.childrenAges || [];
-    kidsList.forEach(age => {
-      const rate = age === '12plus' ? 100 : 50;
-      gross += rate * Math.max(1, stayPricing.nightsCount);
-    });
-    return gross;
-  }, [selectedChaleUnits, chaleOccupancies, chaletsCount, stayPricing.totalCasalGross, stayPricing.totalIndividualGross, stayPricing.nightsCount, chale.childrenAges]);
+    return calculateChaleGrossTotal(
+      activePackageKey,
+      currentAdults,
+      chale.childrenCount || 0,
+      chaletsCount,
+      checkInActive,
+      checkOutActive,
+      chaleOccupancies,
+      selectedChaleUnits,
+      chale.childrenAges,
+      chale.chaleKids
+    );
+  }, [activePackageKey, currentAdults, chale.childrenCount, chaletsCount, checkInActive, checkOutActive, chaleOccupancies, selectedChaleUnits, chale.childrenAges, chale.chaleKids, harmoniaOwners]);
 
   const childrenAges = chale.childrenAges || [];
 
@@ -1601,7 +1622,7 @@ function ChaleSelectorInner({
               </span>
               {chaletsCount > 0 && (
                 <span className="text-[10.5px] sm:text-[11px] font-black text-slate-950 bg-amber-400 border border-amber-500 px-2.5 sm:px-3 py-1 rounded-xl shadow-xs shrink-0 max-w-full truncate">
-                  ✓ {chaletsCount} {chaletsCount === 1 ? 'Chalé Selecionado' : 'Chalés Selecionados'}: {selectedChaleUnits.map(id => `Chalé ${String(id).padStart(2, '0')}`).join(', ')}
+                  ✓ {chaletsCount} {chaletsCount === 1 ? 'Chalé Selecionado' : 'Chalés Selecionados'}: {selectedChaleUnits.map(id => getUnitDisplayName(id)).join(', ')}
                 </span>
               )}
             </div>
@@ -1668,7 +1689,8 @@ function ChaleSelectorInner({
 
                   <div>
                     <span className={cn(
-                      "font-black text-base uppercase tracking-tight block font-sans",
+                      "font-black uppercase tracking-tight block font-sans leading-tight",
+                      isHarmoniaCategory ? "text-sm sm:text-base" : "text-base",
                       isHarmoniaUnavailable
                         ? "text-amber-200/90"
                         : isMaintenance
@@ -1679,19 +1701,8 @@ function ChaleSelectorInner({
                               ? "text-slate-950"
                               : "text-white group-hover:text-amber-300"
                     )}>
-                      Chalé {String(unit.id).padStart(2, '0')}
+                      {getUnitDisplayName(unit.id)}
                     </span>
-                    {isHarmoniaCategory && (() => {
-                      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unit.id));
-                      if (ho?.status === 'OWNED' && ho.customName) {
-                        return (
-                          <span className="text-[10px] font-bold text-amber-300/90 block truncate mt-0.5">
-                            {ho.customName}
-                          </span>
-                        );
-                      }
-                      return null;
-                    })()}
                   </div>
 
                   <div className="pt-2">
@@ -1847,11 +1858,14 @@ function ChaleSelectorInner({
 
               const stayNights = Math.max(1, stayPricing?.nightsCount || 1);
               const isComboStay = stayNights >= 2;
-              const kidUnder11Price = isComboStay ? (stayNights * 45) : (stayNights * 50);
-              const kid12PlusPrice = isComboStay ? (stayNights * 90) : (stayNights * 100);
+              const kidRates = getChaleKidNightRates(chaleId);
+              const kidUnder11Price = kidRates.isCustom ? (stayNights * kidRates.under11) : (isComboStay ? (stayNights * 45) : (stayNights * 50));
+              const kid12PlusPrice = kidRates.isCustom ? (stayNights * kidRates.plus12) : (isComboStay ? (stayNights * 90) : (stayNights * 100));
 
               // Preço específico deste chalé (adulto conforme ocupação casal/individual + crianças deste chalé)
-              const chaleAdultPrice = isChaleCasal ? stayPricing.totalCasal : stayPricing.totalIndividual;
+              const occMode = isChaleCasal ? 'casal' : 'individual';
+              const ownerAdultOverride = getHarmoniaUnitPriceOverride(chaleId, activePackageKey, occMode, stayNights, checkInActive, checkOutActive);
+              const chaleAdultPrice = ownerAdultOverride !== null ? ownerAdultOverride : (isChaleCasal ? stayPricing.totalCasal : stayPricing.totalIndividual);
               const chaleKidsPrice = kidsList.reduce((acc, age) => {
                 return acc + (age === '12plus' ? kid12PlusPrice : kidUnder11Price);
               }, 0);
@@ -1880,7 +1894,7 @@ function ChaleSelectorInner({
                       </div>
                       <div>
                         <span className="text-xs font-black uppercase text-slate-950 block">
-                          Chalé {String(chaleId).padStart(2, '0')} • Alvenaria Tradicional
+                          {getUnitDisplayName(chaleId)} • {chaleId >= 7 ? 'Chalé Harmonia' : 'Alvenaria Tradicional'}
                         </span>
                         <span className="text-[10px] font-bold text-emerald-800">
                           {isChaleCasal ? 'Casal (2 Adultos)' : 'Individual (1 Adulto)'}
@@ -2134,7 +2148,7 @@ function ChaleSelectorInner({
                 {chaletsCount > 0 ? (
                   <>
                     <span className="text-[10px] font-bold text-emerald-300 uppercase block">
-                      {stayPricing.discountPct > 0 ? (
+                      {selectedGrossTotal > calculatedTotal ? (
                         <span>De <span className="line-through text-emerald-400/80">{formatCurrency(selectedGrossTotal)}</span> com 10% OFF:</span>
                       ) : (
                         'Valor Total da Hospedagem:'
@@ -2163,21 +2177,24 @@ function ChaleSelectorInner({
               <div className="pt-2.5 border-t border-emerald-700/80 space-y-1.5 text-xs">
                 {selectedChaleUnits.map((id) => {
                   const isCasal = (chaleOccupancies[id] || 'casal') !== 'individual';
+                  const occMode = isCasal ? 'casal' : 'individual';
                   const kidsForThis = chaleKidsMap[id] || [];
                   const stayNights = Math.max(1, stayPricing.nightsCount || 1);
                   const isComboStay = stayNights >= 2;
-                  const adultGross = isCasal ? stayPricing.totalCasalGross : stayPricing.totalIndividualGross;
-                  const adultNet = isCasal ? stayPricing.totalCasal : stayPricing.totalIndividual;
+                  const ownerAdultOverride = getHarmoniaUnitPriceOverride(id, activePackageKey, occMode, stayNights, checkInActive, checkOutActive);
+                  const adultGross = ownerAdultOverride !== null ? ownerAdultOverride : (isCasal ? stayPricing.totalCasalGross : stayPricing.totalIndividualGross);
+                  const adultNet = ownerAdultOverride !== null ? ownerAdultOverride : (isCasal ? stayPricing.totalCasal : stayPricing.totalIndividual);
+                  const kidRates = getChaleKidNightRates(id);
 
                   return (
                     <div key={`summary-chale-${id}`} className="bg-emerald-950/70 border border-emerald-800/80 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-black text-amber-300 uppercase">
-                          🏡 Chalé {String(id).padStart(2, '0')}:
+                          🏡 {getUnitDisplayName(id)}:
                         </span>
                         <span className="font-bold text-white">
                           Modalidade {isCasal ? 'Casal (2 Adultos)' : 'Individual (1 Adulto)'}:{' '}
-                          {isComboStay ? (
+                          {adultGross > adultNet ? (
                             <span>
                               De <span className="line-through text-emerald-300/70">{formatCurrency(adultGross)}</span> por <strong className="text-amber-300">{formatCurrency(adultNet)}</strong>
                             </span>
@@ -2189,13 +2206,15 @@ function ChaleSelectorInner({
                           <span className="font-bold text-emerald-200">
                             · Adicionais ({kidsForThis.length} Criança{kidsForThis.length > 1 ? 's' : ''}):{' '}
                             {kidsForThis.map((age, kIdx) => {
-                              const kGross = (age === '12plus' ? 100 : 50) * stayNights;
-                              const kNet = (age === '12plus' ? (isComboStay ? 90 : 100) : (isComboStay ? 45 : 50)) * stayNights;
+                              const kGross = (age === '12plus' ? kidRates.plus12 : kidRates.under11) * stayNights;
+                              const kNet = kidRates.isCustom
+                                ? kGross
+                                : (age === '12plus' ? (isComboStay ? 90 : 100) : (isComboStay ? 45 : 50)) * stayNights;
                               const label = age === '12plus' ? '12+ anos' : 'até 11 anos';
                               return (
                                 <span key={kIdx}>
                                   {kIdx > 0 ? ' + ' : ''}1 Criança ({label}):{' '}
-                                  {isComboStay ? (
+                                  {kGross > kNet ? (
                                     <span>De <span className="line-through text-emerald-300/70">{formatCurrency(kGross)}</span> por <strong className="text-amber-300">{formatCurrency(kNet)}</strong></span>
                                   ) : (
                                     <strong className="text-amber-300">{formatCurrency(kNet)}</strong>
