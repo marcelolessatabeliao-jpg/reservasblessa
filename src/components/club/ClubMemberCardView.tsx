@@ -660,37 +660,40 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
             />
 
             {/* Moldura da Foto 3x4 do Associado */}
-            <div
-              onClick={() => {
-                if (locked) return;
-                if (!onUpdatePhoto) return;
-                if (member.photoUrl) {
-                  handleOpenRepositionEditor();
-                } else {
-                  fileInputRef.current?.click();
-                }
-              }}
-              title={
-                locked
-                  ? (lockReason || 'Carteirinha bloqueada aguardando ativação do plano')
-                  : onUpdatePhoto
-                  ? 'Clique para enviar ou reposicionar a foto de perfil do sócio'
-                  : member.fullName
-              }
-              style={{
-                position: 'absolute',
-                left: '2.9%',
-                top: '5.5%',
-                width: '24.6%',
-                height: '56.5%',
-                borderRadius: '12px',
-                border: isDarkTextYellowBg ? '3px solid #064e3b' : '3px solid #f7e600',
-                backgroundColor: '#005c14',
-                overflow: 'hidden',
-                zIndex: 10,
-              }}
-              className={!locked && onUpdatePhoto ? 'cursor-pointer group' : ''}
-            >
+            {(() => {
+              const isProprietarioArt = resolvedFrontCardUrl.includes('proprietario-frente');
+              return (
+                <div
+                  onClick={() => {
+                    if (locked) return;
+                    if (!onUpdatePhoto) return;
+                    if (member.photoUrl) {
+                      handleOpenRepositionEditor();
+                    } else {
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  title={
+                    locked
+                      ? (lockReason || 'Carteirinha bloqueada aguardando ativação do plano')
+                      : onUpdatePhoto
+                      ? 'Clique para enviar ou reposicionar a foto de perfil do sócio'
+                      : member.fullName
+                  }
+                  style={{
+                    position: 'absolute',
+                    left: isProprietarioArt ? '4.44%' : '2.9%',
+                    top: isProprietarioArt ? '3.86%' : '5.5%',
+                    width: isProprietarioArt ? '20.12%' : '24.6%',
+                    height: isProprietarioArt ? '45.13%' : '56.5%',
+                    borderRadius: '12px',
+                    border: isDarkTextYellowBg ? '3px solid #064e3b' : '3px solid #f7e600',
+                    backgroundColor: '#005c14',
+                    overflow: 'hidden',
+                    zIndex: 10,
+                  }}
+                  className={!locked && onUpdatePhoto ? 'cursor-pointer group' : ''}
+                >
               {member.photoUrl ? (
                 <img
                   src={member.photoUrl}
@@ -706,7 +709,9 @@ export const ClubMemberCardView: React.FC<ClubMemberCardViewProps> = ({
                   </span>
                 </div>
               )}
-            </div>
+                </div>
+              );
+            })()}
 
             {/* QR Code Dinâmico de Verificação Cadastral */}
             <div

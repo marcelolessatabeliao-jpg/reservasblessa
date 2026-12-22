@@ -223,7 +223,7 @@ export default function ProprietarioPortal() {
       applyOwnerState(DEMO_HARMONIA_OWNER, true);
       return;
     }
-    const savedId = Number(sessionStorage.getItem(SESSION_KEY_CHALE) || searchParams.get('chale') || 0);
+    const savedId = Number(searchParams.get('chale') || sessionStorage.getItem(SESSION_KEY_CHALE) || 0);
     if (!savedId) return;
     fetchHarmoniaOwners().then((list) => {
       const found = list.find((o) => o.chaleId === savedId && o.status === 'OWNED');
@@ -1381,6 +1381,7 @@ export default function ProprietarioPortal() {
                         visits: [],
                         notes: `Passaporte Família Fundadora (Lazer Familiar — Titular + 5 pessoas) exclusivo Proprietário Chalé ${owner.chaleId} (${owner.customName})`,
                         origin: 'SITE_ADMIN',
+                        portalPassword: owner.accessPassword,
                         isModifiedFromSeed: true,
                         createdAt: nowIso,
                         updatedAt: nowIso,

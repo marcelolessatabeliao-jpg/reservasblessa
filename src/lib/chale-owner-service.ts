@@ -353,7 +353,13 @@ export async function authenticateHarmoniaOwner(
     const loginDigits = cleanDigits(o.accessLogin);
     const emailMatch = o.ownerEmail.trim().toLowerCase() === qRaw || o.accessLogin.trim().toLowerCase() === qRaw;
     const cpfMatch = Boolean(qDigits && (cpfDigits === qDigits || loginDigits === qDigits));
-    const cardMatch = qRaw === String(o.chaleId) || qRaw === `chale${o.chaleId}`;
+    const cardCode007 = String(toBookingChaleUnitId(o.chaleId)).padStart(3, '0');
+    const legacyCardCode = `harmonia-chale-${String(o.chaleId).padStart(2, '0')}`;
+    const cardMatch =
+      qRaw === String(o.chaleId) ||
+      qRaw === `chale${o.chaleId}` ||
+      qRaw === cardCode007 ||
+      qRaw === legacyCardCode;
     return (emailMatch || cpfMatch || cardMatch) && o.accessPassword === pwd;
   });
 

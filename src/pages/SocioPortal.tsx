@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { generateStrongPassword, validateStrongPassword } from '@/lib/password-utils';
+import { authenticateHarmoniaOwner } from '@/lib/chale-owner-service';
 import {
   CreditCard,
   FileText,
@@ -918,7 +919,23 @@ const SocioPortal: React.FC = () => {
         return;
       }
 
-      // 2. Acesso do Associado (E-mail, CPF ou Carteirinha + Senha)
+      // 2. Verifica se é Proprietário de Chalé Harmonia (CPF, E-mail ou Cartão 007..018 / HARMONIA-CHALE-XX + Senha)
+      if (portalType === 'ASSOCIADO' && passwordInput.trim()) {
+        const matchedOwner = await authenticateHarmoniaOwner(loginInput, passwordInput);
+        if (matchedOwner) {
+          try {
+            sessionStorage.setItem('lessa_harmonia_owner_chale_id', String(matchedOwner.chaleId));
+          } catch {}
+          toast({
+            title: `Bem-vindo(a), ${(matchedOwner.ownerName || matchedOwner.customName).split(' ')[0]}!`,
+            description: `Redirecionando para o Portal do Proprietário (${matchedOwner.customName})...`,
+          });
+          window.location.href = `/proprietario?chale=${matchedOwner.chaleId}`;
+          return;
+        }
+      }
+
+      // 3. Acesso do Associado (E-mail, CPF ou Carteirinha + Senha)
       if (memberMatches.length === 0) {
         toast({
           title: 'Cadastro não localizado',
@@ -928,6 +945,17 @@ const SocioPortal: React.FC = () => {
         return;
       }
       const foundSub = memberMatches[0].subscription;
+      const isHarmoniaOwnerSub =
+        foundSub.members?.some((m) => m.modalityCode === 'HARMONIA_CHALE' || m.modalityCode === 'PROPRIETARIO_HARMONIA') ||
+        /^HARMONIA-CHALE-|^0(0[7-9]|1[0-8])$/.test(String(foundSub.subscriptionCode || ''));
+      if (isHarmoniaOwnerSub) {
+        toast({
+          title: 'Acesso do Proprietário de Chalé',
+          description: 'Senha incorreta ou não informada. Digite a senha cadastrada na compra do seu chalé.',
+          variant: 'destructive',
+        });
+        return;
+      }
 
       if (!passwordInput.trim()) {
         toast({
@@ -1865,7 +1893,7 @@ const SocioPortal: React.FC = () => {
               <p className="text-sm text-center text-slate-600 mb-6">
                 {portalType === 'CONSULTOR'
                   ? 'Acesse suas vendas, acompanhe comissões em tempo real, copie seu link e gere QR Codes para divulgação.'
-                  : 'Acesse suas carteirinhas digitais com QR Code, envie sua foto 3x4, consulte mensalidades e baixe seu contrato assinado.'}
+                  : 'Acesse suas carteirinhas digitais, Portal do Proprietário de Chalé, mensalidades e contrato.'}
               </p>
 
               <form onSubmit={handleLogin} className="space-y-4">

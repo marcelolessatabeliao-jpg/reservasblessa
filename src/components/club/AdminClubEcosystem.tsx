@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { AsaasAuditDialog } from '@/components/club/AsaasAuditDialog';
+import { fetchHarmoniaOwners, HarmoniaOwnerRecord } from '@/lib/chale-owner-service';
 import {
   Users,
   ShieldAlert,
@@ -1156,6 +1157,31 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
   const [clientToDelete, setClientToDelete] = useState<ClubSubscription | null>(null);
 
   const [clubNotificationsTrigger, setClubNotificationsTrigger] = useState(0);
+  const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
+  useEffect(() => {
+    fetchHarmoniaOwners().then(setHarmoniaOwners).catch(() => {});
+  }, []);
+
+  const getHarmoniaOwnerForSub = (sub: ClubSubscription | null): HarmoniaOwnerRecord | undefined => {
+    if (!sub) return undefined;
+    const code = String(sub.subscriptionCode || '').trim().toUpperCase();
+    const isHarmonia =
+      sub.members?.some((m) => m.modalityCode === 'HARMONIA_CHALE' || m.modalityCode === 'PROPRIETARIO_HARMONIA') ||
+      /^HARMONIA-CHALE-|^0(0[7-9]|1[0-8])$/.test(code);
+    if (!isHarmonia) return undefined;
+    const legacyMatch = code.match(/^HARMONIA-CHALE-(\d+)$/);
+    if (legacyMatch) {
+      const cid = Number(legacyMatch[1]);
+      return harmoniaOwners.find((o) => o.chaleId === cid);
+    }
+    const unitMatch = code.match(/^0(0[7-9]|1[0-8])$/);
+    if (unitMatch) {
+      const cid = Number(code) - 6;
+      return harmoniaOwners.find((o) => o.chaleId === cid);
+    }
+    const cpfDigits = cleanDigits(sub.holderCpf);
+    return harmoniaOwners.find((o) => o.status === 'OWNED' && cleanDigits(o.ownerCpf) === cpfDigits);
+  };
   useEffect(() => {
     const handler = () => setClubNotificationsTrigger((v) => v + 1);
     window.addEventListener('admin_notifications_updated', handler);
@@ -14231,11 +14257,16 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                     type="button"
                     size="sm"
                     onClick={() => {
+                      const matchedOwner = getHarmoniaOwnerForSub(selectedSubForDetail);
+                      if (matchedOwner) {
+                        window.open(`/proprietario?chale=${matchedOwner.chaleId}`, '_blank');
+                        return;
+                      }
                       const cardOrCpf = selectedSubForDetail.subscriptionCode || selectedSubForDetail.holderCpf;
                       window.open(`/socio?card=${encodeURIComponent(cardOrCpf)}&direct=1`, '_blank');
                     }}
                     className="h-8 bg-[#004d00] hover:bg-emerald-900 text-white font-black text-xs w-full sm:w-auto shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                    title="Entrar diretamente no Painel do Usuário (Portal do Sócio)"
+                    title="Entrar diretamente no Painel do Usuário"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> Entrar no Painel do Usuário
                   </Button>
@@ -23675,13 +23706,26 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
 
                   {/* BOX CREDENCIAIS DE ACESSO AO PORTAL */}
                   {(() => {
-                    const access = getMemberAccessMessage(selectedSubForDetail);
+                    const baseAccess = getMemberAccessMessage(selectedSubForDetail);
+                    const matchedOwner = getHarmoniaOwnerForSub(selectedSubForDetail);
+                    const effectivePassword = matchedOwner?.accessPassword || selectedSubForDetail.portalPassword || baseAccess.password;
+                    const effectiveLogin = matchedOwner?.accessLogin || baseAccess.login || baseAccess.loginUser || selectedSubForDetail.holderEmail || selectedSubForDetail.holderCpf;
+                    const access = matchedOwner
+                      ? {
+                          ...baseAccess,
+                          login: effectiveLogin,
+                          password: effectivePassword,
+                          whatsappUrl: `https://wa.me/${cleanDigits(selectedSubForDetail.holderPhone || matchedOwner.ownerPhone)}?text=${encodeURIComponent(
+                            `Olá, ${matchedOwner.ownerName || selectedSubForDetail.holderName}! Seguem seus dados de acesso ao Portal do Proprietário (${matchedOwner.customName}):\n\n🔗 Link: https://balneariolessa.com.br/proprietario\n👤 Login: ${effectiveLogin}\n🔑 Senha: ${effectivePassword}`
+                          )}`,
+                        }
+                      : baseAccess;
                     return (
                       <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 space-y-3">
                         <div className="flex items-center gap-2">
                           <Sparkles className="w-4 h-4 text-emerald-700" />
                           <h4 className="text-xs font-black uppercase text-emerald-900 tracking-wider">
-                            Dados de Acesso ao Portal do Associado
+                            {matchedOwner ? 'Dados de Acesso ao Portal do Proprietário' : 'Dados de Acesso ao Portal do Associado'}
                           </h4>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -23690,7 +23734,9 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             <span className="font-black text-slate-800 break-all">{access.login || access.loginUser || selectedSubForDetail.holderEmail || selectedSubForDetail.holderCpf}</span>
                           </div>
                           <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
-                            <span className="text-[10px] uppercase font-bold text-slate-500 block">Senha Padrão (Nascimento)</span>
+                            <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                              {matchedOwner ? 'Senha Cadastrada na Compra' : 'Senha Padrão (Nascimento)'}
+                            </span>
                             <span className="font-mono font-black text-emerald-700">{access.password}</span>
                           </div>
                           <div className="bg-white p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between gap-2">
@@ -23745,6 +23791,11 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                           <Button
                             type="button"
                             onClick={() => {
+                              const matchedOwner = getHarmoniaOwnerForSub(selectedSubForDetail);
+                              if (matchedOwner) {
+                                window.open(`/proprietario?chale=${matchedOwner.chaleId}`, '_blank');
+                                return;
+                              }
                               const cardOrCpf = selectedSubForDetail.subscriptionCode || selectedSubForDetail.holderCpf;
                               window.open(`/socio?card=${encodeURIComponent(cardOrCpf)}&direct=1`, '_blank');
                             }}
