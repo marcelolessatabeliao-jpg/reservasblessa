@@ -1808,42 +1808,78 @@ function ChaleSelectorInner({
                   </div>
 
                   <div className="space-y-2.5">
-                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <div>
-                        <span className="text-[10.5px] font-black uppercase text-slate-700 block">
-                          Modalidade de Ocupação:
-                        </span>
-                        <span className="text-[9.5px] text-slate-800 font-bold block mt-0.5">
-                          {isChaleCasal ? 'Acomoda até 2 adultos' : 'Acomoda 1 adulto'}
-                        </span>
+                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                          <span className="text-[10.5px] font-black uppercase text-slate-700 block">
+                            Modalidade de Ocupação:
+                          </span>
+                          <span className="text-[9.5px] text-slate-800 font-bold block mt-0.5">
+                            {isChaleCasal ? 'Acomoda até 2 adultos' : 'Acomoda 1 adulto'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 sm:w-64 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleChaleMode(chaleId, 'casal')}
+                            className={cn(
+                              "py-2 px-2.5 rounded-xl text-center transition-all border-2 cursor-pointer select-none",
+                              isChaleCasal
+                                ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs font-black"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
+                            )}
+                          >
+                            <span className="font-black text-xs">👥 Casal</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleChaleMode(chaleId, 'individual')}
+                            className={cn(
+                              "py-2 px-2.5 rounded-xl text-center transition-all border-2 cursor-pointer select-none",
+                              !isChaleCasal
+                                ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs font-black"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
+                            )}
+                          >
+                            <span className="font-black text-xs">👤 Individual</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 sm:w-64 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleChaleMode(chaleId, 'casal')}
-                          className={cn(
-                            "py-2 px-2.5 rounded-xl text-center transition-all border-2 cursor-pointer select-none",
-                            isChaleCasal
-                              ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs font-black"
-                              : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
-                          )}
-                        >
-                          <span className="font-black text-xs">👥 Casal</span>
-                        </button>
+                      <div data-chale-names-box="true" className="pt-2.5 border-t border-emerald-100 space-y-2 bg-emerald-50/40 p-3 rounded-xl border border-emerald-200/70">
+                        <span className="text-[11px] font-black uppercase text-emerald-950 flex items-center gap-1.5">
+                          <span>✍️</span> Adultos — {unitLabel}:
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-bold text-slate-800 block">
+                              Adulto 1 - Titular ({unitLabel}):
+                            </label>
+                            <Input
+                              placeholder="Nome completo do titular..."
+                              value={(chale.guestNames && chale.guestNames[baseAdultIdx]) || ''}
+                              onChange={(e) => handleUpdateGuestName(baseAdultIdx, e.target.value)}
+                              className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
+                            />
+                          </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleToggleChaleMode(chaleId, 'individual')}
-                          className={cn(
-                            "py-2 px-2.5 rounded-xl text-center transition-all border-2 cursor-pointer select-none",
-                            !isChaleCasal
-                              ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs font-black"
-                              : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
+                          {isChaleCasal && (
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-slate-800 flex items-center justify-between">
+                                <span>Adulto 2 - Acompanhante ({unitLabel}):</span>
+                                <span className="text-[10px] text-red-600 font-black uppercase">* Obrigatório</span>
+                              </label>
+                              <Input
+                                placeholder="Nome completo do acompanhante..."
+                                value={(chale.guestNames && chale.guestNames[baseAdultIdx + 1]) || ''}
+                                onChange={(e) => handleUpdateGuestName(baseAdultIdx + 1, e.target.value)}
+                                className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
+                              />
+                            </div>
                           )}
-                        >
-                          <span className="font-black text-xs">👤 Individual</span>
-                        </button>
+                        </div>
                       </div>
                     </div>
 
@@ -1882,123 +1918,77 @@ function ChaleSelectorInner({
                       </div>
 
                       {kidsCount > 0 ? (
-                        <div className="space-y-1.5 pt-1.5 border-t border-slate-100">
-                          {kidsList.map((kAge, kidIdx) => (
-                            <div key={`chale-${chaleId}-kid-${kidIdx}`} className="flex flex-col gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                              <span className="text-[10px] font-black text-slate-800">
-                                Criança {kidIdx + 1}:
-                              </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full">
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under2')}
-                                  className={cn(
-                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
-                                    kAge === 'under2'
-                                      ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
-                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                                  )}
-                                >
-                                  Até 2 anos ({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under11')}
-                                  className={cn(
-                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
-                                    kAge === 'under11'
-                                      ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
-                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                                  )}
-                                >
-                                  2 a 11 anos (+ R$ {kidUnder11Price})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, '12plus')}
-                                  className={cn(
-                                    "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
-                                    kAge === '12plus'
-                                      ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
-                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                                  )}
-                                >
-                                  12 a 18 anos (+ R$ {kid12PlusPrice})
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 italic">
-                          Nenhum adicional de criança neste chalé.
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div data-chale-names-box="true" className="pt-3 border-t border-emerald-100 space-y-2.5 bg-emerald-50/40 p-3 sm:p-3.5 rounded-xl border border-emerald-200/70">
-                    <span className="text-[11px] font-black uppercase text-emerald-950 flex items-center gap-1.5">
-                      <span>✍️</span> Hóspedes — {unitLabel}:
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-slate-800 block">
-                          Adulto 1 - Titular ({unitLabel}):
-                        </label>
-                        <Input
-                          placeholder="Nome completo do titular..."
-                          value={(chale.guestNames && chale.guestNames[baseAdultIdx]) || ''}
-                          onChange={(e) => handleUpdateGuestName(baseAdultIdx, e.target.value)}
-                          className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
-                        />
-                      </div>
-
-                      {isChaleCasal && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center justify-between">
-                            <span>Adulto 2 - Acompanhante ({unitLabel}):</span>
-                            <span className="text-[10px] text-red-600 font-black uppercase">* Obrigatório</span>
-                          </label>
-                          <Input
-                            placeholder="Nome completo do acompanhante..."
-                            value={(chale.guestNames && chale.guestNames[baseAdultIdx + 1]) || ''}
-                            onChange={(e) => handleUpdateGuestName(baseAdultIdx + 1, e.target.value)}
-                            className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
-                          />
-                        </div>
-                      )}
-
-                      {kidsList.length > 0 && (
-                        <div className="col-span-1 sm:col-span-2 space-y-2 pt-2 border-t border-amber-200/80">
-                          <span className="text-[10px] font-black uppercase text-amber-950 block">
-                            👶 Crianças deste chalé ({kidsList.length}):
-                          </span>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {kidsList.map((age, kIdx) => {
-                              const kidSlotIdx = currentAdults + baseKidOffset + kIdx;
-                              const ageLabel =
-                                age === '12plus'
-                                  ? `12 a 18 anos · + R$ ${kid12PlusPrice}`
-                                  : age === 'under2'
-                                  ? `Até 2 anos · ${kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`}`
-                                  : `2 a 11 anos · + R$ ${kidUnder11Price}`;
-                              return (
-                                <div key={`chale-${chaleId}-kid-name-${kIdx}`} className="space-y-1">
+                        <div className="space-y-2 pt-1.5 border-t border-slate-100">
+                          {kidsList.map((kAge, kidIdx) => {
+                            const kidSlotIdx = currentAdults + baseKidOffset + kidIdx;
+                            const ageLabel =
+                              kAge === '12plus'
+                                ? `12 a 18 anos · + R$ ${kid12PlusPrice}`
+                                : kAge === 'under2'
+                                ? `Até 2 anos · ${kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`}`
+                                : `2 a 11 anos · + R$ ${kidUnder11Price}`;
+                            return (
+                              <div key={`chale-${chaleId}-kid-${kidIdx}`} className="flex flex-col gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                                <span className="text-[10px] font-black text-slate-800">
+                                  Criança {kidIdx + 1}:
+                                </span>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under2')}
+                                    className={cn(
+                                      "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                      kAge === 'under2'
+                                        ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                    )}
+                                  >
+                                    Até 2 anos ({kidUnder2Price === 0 ? 'Grátis' : `+ R$ ${kidUnder2Price}`})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, 'under11')}
+                                    className={cn(
+                                      "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                      kAge === 'under11'
+                                        ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                    )}
+                                  >
+                                    2 a 11 anos (+ R$ {kidUnder11Price})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateChaleChildAge(chaleId, kidIdx, '12plus')}
+                                    className={cn(
+                                      "px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-black transition-all border cursor-pointer text-center whitespace-nowrap",
+                                      kAge === '12plus'
+                                        ? "bg-amber-400 text-slate-950 border-amber-500 shadow-2xs"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                    )}
+                                  >
+                                    12 a 18 anos (+ R$ {kid12PlusPrice})
+                                  </button>
+                                </div>
+                                <div className="space-y-1 pt-1">
                                   <label className="text-[11px] font-bold text-slate-800 block">
-                                    Criança {kIdx + 1} ({ageLabel}):
+                                    Nome completo da Criança {kidIdx + 1} ({ageLabel}):
                                   </label>
                                   <Input
-                                    placeholder={`Nome completo da criança ${kIdx + 1}...`}
+                                    placeholder={`Nome completo da criança ${kidIdx + 1}...`}
                                     value={(chale.guestNames && chale.guestNames[kidSlotIdx]) || ''}
                                     onChange={(e) => handleUpdateGuestName(kidSlotIdx, e.target.value)}
                                     className="bg-white border-2 border-amber-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-amber-500 shadow-xs"
                                   />
                                 </div>
-                              );
-                            })}
-                          </div>
+                              </div>
+                            );
+                          })}
                         </div>
+                      ) : (
+                        <span className="text-[10px] text-slate-400 italic">
+                          Nenhum adicional de criança neste chalé.
+                        </span>
                       )}
                     </div>
                   </div>
