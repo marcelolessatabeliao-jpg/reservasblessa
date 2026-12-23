@@ -42,6 +42,7 @@ import { generateStrongPassword, validateStrongPassword } from '@/lib/password-u
 import {
   HarmoniaOwnerRecord,
   fetchHarmoniaOwners,
+  formatHarmoniaUnitNumber,
   getFounderUnitPricing,
   purchaseHarmoniaChale,
   saveHarmoniaOwners,
@@ -2897,7 +2898,7 @@ export default function ChalesFundadoresPage() {
                     : 'Aquisição registrada! Conclua o pagamento abaixo.'}
                 </div>
                 <p className="text-xs text-emerald-900">
-                  Seu chalé <strong>{purchasedOwner.customName}</strong> (Unidade #{String(purchasedOwner.chaleId).padStart(2, '0')}) foi vinculado ao seu acesso exclusivo de proprietário.
+                  Seu chalé <strong>{purchasedOwner.customName}</strong> (Unidade #{formatHarmoniaUnitNumber(purchasedOwner.chaleId)}) foi vinculado ao seu acesso exclusivo de proprietário.
                 </p>
               </div>
 
@@ -2965,7 +2966,7 @@ export default function ChalesFundadoresPage() {
               <div className="flex flex-wrap gap-2 justify-end">
                 <a
                   href={buildWhatsAppUrl(
-                    `🏡 *Aquisição Chalé Harmonia — Coleção Fundadores*\n• Unidade: Chalé ${String(purchasedOwner.chaleId).padStart(2, '0')} (${purchasedOwner.customName})\n• Proprietário: ${purchasedOwner.ownerName} (CPF: ${purchasedOwner.ownerCpf})\n• Modalidade: ${purchasedOwner.purchasePlan === 'A_VISTA' ? `À Vista (${formatCurrency(purchasedOwner.purchaseValue || 0)})` : `Entrada Personalizada (${formatCurrency(purchasedOwner.customEntryPlan?.initialAmount || 0)} hoje)`}\nGostaria de prosseguir com a formalização!`
+                    `🏡 *Aquisição Chalé Harmonia — Coleção Fundadores*\n• Unidade: Chalé ${formatHarmoniaUnitNumber(purchasedOwner.chaleId)} (${purchasedOwner.customName})\n• Proprietário: ${purchasedOwner.ownerName} (CPF: ${purchasedOwner.ownerCpf})\n• Modalidade: ${purchasedOwner.purchasePlan === 'A_VISTA' ? `À Vista (${formatCurrency(purchasedOwner.purchaseValue || 0)})` : `Entrada Personalizada (${formatCurrency(purchasedOwner.customEntryPlan?.initialAmount || 0)} hoje)`}\nGostaria de prosseguir com a formalização!`
                   )}
                   target="_blank"
                   rel="noreferrer"
@@ -3028,7 +3029,7 @@ export default function ChalesFundadoresPage() {
                     totalValue: chargeNow,
                     installmentCount: buyPaymentMethod === 'CREDIT_CARD' ? buyCardInstallments : 1,
                     installmentValue: Number((chargeNow / (buyPaymentMethod === 'CREDIT_CARD' ? buyCardInstallments : 1)).toFixed(2)),
-                    description: `Aquisição Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} (${buyPlan === 'A_VISTA' ? 'À Vista' : 'Entrada Programada'}) - ${buyOwnerName.trim()}`,
+                    description: `Aquisição Chalé Harmonia #${formatHarmoniaUnitNumber(selectedUnitToBuy)} (${buyPlan === 'A_VISTA' ? 'À Vista' : 'Entrada Programada'}) - ${buyOwnerName.trim()}`,
                   };
 
                   if (buyPaymentMethod !== 'PIX' && buyCardNumber.replace(/\D/g, '').length >= 13) {
@@ -3120,7 +3121,7 @@ export default function ChalesFundadoresPage() {
                           orderId: `${orderRef}_ent_${idx + 2}`,
                           value: val,
                           dueDate: addMonthsISO(idx + 1),
-                          desc: `Entrada ${idx + 2}/${buyCustomInstallments.length + 1} Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} - ${buyOwnerName.trim()}`,
+                          desc: `Entrada ${idx + 2}/${buyCustomInstallments.length + 1} Chalé Harmonia #${formatHarmoniaUnitNumber(selectedUnitToBuy)} - ${buyOwnerName.trim()}`,
                         });
                       }
                     });
@@ -3130,7 +3131,7 @@ export default function ChalesFundadoresPage() {
                         orderId: `${orderRef}_saldo_${i + 1}`,
                         value: secondHalfPricing.perInstallment,
                         dueDate: addMonthsISO(baseMonthOffset + i),
-                        desc: `Saldo ${i + 1}/${secondHalfPricing.count} Chalé Harmonia #${String(selectedUnitToBuy).padStart(2, '0')} - ${buyOwnerName.trim()}`,
+                        desc: `Saldo ${i + 1}/${secondHalfPricing.count} Chalé Harmonia #${formatHarmoniaUnitNumber(selectedUnitToBuy)} - ${buyOwnerName.trim()}`,
                       });
                     }
                     // Dispara geração das demais parcelas em paralelo sem bloquear o fechamento principal
@@ -3181,9 +3182,9 @@ export default function ChalesFundadoresPage() {
               }}
               className="space-y-4 py-1"
             >
-              {/* 1. Escolha da Unidade (01 a 12) */}
+              {/* 1. Escolha da Unidade (07 a 18) */}
               <div className="space-y-2.5">
-                <label className="text-xs font-black text-slate-700 block">1. Escolha a Unidade Harmonia (01 a 12)</label>
+                <label className="text-xs font-black text-slate-700 block">1. Escolha a Unidade Harmonia (07 a 18)</label>
 
                 <div className="rounded-xl bg-amber-50/80 border border-amber-300 p-2.5 space-y-2">
                   <div className="text-[11px] font-black uppercase text-amber-900 flex items-center justify-between">
@@ -3208,7 +3209,7 @@ export default function ChalesFundadoresPage() {
                               : 'bg-white border-amber-200 text-emerald-950 hover:border-amber-400 cursor-pointer'
                           }`}
                         >
-                          <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
+                          <div>Chalé {formatHarmoniaUnitNumber(u.chaleId)}</div>
                           <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'R$ 82.320'}</div>
                         </button>
                       );
@@ -3218,7 +3219,7 @@ export default function ChalesFundadoresPage() {
 
                 <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-2.5 space-y-2">
                   <div className="text-[11px] font-black uppercase text-emerald-900 flex items-center justify-between">
-                    <span>Unidades 06 a 12 (Com Mobília)</span>
+                    <span>Unidades 12 a 18 (Com Mobília)</span>
                     <span>R$ 98.000 à vista</span>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
@@ -3239,7 +3240,7 @@ export default function ChalesFundadoresPage() {
                               : 'bg-white border-emerald-200 text-emerald-950 hover:border-emerald-400 cursor-pointer'
                           }`}
                         >
-                          <div>Chalé {String(u.chaleId).padStart(2, '0')}</div>
+                          <div>Chalé {formatHarmoniaUnitNumber(u.chaleId)}</div>
                           <div className="text-[9px] font-bold">{isOwned ? 'Vendido' : 'R$ 98.000'}</div>
                         </button>
                       );

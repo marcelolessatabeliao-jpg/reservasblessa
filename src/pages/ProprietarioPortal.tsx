@@ -526,7 +526,7 @@ export default function ProprietarioPortal() {
                   {owner.customName}
                 </span>
                 <Badge className="bg-amber-400 text-[#022112] text-[10px] font-black">
-                  Chalé {String(owner.chaleId).padStart(2, '0')} • Harmonia
+                  Chalé {String(toBookingChaleUnitId(owner.chaleId)).padStart(2, '0')} • Harmonia
                 </Badge>
               </div>
               <p className="text-[11px] text-emerald-200/80">
@@ -1413,7 +1413,7 @@ export default function ProprietarioPortal() {
                         members: [titularMember],
                         invoices: [],
                         visits: [],
-                        notes: `Passaporte Família Fundadora (Lazer Familiar — Titular + 5 pessoas) exclusivo Proprietário Chalé ${owner.chaleId} (${owner.customName})`,
+                        notes: `Passaporte Família Fundadora (Lazer Familiar — Titular + 5 pessoas) exclusivo Proprietário Chalé ${String(toBookingChaleUnitId(owner.chaleId)).padStart(2, '0')} (${owner.customName})`,
                         origin: 'SITE_ADMIN',
                         portalPassword: owner.accessPassword,
                         isModifiedFromSeed: true,

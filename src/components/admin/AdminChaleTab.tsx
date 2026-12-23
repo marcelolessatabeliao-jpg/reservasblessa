@@ -96,6 +96,7 @@ import {
   adminUpsertHarmoniaOwner,
   fetchHarmoniaBookings,
   fetchHarmoniaOwners,
+  formatHarmoniaUnitNumber,
   markHarmoniaPayoutPaid,
 } from '@/lib/chale-owner-service';
 import type { DateRange } from 'react-day-picker';
@@ -3846,7 +3847,7 @@ export function AdminChaleTab({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 className="font-black text-emerald-950 text-lg flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" /> Chalés Harmonia (07 ao 12) — Proprietários & Repasses (Taxa {HARMONIA_ADMIN_FEE_PCT}%)
+                  <Sparkles className="w-5 h-5 text-amber-500" /> Chalés Harmonia (07 ao 18) — Proprietários & Repasses (Taxa {HARMONIA_ADMIN_FEE_PCT}%)
                 </h4>
                 <p className="text-xs text-slate-600">
                   Acompanhe os proprietários da Coleção Fundadores, suas configurações de diárias e os repasses de 75% das reservas recebidas no Asaas.
@@ -3880,7 +3881,7 @@ export function AdminChaleTab({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sm text-slate-900">
-                      Chalé {String(ho.chaleId).padStart(2, '0')}
+                      Chalé {formatHarmoniaUnitNumber(ho.chaleId)}
                     </span>
                     <Badge className={ho.status === 'OWNED' ? 'bg-emerald-600 text-white' : 'bg-slate-400 text-white'}>
                       {ho.status === 'OWNED' ? 'VENDIDO' : 'DISPONÍVEL P/ VENDA'}
@@ -3970,7 +3971,7 @@ export function AdminChaleTab({
                           <tr key={`${b.orderId}_${b.chaleId}`}>
                             <td className="py-2.5 px-3">
                               <div className="font-black text-slate-900">
-                                Chalé {String(b.chaleId).padStart(2, '0')} · {owner?.customName || 'Harmonia'}
+                                Chalé {formatHarmoniaUnitNumber(b.chaleId)} · {owner?.customName || 'Harmonia'}
                               </div>
                               <div className="text-[11px] text-slate-500">
                                 {owner?.ownerName || '—'} {owner?.pixKey ? `· PIX: ${owner.pixKey}` : ''}
@@ -4019,7 +4020,7 @@ export function AdminChaleTab({
           <DialogHeader>
             <DialogTitle className="text-base font-black text-emerald-950">
               {editingHarmoniaOwner
-                ? `Gestão de Proprietário • Chalé ${String(editingHarmoniaOwner.chaleId).padStart(2, '0')} (Harmonia)`
+                ? `Gestão de Proprietário • Chalé ${formatHarmoniaUnitNumber(editingHarmoniaOwner.chaleId)} (Harmonia)`
                 : ''}
             </DialogTitle>
           </DialogHeader>

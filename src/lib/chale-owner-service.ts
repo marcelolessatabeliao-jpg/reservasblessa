@@ -9,6 +9,9 @@ export const toBookingChaleUnitId = (harmoniaChaleId: number): number =>
 
 export const toHarmoniaChaleId = (bookingUnitId: number): number =>
   bookingUnitId >= 7 && bookingUnitId <= 18 ? bookingUnitId - 6 : bookingUnitId;
+
+export const formatHarmoniaUnitNumber = (harmoniaChaleId: number): string =>
+  String(toBookingChaleUnitId(harmoniaChaleId)).padStart(2, '0');
 export const HARMONIA_ADMIN_FEE_PCT = 25; // 25% taxa administrativa do Balneário Lessa
 const OWNERS_SETTING_KEY = 'harmonia_chales_owners_v1';
 const LOCAL_CACHE_KEY = 'lessa_harmonia_owners_v1';
@@ -167,7 +170,7 @@ export const buildDefaultHarmoniaOwners = (): HarmoniaOwnerRecord[] =>
   HARMONIA_CHALE_IDS.map((id) => ({
     chaleId: id,
     status: 'AVAILABLE_FOR_SALE',
-    customName: `Chalé Harmonia ${String(id).padStart(2, '0')}`,
+    customName: `Chalé Harmonia ${formatHarmoniaUnitNumber(id)}`,
     ownerName: '',
     ownerCpf: '',
     ownerEmail: '',
@@ -195,10 +198,16 @@ export const normalizeHarmoniaOwners = (raw: any): HarmoniaOwnerRecord[] => {
     const id = Number(item?.chaleId);
     if (!HARMONIA_CHALE_IDS.includes(id as any)) return;
     const base = byId.get(id)!;
+    const legacyDefaultName = `Chalé Harmonia ${String(id).padStart(2, '0')}`;
+    const normalizedCustomName =
+      item?.status !== 'OWNED' && item?.customName === legacyDefaultName
+        ? base.customName
+        : item?.customName || base.customName;
     byId.set(id, {
       ...base,
       ...item,
       chaleId: id,
+      customName: normalizedCustomName,
       rates: {
         ...base.rates,
         ...(item?.rates || {}),
@@ -302,14 +311,14 @@ export async function purchaseHarmoniaChale(params: {
     throw new Error('Unidade Harmonia não encontrada.');
   }
   if (target.status === 'OWNED') {
-    throw new Error(`O Chalé ${String(params.chaleId).padStart(2, '0')} já possui proprietário.`);
+    throw new Error(`O Chalé ${formatHarmoniaUnitNumber(params.chaleId)} já possui proprietário.`);
   }
 
   const nowIso = new Date().toISOString();
   const updatedRecord: HarmoniaOwnerRecord = {
     ...target,
     status: 'OWNED',
-    customName: params.customName.trim() || `Chalé Harmonia ${String(params.chaleId).padStart(2, '0')}`,
+    customName: params.customName.trim() || `Chalé Harmonia ${formatHarmoniaUnitNumber(params.chaleId)}`,
     ownerName: params.ownerName.trim(),
     ownerCpf: params.ownerCpf.trim(),
     ownerEmail: params.ownerEmail.trim(),
