@@ -101,6 +101,7 @@ import {
 } from '@/lib/chale-owner-service';
 import type { DateRange } from 'react-day-picker';
 import html2canvas from 'html2canvas';
+import { generateQrDataUrl } from '@/lib/qr-utils';
 
 export interface ChaleReservation {
   id: string;
@@ -580,9 +581,17 @@ export function AdminChaleTab({
   // Modal: Gerador de Imagem do Voucher
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
   const [voucherRes, setVoucherRes] = useState<ChaleReservation | null>(null);
+  const [voucherQrDataUrl, setVoucherQrDataUrl] = useState<string>('');
   const [voucherImageGenerated, setVoucherImageGenerated] = useState<string | null>(null);
   const [isGeneratingVoucherImage, setIsGeneratingVoucherImage] = useState(false);
   const voucherPrintRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const code = voucherRes?.confirmationCode || 'CHA-OK';
+    generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 160)
+      .then(setVoucherQrDataUrl)
+      .catch(() => setVoucherQrDataUrl(''));
+  }, [voucherRes?.confirmationCode]);
 
   // Modal: Adicionar Itens / Produtos e Serviços manualmente à reserva
   const [isAddItemsOpen, setIsAddItemsOpen] = useState(false);
@@ -5527,12 +5536,17 @@ export function AdminChaleTab({
                   </div>
 
                   <div style={{ backgroundColor: '#ffffff', padding: '6px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
-                    <img 
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https://balneariolessa.com.br/voucher/${voucherRes.confirmationCode || 'CHA-OK'}`}
-                      alt="QR Code do Voucher"
-                      className="w-16 h-16"
-                      crossOrigin="anonymous"
-                    />
+                    {voucherQrDataUrl ? (
+                      <img 
+                        src={voucherQrDataUrl}
+                        alt="QR Code do Voucher"
+                        className="w-16 h-16"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 flex items-center justify-center text-[10px] font-mono font-black text-emerald-900">
+                        {voucherRes.confirmationCode || 'CHA-OK'}
+                      </div>
+                    )}
                   </div>
                 </div>
 

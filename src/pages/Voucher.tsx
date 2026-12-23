@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { generateQrDataUrl } from '@/lib/qr-utils';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -108,14 +109,9 @@ export default function Voucher() {
 
       const voucherCodeForQr = data?.confirmation_code || data?.id?.replace(/-/g, '').slice(0, 8).toUpperCase();
       if (voucherCodeForQr) {
-        fetch(`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://balneariolessa.com.br/voucher/${voucherCodeForQr}`)
-          .then(res => res.blob())
-          .then(blob => {
-            const reader = new FileReader();
-            reader.onloadend = () => setQrBase64(reader.result as string);
-            reader.readAsDataURL(blob);
-          })
-          .catch(err => console.error('Failed to load QR', err));
+        generateQrDataUrl(`https://balneariolessa.com.br/voucher/${voucherCodeForQr}`, 250)
+          .then((dataUrl) => setQrBase64(dataUrl))
+          .catch((err) => console.error('Failed to generate QR', err));
       }
     }
     fetchVoucher();

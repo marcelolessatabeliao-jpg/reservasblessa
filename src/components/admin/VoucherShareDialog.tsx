@@ -24,6 +24,7 @@ import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/hooks/use-toast";
 import { formatProductDisplayName } from '@/utils/product-utils';
+import { generateQrDataUrl } from '@/lib/qr-utils';
 
 interface VoucherShareDialogProps {
   open: boolean;
@@ -88,14 +89,11 @@ export function VoucherShareDialog({
   useEffect(() => {
     setImageGenerated(null);
     if (code) {
-      fetch(`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://balneariolessa.com.br/voucher/${code}`)
-        .then(res => res.blob())
-        .then(blob => {
-           const reader = new FileReader();
-           reader.onloadend = () => setQrBase64(reader.result as string);
-           reader.readAsDataURL(blob);
-        })
-        .catch(err => console.error('Failed to load QR', err));
+      generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 250)
+        .then((dataUrl) => setQrBase64(dataUrl))
+        .catch((err) => console.error('Failed to generate QR', err));
+    } else {
+      setQrBase64(null);
     }
   }, [booking?.id, code]);
 
@@ -176,36 +174,37 @@ export function VoucherShareDialog({
       if (!voucherRef.current) return;
 
       const buildVoucherBlobPromise = async (): Promise<{ blob: Blob; dataUrl: string }> => {
-        // Garante que o QR Code em base64 esteja carregado antes do html2canvas para evitar erro de CORS/taint
+        // Garante que o QR Code em base64 esteja gerado localmente antes do html2canvas
         if (!qrBase64 && code) {
           try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 3500);
-            const qrRes = await fetch(
-              `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://balneariolessa.com.br/voucher/${code}`,
-              { signal: controller.signal }
-            );
-            clearTimeout(timer);
-            if (qrRes.ok) {
-              const blob = await qrRes.blob();
-              const b64 = await new Promise<string>((resolve) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve((reader.result as string) || '');
-                reader.readAsDataURL(blob);
-              });
-              if (b64) {
-                setQrBase64(b64);
-                await new Promise((r) => setTimeout(r, 80));
-              }
+            const b64 = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 250);
+            if (b64) {
+              setQrBase64(b64);
+              await new Promise((r) => setTimeout(r, 80));
             }
-          } catch {
-            // Segue sem bloquear caso o serviço externo de QR oscile
+          } catch (err) {
+            console.warn('Falha ao gerar QR local:', err);
           }
         }
 
         if (!voucherRef.current) {
           throw new Error('Container do voucher indisponível.');
         }
+
+        const imgs = Array.from(voucherRef.current.querySelectorAll('img'));
+        await Promise.all(
+          imgs.map(async (img) => {
+            if (!img.complete) {
+              await new Promise<void>((resolve) => {
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+              });
+            }
+            if (typeof img.decode === 'function') {
+              await img.decode().catch(() => {});
+            }
+          })
+        );
 
         const canvas = await html2canvas(voucherRef.current, {
           backgroundColor: '#ffffff',
