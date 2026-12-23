@@ -445,6 +445,7 @@ export function AdminChaleTab({
   // Edição de notas inline
   const [editingNoteChaleId, setEditingNoteChaleId] = useState<number | null>(null);
   const [currentNoteText, setCurrentNoteText] = useState('');
+  const [expandedPendingUnitIds, setExpandedPendingUnitIds] = useState<Record<number, boolean>>({});
 
   // Modal: Nova Reserva / Alterar Reserva
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1098,11 +1099,12 @@ export function AdminChaleTab({
   const [isMapCalendarOpen, setIsMapCalendarOpen] = useState(false);
   const mapTargetDateStr = format(mapTargetDate, 'yyyy-MM-dd');
 
-  // RESUMO DE DATAS COM RESERVAS (MARCADORES NO CALENDÁRIO E DIAS)
+  // RESUMO DE DATAS COM RESERVAS PAGAS/CONFIRMADAS (MARCADORES NO CALENDÁRIO E DIAS)
   const bookedDatesSummary = useMemo(() => {
     const map: Record<string, { chaleId: number; guestName: string; code?: string; res: ChaleReservation }[]> = {};
     allActiveReservations.forEach(r => {
       if (!r || !r.checkInDate) return;
+      if (r.status !== 'paid' && r.status !== 'confirmed') return;
       try {
         const inStr = r.checkInDate.split('T')[0];
         const outStr = r.checkOutDate ? r.checkOutDate.split('T')[0] : inStr;
@@ -1188,12 +1190,14 @@ export function AdminChaleTab({
         return 0;
       });
 
-      const reservation = matchingReservations[0] || null;
+      const paidReservations = matchingReservations.filter(r => r.status === 'paid' || r.status === 'confirmed');
+      const pendingReservations = matchingReservations.filter(r => r.status !== 'paid' && r.status !== 'confirmed');
+      const reservation = paidReservations[0] || null;
       const isIndeterminateOccupied = indeterminateOccupiedIds.includes(unit.id);
       const isDateBlocked = (chaleBlockedDatesMap[unit.id] || []).includes(mapTargetDateStr);
       const isManualIndisponivel = statuses[unit.id] === 'indisponivel' || isDateBlocked;
-      const isPaidOrConfirmed = Boolean((reservation && (reservation.status === 'paid' || reservation.status === 'confirmed')) || isIndeterminateOccupied);
-      const isPendingReservation = Boolean(reservation && !(reservation.status === 'paid' || reservation.status === 'confirmed') && !isIndeterminateOccupied);
+      const isPaidOrConfirmed = Boolean(reservation || isIndeterminateOccupied);
+      const isPendingReservation = false;
 
       let status: 'disponivel' | 'indisponivel' | 'ocupado' = 'disponivel';
       if (isPaidOrConfirmed) {
@@ -1210,6 +1214,7 @@ export function AdminChaleTab({
         capacity: unit.capacity,
         status,
         reservation,
+        pendingReservations,
         isPendingReservation,
         isIndeterminateOccupied
       };
@@ -1254,9 +1259,10 @@ export function AdminChaleTab({
         return 0;
       });
 
-      const reservation = matchingReservations[0] || null;
+      const paidReservations = matchingReservations.filter(r => r.status === 'paid' || r.status === 'confirmed');
+      const reservation = paidReservations[0] || null;
       const isIndeterminateOccupied = indeterminateOccupiedIds.includes(unit.id);
-      const isPaidOrConfirmed = Boolean((reservation && (reservation.status === 'paid' || reservation.status === 'confirmed')) || isIndeterminateOccupied);
+      const isPaidOrConfirmed = Boolean(reservation || isIndeterminateOccupied);
       const isDateBlocked = (chaleBlockedDatesMap[unit.id] || []).includes(mapTargetDateStr);
       const isManualIndisponivel = statuses[unit.id] === 'indisponivel' || isDateBlocked;
 
@@ -1273,7 +1279,7 @@ export function AdminChaleTab({
         type: unit.type,
         status,
         reservation,
-        isPendingReservation: Boolean(reservation && !(reservation.status === 'paid' || reservation.status === 'confirmed') && !isIndeterminateOccupied),
+        isPendingReservation: false,
         isIndeterminateOccupied
       };
     });
@@ -2808,6 +2814,79 @@ export function AdminChaleTab({
                   Unidade indisponível para reservas de hóspedes.
                 </p>
               </div>
+            </div>
+          )}
+
+          {unit.pendingReservations && unit.pendingReservations.length > 0 && (
+            <div className="pt-2 border-t border-slate-100 space-y-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedPendingUnitIds((prev) => ({
+                    ...prev,
+                    [unit.id]: !prev[unit.id],
+                  }))
+                }
+                className="w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 transition-colors cursor-pointer"
+              >
+                <span>
+                  {expandedPendingUnitIds[unit.id]
+                    ? `Ocultar pendentes (${unit.pendingReservations.length})`
+                    : `Ver ${unit.pendingReservations.length} reserva${unit.pendingReservations.length > 1 ? 's' : ''} pendente${unit.pendingReservations.length > 1 ? 's' : ''}`}
+                </span>
+                <span className="text-[10px] font-black">{expandedPendingUnitIds[unit.id] ? '▲' : '▼'}</span>
+              </button>
+
+              {expandedPendingUnitIds[unit.id] && (
+                <div className="space-y-2">
+                  {unit.pendingReservations.map((pRes) => (
+                    <div
+                      key={pRes.id}
+                      className="rounded-xl border border-dashed border-amber-300 bg-amber-50/30 p-2.5 space-y-1.5 text-[11px]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-black text-slate-900 truncate">{pRes.guestName}</div>
+                          <div className="text-[10px] text-slate-500">
+                            {pRes.checkInDate} → {pRes.checkOutDate} · {formatCurrency(pRes.totalPrice)}
+                          </div>
+                          {pRes.phone && (
+                            <div className="text-[10px] text-slate-500">{pRes.phone}</div>
+                          )}
+                        </div>
+                        {pRes.confirmationCode && (
+                          <Badge variant="outline" className="font-mono text-[9px] font-black border-amber-400 text-amber-800 shrink-0">
+                            {pRes.confirmationCode}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePayment(pRes)}
+                          className="text-[10px] font-black text-emerald-950 bg-emerald-400 hover:bg-emerald-500 border border-emerald-500 px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
+                        >
+                          <CheckCircle className="w-3 h-3" /> Confirmar Pagto
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenVoucherModal(pRes)}
+                          className="text-[10px] font-bold text-slate-700 bg-white hover:bg-emerald-50 border border-slate-200 px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
+                        >
+                          <FileCheck className="w-3 h-3 text-emerald-600" /> Voucher
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditBooking(pRes)}
+                          className="text-[10px] font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg cursor-pointer"
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

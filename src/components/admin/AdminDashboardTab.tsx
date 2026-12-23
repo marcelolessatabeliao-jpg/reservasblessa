@@ -49,12 +49,13 @@ export function AdminDashboardTab({
 }: AdminDashboardTabProps) {
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [showPendingDayChales, setShowPendingDayChales] = useState(false);
 
   const targetDateStr = format(targetDate, 'yyyy-MM-dd');
   const isClosed = blockedDates.includes(targetDateStr);
 
-  // Extrai todas as reservas ativas de Chalés (pedidos online + reservas locais) mapeadas por data (yyyy-MM-dd)
-  const { chalesByDate, upcomingChaleDates } = useMemo(() => {
+  // Extrai todas as reservas ativas de Chalés (pagas/confirmadas separadas das pendentes) mapeadas por data (yyyy-MM-dd)
+  const { chalesByDate, pendingChalesByDate, upcomingChaleDates } = useMemo(() => {
     type ChaleDayEntry = {
       id: string;
       orderId?: string;
@@ -66,14 +67,20 @@ export function AdminDashboardTab({
       packageTitle?: string;
     };
 
+    const PAID_STATUSES = new Set(['paid', 'pago', 'confirmed', 'checked-in', 'completed']);
     const byDate: Record<string, ChaleDayEntry[]> = {};
-    const seenKeys = new Set<string>();
+    const pendingByDate: Record<string, ChaleDayEntry[]> = {};
+    const seenPaidKeys = new Set<string>();
+    const seenPendingKeys = new Set<string>();
 
     const addEntryToDates = (entry: ChaleDayEntry) => {
       const inStr = (entry.checkInDate || '').split('T')[0];
       if (!/^\d{4}-\d{2}-\d{2}$/.test(inStr)) return;
       const outRaw = (entry.checkOutDate || '').split('T')[0];
       const outStr = /^\d{4}-\d{2}-\d{2}$/.test(outRaw) ? outRaw : inStr;
+      const isPaid = PAID_STATUSES.has(entry.status);
+      const targetMap = isPaid ? byDate : pendingByDate;
+      const seenSet = isPaid ? seenPaidKeys : seenPendingKeys;
 
       try {
         const inD = parseISO(inStr);
@@ -83,10 +90,10 @@ export function AdminDashboardTab({
         do {
           const dStr = format(curr, 'yyyy-MM-dd');
           const dedupKey = `${dStr}_${entry.chaleId}_${(entry.orderId || entry.id || entry.guestName).toLowerCase()}`;
-          if (!seenKeys.has(dedupKey)) {
-            seenKeys.add(dedupKey);
-            if (!byDate[dStr]) byDate[dStr] = [];
-            byDate[dStr].push(entry);
+          if (!seenSet.has(dedupKey)) {
+            seenSet.add(dedupKey);
+            if (!targetMap[dStr]) targetMap[dStr] = [];
+            targetMap[dStr].push(entry);
           }
           curr = addDays(curr, 1);
           safety += 1;
@@ -178,6 +185,9 @@ export function AdminDashboardTab({
     Object.keys(byDate).forEach((d) => {
       byDate[d].sort((a, b) => a.chaleId - b.chaleId);
     });
+    Object.keys(pendingByDate).forEach((d) => {
+      pendingByDate[d].sort((a, b) => a.chaleId - b.chaleId);
+    });
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
     const upcoming = Object.keys(byDate)
@@ -188,10 +198,11 @@ export function AdminDashboardTab({
         entries: byDate[dateStr],
       }));
 
-    return { chalesByDate: byDate, upcomingChaleDates: upcoming };
+    return { chalesByDate: byDate, pendingChalesByDate: pendingByDate, upcomingChaleDates: upcoming };
   }, [orders, bookings]);
 
   const dayChales = chalesByDate[targetDateStr] || [];
+  const pendingDayChales = pendingChalesByDate[targetDateStr] || [];
 
   const handleOpenChaleReservation = (entry: {
     orderId?: string;
@@ -713,15 +724,14 @@ export function AdminDashboardTab({
             </div>
 
             <div className="p-4 space-y-4">
-               {/* Reservas de chalé do dia selecionado */}
+               {/* Reservas de chalé pagas/confirmadas do dia selecionado */}
                {dayChales.length === 0 ? (
                  <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/30 p-3.5 text-center text-xs font-semibold text-slate-500">
-                    Nenhuma reserva de chalé para {format(targetDate, 'dd/MM/yyyy')}.
+                    Nenhuma reserva confirmada de chalé para {format(targetDate, 'dd/MM/yyyy')}.
                  </div>
                ) : (
                  <div className="space-y-2">
                     {dayChales.map((ch) => {
-                      const isPaid = ['paid', 'pago', 'confirmed', 'checked-in', 'completed'].includes(ch.status);
                       const inShort = ch.checkInDate ? format(parseISO(ch.checkInDate), 'dd/MM') : '';
                       const outShort = ch.checkOutDate ? format(parseISO(ch.checkOutDate), 'dd/MM') : '';
                       return (
@@ -741,11 +751,8 @@ export function AdminDashboardTab({
                                    {ch.guestName}
                                 </span>
                              </div>
-                             <Badge className={cn(
-                               "text-[9px] font-black uppercase px-1.5 py-0 shrink-0",
-                               isPaid ? "bg-emerald-600 text-white" : "bg-amber-400 text-slate-950"
-                             )}>
-                                {isPaid ? 'PAGO' : 'PENDENTE'}
+                             <Badge className="text-[9px] font-black uppercase px-1.5 py-0 shrink-0 bg-emerald-600 text-white">
+                                PAGO
                              </Badge>
                           </div>
                           <div className="mt-1.5 flex items-center justify-between text-[10px] font-bold text-slate-600">
@@ -759,6 +766,58 @@ export function AdminDashboardTab({
                         </button>
                       );
                     })}
+                 </div>
+               )}
+
+               {pendingDayChales.length > 0 && (
+                 <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPendingDayChales((v) => !v)}
+                      className="w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-100/60 px-3 py-2 text-[11px] font-bold text-amber-900 transition-colors cursor-pointer"
+                    >
+                      <span>{showPendingDayChales ? 'Ocultar reservas pendentes' : `Ver reservas pendentes (${pendingDayChales.length})`}</span>
+                      <span className="text-[10px] uppercase font-black text-amber-700">{showPendingDayChales ? '▲' : '▼'}</span>
+                    </button>
+                    {showPendingDayChales && (
+                      <div className="space-y-2">
+                        {pendingDayChales.map((ch) => {
+                          const inShort = ch.checkInDate ? format(parseISO(ch.checkInDate), 'dd/MM') : '';
+                          const outShort = ch.checkOutDate ? format(parseISO(ch.checkOutDate), 'dd/MM') : '';
+                          return (
+                            <button
+                              key={ch.id}
+                              type="button"
+                              onClick={() => handleOpenChaleReservation(ch)}
+                              className="w-full text-left rounded-2xl border border-dashed border-amber-300 bg-white hover:bg-amber-50/70 p-2.5 transition-all cursor-pointer group"
+                              title="Abrir reserva pendente no Mapa de Chalés"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] shrink-0">
+                                    CH {String(ch.chaleId).padStart(2, '0')}
+                                  </span>
+                                  <span className="font-bold text-xs text-slate-800 truncate uppercase">
+                                    {ch.guestName}
+                                  </span>
+                                </div>
+                                <Badge className="text-[9px] font-black uppercase px-1.5 py-0 shrink-0 bg-amber-300 text-slate-950">
+                                  PENDENTE
+                                </Badge>
+                              </div>
+                              <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                                <span>
+                                  Estadia: {inShort}{outShort && outShort !== inShort ? ` → ${outShort}` : ''}
+                                </span>
+                                <span className="text-amber-800 group-hover:underline inline-flex items-center gap-0.5 font-bold">
+                                  Ver / Voucher <ExternalLink className="w-2.5 h-2.5" />
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                  </div>
                )}
 
