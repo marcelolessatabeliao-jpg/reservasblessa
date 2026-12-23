@@ -109,16 +109,25 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const isFirstMount = useRef(true);
 
-  // Smooth scroll
+  const scrollToContentTop = () => {
+    const el = document.getElementById('reservas-content');
+    if (!el) return;
+    const y = el.getBoundingClientRect().top + window.scrollY - 96;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  };
+
+  // Smooth scroll após a troca de etapa/modalidade/aba (aguarda montagem do conteúdo para não parar no rodapé)
   useEffect(() => {
     if (isFirstMount.current) {
       isFirstMount.current = false;
       return;
     }
-    const element = document.getElementById('reservas-content');
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    const timer = window.setTimeout(() => {
+      requestAnimationFrame(() => {
+        scrollToContentTop();
+      });
+    }, 180);
+    return () => window.clearTimeout(timer);
   }, [currentStep, modalidade, dayUseTab, hospedagemTab, campingTab]);
 
   // Sync kiosk dates
@@ -189,10 +198,11 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
         setCurrentStep('servicos');
       }
 
-      const element = document.getElementById('reservas');
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      window.setTimeout(() => {
+        requestAnimationFrame(() => {
+          scrollToContentTop();
+        });
+      }, 200);
     };
     window.addEventListener('changeBookingTab', handleTabChange);
     return () => window.removeEventListener('changeBookingTab', handleTabChange);
@@ -470,10 +480,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
     return true;
   };
 
-  const scrollToContentTop = () => {
-    const el = document.getElementById('reservas-content');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  // scrollToContentTop definido acima no bloco de navegação suave
 
   const renderStepNavigation = (position: 'top' | 'bottom') => {
     const firstStepId = modalidade === 'dayuse' ? 'entradas' : modalidade === 'hospedagem' ? 'chales' : 'camping';
@@ -1087,7 +1094,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
           </div>
 
           {/* CONTEÚDO PRINCIPAL DAS ETAPAS */}
-          <div id="reservas-content" className="bg-transparent sm:bg-white rounded-none sm:rounded-[2.5rem] p-0 sm:p-10 min-h-[400px]">
+          <div id="reservas-content" className="scroll-mt-24 sm:scroll-mt-28 bg-transparent sm:bg-white rounded-none sm:rounded-[2.5rem] p-0 sm:p-10 min-h-[400px]">
             {isSelectedDateBlocked ? (
               <div className="flex flex-col items-center justify-center p-12 text-center bg-white sm:bg-transparent rounded-[2.5rem] space-y-6">
                 <AlertTriangle className="h-20 w-20 text-red-500 opacity-80" />
