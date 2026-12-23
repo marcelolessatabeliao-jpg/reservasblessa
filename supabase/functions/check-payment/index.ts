@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveChalePaymentConflict } from '../_shared/chale-conflict.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -996,6 +997,7 @@ Deno.serve(async (req) => {
           if (orderData?.booking_id) {
             await supabaseAdmin.from('bookings').update({ status: 'paid' }).eq('id', orderData.booking_id);
           }
+          await resolveChalePaymentConflict(supabaseAdmin, orderId);
         }
         updated = true;
       } catch (errDb) {

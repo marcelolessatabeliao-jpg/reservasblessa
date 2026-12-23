@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveChalePaymentConflict } from '../_shared/chale-conflict.ts'
 
 Deno.serve(async (req) => {
   const supabaseAdmin = createClient(
@@ -51,6 +52,9 @@ Deno.serve(async (req) => {
                 .update({ status: 'paid' })
                 .eq('id', orderData.booking_id);
             }
+
+            // 3.1. Verificar conflito de chalé (se outro cliente já pagou o mesmo chalé na mesma data, transferir para o próximo livre)
+            await resolveChalePaymentConflict(supabaseAdmin, orderId);
 
             // 4. Gerar Voucher da reserva
             const { data: existingVoucher } = await supabaseAdmin
