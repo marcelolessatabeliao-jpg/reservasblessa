@@ -1957,20 +1957,20 @@ export function BookingOverview({
                         size="lg"
                         onClick={() => handleAction('LOCAL')}
                         disabled={saving}
-                        className="min-h-[4.75rem] py-3 px-5 rounded-2xl bg-gradient-to-b from-[#16a34a] to-[#15803d] hover:from-[#15803d] hover:to-[#166534] text-white font-black flex items-center justify-center gap-3 sm:gap-4 shadow-xl active:scale-[0.98] transition-all border-2 border-emerald-300 cursor-pointer w-full"
+                        className="h-auto min-h-[4.5rem] py-3 px-3.5 sm:px-5 rounded-2xl bg-gradient-to-b from-[#16a34a] to-[#15803d] hover:from-[#15803d] hover:to-[#166534] text-white font-black flex items-center justify-center gap-2.5 sm:gap-4 shadow-xl active:scale-[0.98] transition-all border-2 border-emerald-300 cursor-pointer w-full whitespace-normal overflow-hidden"
                       >
                         <div className="p-2 bg-white/15 rounded-xl border border-white/25 shrink-0 flex items-center justify-center">
                           {saving && !activePaymentMethod ? (
-                            <Loader2 className="h-6 w-6 animate-spin text-white" />
+                            <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin text-white" />
                           ) : (
-                            <MessageCircle className="h-6 w-6 text-white" />
+                            <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                           )}
                         </div>
-                        <div className="text-left leading-tight min-w-0">
-                          <span className="inline-block bg-white/20 text-white font-black text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
+                        <div className="text-left leading-tight min-w-0 flex-1">
+                          <span className="inline-block bg-white/20 text-white font-black text-[9.5px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1 max-w-full truncate">
                             📲 Enviar resumo da reserva
                           </span>
-                          <span className="block text-sm sm:text-base md:text-lg font-black uppercase tracking-wide text-white">
+                          <span className="block text-xs sm:text-base md:text-lg font-black uppercase tracking-wide text-white whitespace-normal break-words leading-snug">
                             {saving && !activePaymentMethod ? 'Abrindo WhatsApp...' : 'CONFIRMAR COMPRA NO WHATSAPP'}
                           </span>
                         </div>
