@@ -175,10 +175,12 @@ export function VoucherShareDialog({
 
       const buildVoucherBlobPromise = async (): Promise<{ blob: Blob; dataUrl: string }> => {
         // Garante que o QR Code em base64 esteja gerado localmente antes do html2canvas
-        if (!qrBase64 && code) {
+        let activeQr = qrBase64;
+        if (!activeQr && code) {
           try {
             const b64 = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 250);
             if (b64) {
+              activeQr = b64;
               setQrBase64(b64);
               await new Promise((r) => setTimeout(r, 80));
             }
@@ -196,12 +198,16 @@ export function VoucherShareDialog({
           imgs.map(async (img) => {
             if (!img.complete) {
               await new Promise<void>((resolve) => {
-                img.onload = () => resolve();
-                img.onerror = () => resolve();
+                const t = setTimeout(resolve, 400);
+                img.onload = () => { clearTimeout(t); resolve(); };
+                img.onerror = () => { clearTimeout(t); resolve(); };
               });
             }
             if (typeof img.decode === 'function') {
-              await img.decode().catch(() => {});
+              await Promise.race([
+                img.decode().catch(() => {}),
+                new Promise<void>((r) => setTimeout(r, 300)),
+              ]);
             }
           })
         );
@@ -221,6 +227,10 @@ export function VoucherShareDialog({
               clonedHost.style.position = 'static';
               clonedHost.style.left = '0px';
               clonedHost.style.top = '0px';
+              if (activeQr) {
+                const qrImg = clonedHost.querySelector<HTMLImageElement>('img[alt="QR Code"]');
+                if (qrImg) qrImg.src = activeQr;
+              }
             }
           },
         });
