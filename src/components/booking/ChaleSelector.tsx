@@ -1638,7 +1638,7 @@ function ChaleSelectorInner({
                   key={unit.id}
                   onClick={() => handleToggleUnitSelection(unit.id, isOccupied, isMaintenance)}
                   className={cn(
-                    "p-3 pt-4 sm:px-4 sm:py-3.5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[82px] sm:min-h-[88px] select-none shadow-md",
+                    "px-2.5 py-2 pt-3 sm:px-3 sm:py-2.5 rounded-xl border-2 text-left transition-all relative flex flex-col justify-between min-h-[56px] sm:min-h-[60px] select-none shadow-sm",
                     isHarmoniaUnavailable
                       ? "bg-gradient-to-b from-[#072617]/90 to-[#03160d]/95 border-amber-400/30 cursor-not-allowed text-amber-100/80"
                       : isMaintenance
@@ -1698,7 +1698,7 @@ function ChaleSelectorInner({
                     </span>
                   </div>
 
-                  <div className="pt-2 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="pt-1 flex items-center justify-between gap-1.5 flex-wrap">
                     <span className={cn(
                       "text-[11px] font-extrabold block whitespace-nowrap",
                       isHarmoniaUnavailable
@@ -1729,9 +1729,9 @@ function ChaleSelectorInner({
                             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                           }
                         }}
-                        className="inline-flex items-center gap-1 bg-slate-950 hover:bg-emerald-950 text-amber-300 text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg shadow-sm border border-slate-800 cursor-pointer whitespace-nowrap transition-colors"
+                        className="inline-flex items-center gap-1 bg-slate-950 hover:bg-emerald-950 text-amber-300 text-[9px] font-black uppercase tracking-wide px-2 py-0.5 rounded-md shadow-sm border border-slate-800 cursor-pointer whitespace-nowrap transition-colors"
                       >
-                        Preencher informações ↓
+                        Preencher ↓
                       </button>
                     )}
                   </div>
@@ -1777,9 +1777,9 @@ function ChaleSelectorInner({
                 <div
                   key={`chale-group-card-${chaleId}`}
                   id={`chale-config-card-${chaleId}`}
-                  className="scroll-mt-24 bg-slate-50 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-xs space-y-3 text-slate-900"
+                  className="scroll-mt-24 bg-slate-50 p-2.5 sm:p-3 rounded-2xl border-2 border-slate-200 shadow-xs space-y-2 text-slate-900"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-2 flex-wrap gap-2">
+                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-1.5 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-black text-xs">
                         {String(chaleId).padStart(2, '0')}
@@ -1807,9 +1807,9 @@ function ChaleSelectorInner({
                     </div>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="space-y-2">
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <span className="text-[10.5px] font-black uppercase text-slate-700 block">
                             Modalidade de Ocupação:
@@ -1848,34 +1848,34 @@ function ChaleSelectorInner({
                         </div>
                       </div>
 
-                      <div data-chale-names-box="true" className="pt-2.5 border-t border-emerald-100 space-y-2 bg-emerald-50/40 p-3 rounded-xl border border-emerald-200/70">
-                        <span className="text-[11px] font-black uppercase text-emerald-950 flex items-center gap-1.5">
+                      <div data-chale-names-box="true" className="pt-2 border-t border-emerald-100 space-y-1.5 bg-emerald-50/40 p-2.5 rounded-xl border border-emerald-200/70">
+                        <span className="text-[10.5px] font-black uppercase text-emerald-950 flex items-center gap-1.5">
                           <span>✍️</span> Adultos — {unitLabel}:
                         </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-800 block">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="space-y-0.5">
+                            <label className="text-[10.5px] font-bold text-slate-800 block">
                               Adulto 1 - Titular ({unitLabel}):
                             </label>
                             <Input
                               placeholder="Nome completo do titular..."
                               value={(chale.guestNames && chale.guestNames[baseAdultIdx]) || ''}
                               onChange={(e) => handleUpdateGuestName(baseAdultIdx, e.target.value)}
-                              className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
+                              className="bg-white border border-slate-300 h-9 rounded-lg text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
                             />
                           </div>
 
                           {isChaleCasal && (
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-bold text-slate-800 flex items-center justify-between">
+                            <div className="space-y-0.5">
+                              <label className="text-[10.5px] font-bold text-slate-800 flex items-center justify-between">
                                 <span>Adulto 2 - Acompanhante ({unitLabel}):</span>
-                                <span className="text-[10px] text-red-600 font-black uppercase">* Obrigatório</span>
+                                <span className="text-[9.5px] text-red-600 font-black uppercase">* Obrigatório</span>
                               </label>
                               <Input
                                 placeholder="Nome completo do acompanhante..."
                                 value={(chale.guestNames && chale.guestNames[baseAdultIdx + 1]) || ''}
                                 onChange={(e) => handleUpdateGuestName(baseAdultIdx + 1, e.target.value)}
-                                className="bg-white border-2 border-slate-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
+                                className="bg-white border border-slate-300 h-9 rounded-lg text-xs font-bold text-slate-900 focus-visible:ring-emerald-600 shadow-xs"
                               />
                             </div>
                           )}
@@ -1883,7 +1883,7 @@ function ChaleSelectorInner({
                       </div>
                     </div>
 
-                    <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-col justify-between space-y-2">
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between space-y-1.5">
                       <div className="flex items-center justify-between">
                         <div>
                           <span className="text-[10.5px] font-black uppercase text-slate-700 block">
@@ -1917,7 +1917,7 @@ function ChaleSelectorInner({
                         </div>
                       </div>
 
-                      {kidsCount > 0 ? (
+                      {kidsCount > 0 && (
                         <div className="space-y-2 pt-1.5 border-t border-slate-100">
                           {kidsList.map((kAge, kidIdx) => {
                             const kidSlotIdx = currentAdults + baseKidOffset + kidIdx;
@@ -1978,17 +1978,13 @@ function ChaleSelectorInner({
                                     placeholder={`Nome completo da criança ${kidIdx + 1}...`}
                                     value={(chale.guestNames && chale.guestNames[kidSlotIdx]) || ''}
                                     onChange={(e) => handleUpdateGuestName(kidSlotIdx, e.target.value)}
-                                    className="bg-white border-2 border-amber-300 h-10 rounded-xl text-xs font-bold text-slate-900 focus-visible:ring-amber-500 shadow-xs"
+                                    className="bg-white border border-amber-300 h-9 rounded-lg text-xs font-bold text-slate-900 focus-visible:ring-amber-500 shadow-xs"
                                   />
                                 </div>
                               </div>
                             );
                           })}
                         </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 italic">
-                          Nenhum adicional de criança neste chalé.
-                        </span>
                       )}
                     </div>
                   </div>
@@ -2038,7 +2034,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pt-1">
                     {alvenariaUnits.map((unit) => renderUnitCard(unit, false))}
                   </div>
 
@@ -2058,7 +2054,7 @@ function ChaleSelectorInner({
                 </div>
 
                 {/* CATEGORIA 2: CHALÉ HARMONIA • COLEÇÃO FUNDADORES (VISUAL PREMIUM) */}
-                <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-[#021d11] via-[#042a18] to-[#02180e] p-3.5 sm:p-5 space-y-4 shadow-xl">
+                <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-[#021d11] via-[#042a18] to-[#02180e] p-3 sm:p-4 space-y-2.5 shadow-xl">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5">
                       <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-300">
@@ -2100,7 +2096,7 @@ function ChaleSelectorInner({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pt-1">
                     {harmoniaUnits.map((unit) => renderUnitCard(unit, true))}
                   </div>
 
