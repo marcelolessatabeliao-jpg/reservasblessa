@@ -1331,33 +1331,6 @@ export default function ChalesFundadoresPage() {
 
                 {/* Seletor Único de Quantidade + Condição Especial */}
                 <div className="lg:col-span-6 space-y-2.5">
-                  <div className="rounded-2xl bg-white/5 border border-amber-400/30 p-3.5 space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-black uppercase tracking-wider text-emerald-100">
-                        Quantidade de chalés
-                      </span>
-                      <span className="font-black text-amber-300">
-                        {unitQty} {unitQty === 1 ? 'unidade' : 'unidades'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {UNIT_QTY_OPTIONS.map((qty) => (
-                        <button
-                          key={qty}
-                          type="button"
-                          onClick={() => setUnitQty(qty)}
-                          className={`h-9 rounded-xl font-black text-xs border transition-all cursor-pointer ${
-                            unitQty === qty
-                              ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 border-amber-200 shadow'
-                              : 'bg-white/10 text-white border-amber-400/20 hover:bg-amber-400/15'
-                          }`}
-                        >
-                          {qty} un.
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   <button
                     type="button"
                     onClick={() => unitQty === 1 && setUnitQty(2)}
@@ -1394,6 +1367,33 @@ export default function ChalesFundadoresPage() {
                       </span>
                     </div>
                   </button>
+
+                  <div className="rounded-2xl bg-white/5 border border-amber-400/30 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-black uppercase tracking-wider text-emerald-100">
+                        Quantidade de chalés
+                      </span>
+                      <span className="font-black text-amber-300">
+                        {unitQty} {unitQty === 1 ? 'unidade' : 'unidades'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {UNIT_QTY_OPTIONS.map((qty) => (
+                        <button
+                          key={qty}
+                          type="button"
+                          onClick={() => setUnitQty(qty)}
+                          className={`h-9 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                            unitQty === qty
+                              ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-emerald-950 border-amber-200 shadow'
+                              : 'bg-white/10 text-white border-amber-400/20 hover:bg-amber-400/15'
+                          }`}
+                        >
+                          {qty} un.
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
 
