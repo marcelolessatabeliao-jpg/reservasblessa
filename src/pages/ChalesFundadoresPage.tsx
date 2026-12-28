@@ -1398,9 +1398,9 @@ export default function ChalesFundadoresPage() {
               </div>
 
               {/* Corpo Unificado: Opções de Entrada Lado a Lado (Esq) + Configurações e Resultado (Dir) */}
-              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 {/* Coluna Esquerda: Possibilidades de Composição em Colunas Lado a Lado */}
-                <div className="lg:col-span-6 space-y-3">
+                <div className="lg:col-span-6 flex flex-col justify-between space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-300">
                       <Crown className="w-3.5 h-3.5" /> Possibilidades de Composição da Entrada
@@ -1410,7 +1410,7 @@ export default function ChalesFundadoresPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1 content-start">
                     {ENTRY_MODALITIES.map((mod) => {
                       const isSelected = mod.full
                         ? initialDownPayment >= TOTAL_DOWN_PAYMENT && remainingDownParts === 0
@@ -1436,7 +1436,7 @@ export default function ChalesFundadoresPage() {
                               setRemainingDownParts(mod.parts);
                             }
                           }}
-                          className={`w-full px-3.5 py-3 rounded-2xl flex items-center justify-between gap-2 text-left border transition-all cursor-pointer ${
+                          className={`w-full px-3.5 py-3.5 rounded-2xl flex items-center justify-between gap-2 text-left border transition-all cursor-pointer ${
                             mod.custom ? 'sm:col-span-2' : ''
                           } ${
                             isSelected
@@ -1469,8 +1469,8 @@ export default function ChalesFundadoresPage() {
                   </div>
                 </div>
 
-                {/* Coluna Direita: Configurações (Slider + Parcelas) + Resultado + Botões */}
-                <div className="lg:col-span-6 space-y-4">
+                {/* Coluna Direita: Configurações (Slider + Parcelas) + Resultado */}
+                <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
                   {/* Slider Pagamento Inicial */}
                   <div className="rounded-2xl bg-white/5 border border-amber-400/25 p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -1507,11 +1507,11 @@ export default function ChalesFundadoresPage() {
 
                   {/* Total de parcelas da entrada (1× a 6×) */}
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-emerald-100">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2 text-xs">
+                      <span className="font-bold text-emerald-100 whitespace-nowrap">
                         Total de parcelas da entrada
                       </span>
-                      <span className="font-black text-amber-300">
+                      <span className="font-black text-amber-300 whitespace-nowrap">
                         {remainingDownParts === 0
                           ? '1× (à vista)'
                           : `${remainingDownParts + 1}× (1 inicial + ${remainingDownParts} ${remainingDownParts === 1 ? 'mensal' : 'mensais'})`}
@@ -1549,8 +1549,9 @@ export default function ChalesFundadoresPage() {
                   {/* Resultado ao vivo da Composição */}
                   <div className="rounded-2xl bg-gradient-to-br from-amber-400/20 via-amber-500/10 to-emerald-950/60 border border-amber-400/55 p-4 space-y-3 shadow-inner">
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block">
-                        Composição dos 50% iniciais{unitQty > 1 ? ` • ${unitQty} unidades` : ''}
+                      <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block leading-relaxed">
+                        Composição dos 50% iniciais{' '}
+                        {unitQty > 1 && <span className="whitespace-nowrap">• {unitQty} unidades</span>}
                       </span>
                       <div className="font-display text-lg sm:text-xl xl:text-2xl font-black text-amber-300 mt-0.5 leading-snug">
                         {downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0 ? (
@@ -1586,52 +1587,51 @@ export default function ChalesFundadoresPage() {
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Botões de Ação */}
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                      <a
-                        href={buildWhatsAppUrl(
-                          [
-                            '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
-                            `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
-                            `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
-                            downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
-                              ? `• Entrada à vista (50%): ${formatCurrency(downPaymentSim.totalDownPayment)}`
-                              : `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
-                            `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
-                            '',
-                            unitQty >= 2
-                              ? `Quero conversar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
-                              : 'Quero conversar com um consultor sobre esta condição!',
-                          ].join('\n')
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block"
-                      >
-                        <Button className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-[11px] sm:text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 whitespace-normal text-center leading-tight cursor-pointer">
-                          <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
-                          <span>
-                            {unitQty >= 2
-                              ? `Enviar Proposta (${unitQty} unid.)`
-                              : 'Enviar Proposta'}
-                          </span>
-                        </Button>
-                      </a>
-                      <Button
-                        type="button"
-                        onClick={() => document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                        className="w-full h-full min-h-[48px] py-2.5 px-2.5 sm:px-4 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] border-2 border-amber-400/70 hover:border-amber-300 font-black text-[11px] sm:text-xs uppercase rounded-full whitespace-normal text-center leading-tight cursor-pointer transition-all shadow-md"
-                      >
-                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
-                        <span>Simular Renda</span>
+                {/* Botões de Ação em Largura Total na base do card */}
+                <div className="lg:col-span-12 space-y-2 pt-4 border-t border-amber-400/20">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
+                    <a
+                      href={buildWhatsAppUrl(
+                        [
+                          '🏡 *Simulação de Entrada Programada — Chalé Harmonia*',
+                          `• Quantidade: ${unitQty} ${unitQty === 1 ? 'unidade' : 'unidades'}${unitQty >= 2 ? ' ⭐ *(Condição Especial para Investidores — 2+ unidades)*' : ''}`,
+                          `• Pagamento inicial: ${formatCurrency(downPaymentSim.initial)}`,
+                          downPaymentSim.parts === 0 || downPaymentSim.remainingBalance === 0
+                            ? `• Entrada à vista (50%): ${formatCurrency(downPaymentSim.totalDownPayment)}`
+                            : `• Restante da entrada: ${downPaymentSim.parts}× ${formatCurrency(downPaymentSim.partValue)} (Total entrada 50%: ${formatCurrency(downPaymentSim.totalDownPayment)})`,
+                          `• Saldo após entrega: 12× ${formatCurrency(downPaymentSim.installmentTotal)}`,
+                          '',
+                          unitQty >= 2
+                            ? `Quero conversar com um consultor sobre a *condição especial para aquisição de ${unitQty} unidades*!`
+                            : 'Quero conversar com um consultor sobre esta condição!',
+                        ].join('\n')
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block"
+                    >
+                      <Button className="w-full min-h-[48px] py-3 px-4 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-emerald-950 font-black text-xs uppercase rounded-full shadow-xl shadow-amber-500/25 flex items-center justify-center gap-1.5 whitespace-normal text-center leading-tight cursor-pointer">
+                        <MessageCircle className="w-4 h-4 shrink-0" />
+                        <span>
+                          Enviar Proposta{' '}
+                          {unitQty >= 2 && <span className="whitespace-nowrap">({unitQty} unid.)</span>}
+                        </span>
                       </Button>
-                    </div>
-                    <p className="text-[10px] text-amber-100/65 text-center">
-                      Simulação comercial. Eventuais diferenças de arredondamento serão ajustadas na última parcela.
-                    </p>
+                    </a>
+                    <Button
+                      type="button"
+                      onClick={() => document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="w-full min-h-[48px] py-3 px-4 bg-[#042d18] hover:bg-amber-400 text-amber-300 hover:text-[#022112] border-2 border-amber-400/70 hover:border-amber-300 font-black text-xs uppercase rounded-full flex items-center justify-center gap-1.5 whitespace-normal text-center leading-tight cursor-pointer transition-all shadow-md"
+                    >
+                      <Calculator className="w-4 h-4 shrink-0" />
+                      <span>Simular Renda</span>
+                    </Button>
                   </div>
+                  <p className="text-[10px] text-amber-100/65 text-center">
+                    Simulação comercial. Eventuais diferenças de arredondamento serão ajustadas na última parcela.
+                  </p>
                 </div>
               </div>
             </div>
