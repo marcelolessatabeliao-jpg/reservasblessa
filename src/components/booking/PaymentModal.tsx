@@ -282,17 +282,17 @@ export function PaymentModal({ open, onOpenChange, orderId, name, email, phone, 
               <p className="text-sm text-muted-foreground font-medium">Apresente este código na entrada do Balneário</p>
             </div>
 
-            <div className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-3xl p-8 w-full text-center space-y-4">
+            <div className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-2xl sm:rounded-3xl p-4 sm:p-8 w-full text-center space-y-4">
                <div className="animate-bounce">
                   <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest mb-1">CÓDIGO VOUCHER</p>
-                  <p className="text-4xl font-mono font-black text-primary tracking-[0.2em]">{confirmationCode}</p>
+                  <p className="text-2xl sm:text-4xl font-mono font-black text-primary tracking-[0.12em] sm:tracking-[0.2em] break-all">{confirmationCode}</p>
                </div>
                
-               <div className="flex justify-center bg-white p-4 rounded-2xl border shadow-sm max-w-[180px] mx-auto transition-transform hover:scale-110 duration-500">
+               <div className="flex justify-center bg-white p-3 sm:p-4 rounded-2xl border shadow-sm max-w-[160px] sm:max-w-[180px] mx-auto transition-transform hover:scale-110 duration-500">
                  <img 
                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${confirmationCode}`} 
                    alt="QR Code" 
-                   className="w-32 h-32"
+                   className="w-28 h-28 sm:w-32 sm:h-32"
                  />
                </div>
 
@@ -308,7 +308,7 @@ export function PaymentModal({ open, onOpenChange, orderId, name, email, phone, 
                  onClick={() => {
                    window.location.href = '/consultar';
                  }}
-                 className="w-full h-14 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                 className="w-full min-h-[3.25rem] sm:h-14 h-auto py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 whitespace-normal text-center"
               >
                 ACESSAR MEU VOUCHER / CONSULTAR
               </Button>
@@ -318,7 +318,7 @@ export function PaymentModal({ open, onOpenChange, orderId, name, email, phone, 
                    onOpenChange(false);
                    window.location.href = '/'; // Redirecionar para o início para atualizar estado se necessário
                  }}
-                 className="w-full h-14 bg-primary hover:bg-primary-dark text-white font-black rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-95"
+                 className="w-full min-h-[3.25rem] sm:h-14 h-auto py-3 px-4 bg-primary hover:bg-primary-dark text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-95 whitespace-normal text-center"
               >
                 CONCLUÍDO - VOLTAR AO INÍCIO
               </Button>

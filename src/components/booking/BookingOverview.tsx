@@ -1692,28 +1692,28 @@ export function BookingOverview({
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-white rounded-[2rem] p-8 space-y-6 shadow-2xl border-4 border-green-500 flex flex-col items-center"
+                className="bg-white rounded-3xl sm:rounded-[2rem] p-4 sm:p-8 space-y-5 sm:space-y-6 shadow-2xl border-4 border-green-500 flex flex-col items-center w-full"
               >
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-2">
-                  <CheckCircle className="w-12 h-12" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-1 sm:mb-2">
+                  <CheckCircle className="w-10 h-10 sm:w-12 sm:h-12" />
                 </div>
                 
-                <div className="text-center space-y-2">
-                  <h3 className="text-2xl font-gliker text-primary">Reserva Garantida!</h3>
-                  <p className="text-sm text-muted-foreground font-medium">Apresente o código abaixo na bilheteria</p>
+                <div className="text-center space-y-1.5 sm:space-y-2 px-1">
+                  <h3 className="text-xl sm:text-2xl font-gliker text-primary">Reserva Garantida!</h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground font-medium">Apresente o código abaixo na bilheteria</p>
                 </div>
 
-                <div className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-3xl p-8 w-full text-center space-y-4">
+                <div className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-2xl sm:rounded-3xl p-4 sm:p-8 w-full text-center space-y-4">
                   <div>
                     <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest mb-1">CÓDIGO VOUCHER</p>
-                    <p className="text-4xl font-mono font-black text-primary tracking-[0.2em]">{persistedConfirmationCode}</p>
+                    <p className="text-2xl sm:text-4xl font-mono font-black text-primary tracking-[0.12em] sm:tracking-[0.2em] break-all">{persistedConfirmationCode}</p>
                   </div>
                   
-                  <div className="flex justify-center bg-white p-4 rounded-2xl border shadow-sm max-w-[180px] mx-auto">
+                  <div className="flex justify-center bg-white p-3 sm:p-4 rounded-2xl border shadow-sm max-w-[160px] sm:max-w-[180px] mx-auto">
                     <img 
                       src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${persistedConfirmationCode}`} 
                       alt="QR Code" 
-                      className="w-32 h-32"
+                      className="w-28 h-28 sm:w-32 sm:h-32"
                     />
                   </div>
                 </div>
@@ -1726,9 +1726,10 @@ export function BookingOverview({
                         const phone = booking.entry.phone?.replace(/\D/g, '') || '';
                         window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, '_blank');
                       }}
-                      className="w-full h-16 rounded-2xl bg-[#25D366] hover:bg-[#128C7E] text-white font-black shadow-lg flex items-center justify-center gap-3 animate-pulse border-b-4 border-[#075E54]"
+                      className="w-full min-h-[3.5rem] sm:h-16 h-auto py-3 px-4 rounded-2xl bg-[#25D366] hover:bg-[#128C7E] text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 sm:gap-3 animate-pulse border-b-4 border-[#075E54] whitespace-normal text-center"
                     >
-                       <Phone className="w-6 h-6 fill-current" /> RECEBER NO WHATSAPP
+                       <Phone className="w-5 h-5 sm:w-6 sm:h-6 fill-current shrink-0" />
+                       <span>RECEBER NO WHATSAPP</span>
                     </Button>
                   ) : (
                     <div className="rounded-2xl p-1 text-center text-sm font-medium">
@@ -1750,11 +1751,12 @@ export function BookingOverview({
                   )}
 
                   <Link to={`/voucher/${persistedConfirmationCode}`} target="_blank" className="w-full">
-                    <Button variant="ghost" className="w-full h-14 rounded-2xl border-2 border-primary text-primary font-black shadow-sm flex items-center justify-center gap-2 hover:bg-primary hover:text-white transition-all">
-                       VER MEU VOUCHER DIGITAL <QrCode className="w-5 h-5" />
+                    <Button variant="ghost" className="w-full min-h-[3.25rem] sm:h-14 h-auto py-3 px-4 rounded-2xl border-2 border-primary text-primary font-black text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 hover:bg-primary hover:text-white transition-all whitespace-normal text-center">
+                       <span>VER MEU VOUCHER DIGITAL</span>
+                       <QrCode className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                     </Button>
                   </Link>
-                  <Button onClick={() => window.location.reload()} variant="ghost" className="w-full h-10 rounded-2xl font-bold text-muted-foreground">FECHAR E VOLTAR</Button>
+                  <Button onClick={() => window.location.reload()} variant="ghost" className="w-full h-10 rounded-2xl font-bold text-xs sm:text-sm text-muted-foreground">FECHAR E VOLTAR</Button>
                 </div>
                 {totals.total > 0 && (
                   <p className="text-[10px] text-muted-foreground text-center px-4">
