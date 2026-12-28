@@ -4,8 +4,8 @@ import { getROTodayStr } from '@/utils/date-utils';
 /** Data oficial de virada da tabela de preços 2027 para Day Use (ativada em 28/12/2026) */
 export const PRICING_2027_START_DATE = '2026-12-28';
 
-/** Data oficial da regra da Entrada Solidária exclusiva às sextas-feiras */
-export const SOLIDARIA_2027_RULE_START_DATE = '2027-01-01';
+/** Data oficial da regra da Entrada Solidária exclusiva às sextas-feiras (ativada em 28/12/2026) */
+export const SOLIDARIA_2027_RULE_START_DATE = '2026-12-28';
 
 /** Data oficial de virada da nova tabela dos Planos de Associados Lessa Club (ativada em 28/12/2026) */
 export const CLUB_PRICING_2027_START_DATE = '2026-12-28';
