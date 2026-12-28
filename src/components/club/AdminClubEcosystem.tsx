@@ -18507,7 +18507,11 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                               </td>
                               <td className="py-2 px-3 border-r border-emerald-800/60">
                                 <div className="flex flex-col gap-0.5">
-                                  <span>{inv.description || 'Mensalidade'}</span>
+                                  <span>
+                                    {(inv.description || 'Mensalidade')
+                                      .replace(/\s*(?:\r?\n|\||•|-)?\s*Portal:\s*[\s\S]*$/i, '')
+                                      .trim() || 'Mensalidade'}
+                                  </span>
                                   <div className="flex flex-wrap items-center gap-1 text-[10px]">
                                     {isClubInvoiceReservation(inv) ? (
                                       <span className="bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded font-black uppercase">
