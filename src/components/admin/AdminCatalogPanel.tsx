@@ -261,14 +261,36 @@ export function AdminCatalogPanel() {
 
           <button
             type="button"
-            onClick={() =>
-              setDraft((prev) => ({
-                ...prev,
-                quads: { ...prev.quads, blackFridayActive: !prev.quads.blackFridayActive },
-              }))
-            }
+            disabled={saving}
+            onClick={async () => {
+              const nextActive = !draft.quads.blackFridayActive;
+              const nextDraft: CatalogConfig = {
+                ...draft,
+                quads: { ...draft.quads, blackFridayActive: nextActive },
+              };
+              setDraft(nextDraft);
+              setSaving(true);
+              try {
+                await save(nextDraft);
+                toast({
+                  title: nextActive ? 'Black Friday ATIVADA!' : 'Black Friday DESATIVADA!',
+                  description: nextActive
+                    ? 'Valores promocionais de Black Friday já estão ativos no site.'
+                    : 'Os quadriciclos voltaram para os valores regulares (com 10% OFF online).',
+                });
+              } catch (err) {
+                console.error('Erro ao alternar Black Friday:', err);
+                toast({
+                  title: 'Erro ao atualizar Black Friday',
+                  description: 'Tente novamente em alguns segundos.',
+                  variant: 'destructive',
+                });
+              } finally {
+                setSaving(false);
+              }
+            }}
             className={cn(
-              'px-3.5 py-2 rounded-xl text-[11px] font-black uppercase flex items-center gap-1.5 border transition-all cursor-pointer shrink-0',
+              'px-3.5 py-2 rounded-xl text-[11px] font-black uppercase flex items-center gap-1.5 border transition-all cursor-pointer shrink-0 disabled:opacity-60',
               draft.quads.blackFridayActive
                 ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-sm'
                 : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'

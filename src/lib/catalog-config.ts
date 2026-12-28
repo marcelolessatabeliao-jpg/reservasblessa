@@ -75,7 +75,7 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   quads: {
     totalUnits: 5,
     maxPeoplePerUnit: 2,
-    blackFridayActive: true,
+    blackFridayActive: false,
     modalities: [
       {
         id: 'individual',

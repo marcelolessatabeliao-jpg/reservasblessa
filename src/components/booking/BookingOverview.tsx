@@ -523,10 +523,19 @@ export function BookingOverview({
       });
     });
 
+    const catalogSnapshot = getCachedCatalogConfig();
+    const isBlackActive = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    const indMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'individual');
+    const dupMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'dupla');
     booking.quads.filter(q => q.quantity > 0).forEach(q => {
-      const basePrice = QUAD_BLACK_FRIDAY_ACTIVE
-        ? (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95)
-        : getPrice(`quad_${q.type}`, QUAD_REGULAR_PRICES[q.type] ?? 130);
+      const isDup = q.type === 'dupla' || q.type === 'adulto-crianca';
+      const regularVal = isDup
+        ? (dupMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla)
+        : (indMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual);
+      const promoVal = isDup
+        ? (dupMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla)
+        : (indMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.individual);
+      const basePrice = isBlackActive ? promoVal : regularVal;
       items.push({ 
         product_id: `Quad ${QUAD_LABELS[q.type]}`, 
         quantity: q.quantity, 
@@ -1131,10 +1140,18 @@ export function BookingOverview({
             </h4>
             <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
               {booking.quads.filter(q => q.quantity > 0).map((q, idx) => {
-                const regularPrice = QUAD_REGULAR_PRICES[q.type] ?? 130;
-                const basePrice = QUAD_BLACK_FRIDAY_ACTIVE
-                  ? (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95)
-                  : getPrice(`quad_${q.type}`, regularPrice);
+                const catalogSnapshot = getCachedCatalogConfig();
+                const isBlackActive = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+                const indMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'individual');
+                const dupMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'dupla');
+                const isDup = q.type === 'dupla' || q.type === 'adulto-crianca';
+                const regularPrice = isDup
+                  ? (dupMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla)
+                  : (indMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual);
+                const promoPrice = isDup
+                  ? (dupMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla)
+                  : (indMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.individual);
+                const basePrice = isBlackActive ? promoPrice : regularPrice;
                 const totalPrice = q.quantity * basePrice;
                 const totalRegularPrice = q.quantity * regularPrice;
                 const quadIdx = booking.quads.findIndex(x => x === q || (x.type === q.type && x.time === q.time));
@@ -1151,7 +1168,7 @@ export function BookingOverview({
                             ⏰ Horário: {q.time}
                           </span>
                         )}
-                        {QUAD_BLACK_FRIDAY_ACTIVE && (
+                        {isBlackActive && (
                           <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-black text-[10px] uppercase">
                             🔥 Black Friday
                           </span>
@@ -1160,7 +1177,7 @@ export function BookingOverview({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="text-right">
-                        {QUAD_BLACK_FRIDAY_ACTIVE && totalRegularPrice > totalPrice && (
+                        {isBlackActive && totalRegularPrice > totalPrice && (
                           <span className="block text-[10px] line-through font-bold text-slate-400 leading-none">
                             {formatCurrency(totalRegularPrice)}
                           </span>

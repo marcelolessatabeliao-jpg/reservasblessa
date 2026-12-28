@@ -851,8 +851,8 @@ export const KIOSK_INFO: Record<KioskType, { price: number; capacity: string; av
   familiar: { price: 75,  capacity: 'Até 5 pessoas',   available: 6, label: 'Quiosque Familiar' },
 };
 
-// Promoção temporária Black Friday de Quadriciclo (altere para false para retornar aos valores regulares automaticamente)
-export const QUAD_BLACK_FRIDAY_ACTIVE = true;
+// Promoção temporária Black Friday de Quadriciclo (fallback padrão: false; controlado pelo Painel Admin em catalog_config)
+export const QUAD_BLACK_FRIDAY_ACTIVE = false;
 
 export const QUAD_REGULAR_PRICES: Record<QuadType, number> = {
   individual: 130,
@@ -901,9 +901,9 @@ export const ADDITIONAL_INFO: Record<AdditionalService, { label: string; price: 
   },
 };
 
-export function getQuadDiscount(date: Date | string | null): number {
-  // Durante a Black Friday o valor já é promocional fechado (Individual R$ 95 / Dupla R$ 145)
-  if (QUAD_BLACK_FRIDAY_ACTIVE) return 0;
+export function getQuadDiscount(date: Date | string | null, isBlackFridayActive: boolean = QUAD_BLACK_FRIDAY_ACTIVE): number {
+  // Durante a Black Friday o valor já é promocional fechado
+  if (isBlackFridayActive) return 0;
   // Para os quadriciclos não terá 20% de desconto, apenas 10% fixo
   return 0.10;
 }

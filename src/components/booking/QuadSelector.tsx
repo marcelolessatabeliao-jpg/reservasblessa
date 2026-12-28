@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { getAllQuadAvailabilities, getGlobalSetting } from '@/lib/booking-service';
 import { useToast } from '@/hooks/use-toast';
 import { Bike, Clock, Tag, ChevronDown, Check, User, Users, Loader2, Calendar as CalendarIcon, AlertTriangle, Trash2, X, Minus, Plus, PlayCircle } from 'lucide-react';
@@ -25,6 +26,7 @@ const DEFAULT_QUADS_PER_SLOT = 3;
 
 export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Props) {
   const { getPrice, isLoading } = useServices();
+  const { config: catalogConfig } = useCatalogConfig();
   const { toast } = useToast();
   const [maxQuads, setMaxQuads] = useState<number>(DEFAULT_QUADS_PER_SLOT);
   const [slotAvailabilities, setSlotAvailabilities] = useState<Record<string, number>>({});
@@ -200,27 +202,31 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
     }
   };
 
-  const discount = getQuadDiscount(checkDate);
-  const indBasePrice = QUAD_BLACK_FRIDAY_ACTIVE
-    ? QUAD_REGULAR_PRICES.individual
-    : getPrice('quad_individual', QUAD_REGULAR_PRICES.individual);
-  const dupBasePrice = QUAD_BLACK_FRIDAY_ACTIVE
-    ? QUAD_REGULAR_PRICES.dupla
-    : getPrice('quad_dupla', QUAD_REGULAR_PRICES.dupla);
+  const isBlackFridayActive = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+  const indMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'individual');
+  const dupMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'dupla');
+  const regularIndPrice = indMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual;
+  const regularDupPrice = dupMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla;
+  const promoIndPrice = indMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.individual;
+  const promoDupPrice = dupMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla;
+
+  const discount = getQuadDiscount(checkDate, isBlackFridayActive);
+  const indBasePrice = regularIndPrice;
+  const dupBasePrice = regularDupPrice;
   const indGrossPrice = indBasePrice;
   const dupGrossPrice = dupBasePrice;
-  const indFinalPrice = QUAD_BLACK_FRIDAY_ACTIVE
-    ? QUAD_BLACK_FRIDAY_PRICES.individual
+  const indFinalPrice = isBlackFridayActive
+    ? promoIndPrice
     : indBasePrice * (1 - discount);
-  const dupFinalPrice = QUAD_BLACK_FRIDAY_ACTIVE
-    ? QUAD_BLACK_FRIDAY_PRICES.dupla
+  const dupFinalPrice = isBlackFridayActive
+    ? promoDupPrice
     : dupBasePrice * (1 - discount);
 
   const activeQuads = quads.filter(q => q.quantity > 0 && q.time);
   const totalQuadsCost = activeQuads.reduce((acc, q) => {
-    const unitFinal = QUAD_BLACK_FRIDAY_ACTIVE
-      ? (QUAD_BLACK_FRIDAY_PRICES[q.type] ?? 95)
-      : getPrice(`quad_${q.type}`, q.type === 'dupla' ? 195 : 130) * (1 - discount);
+    const unitFinal = isBlackFridayActive
+      ? (q.type === 'dupla' || q.type === 'adulto-crianca' ? promoDupPrice : promoIndPrice)
+      : (q.type === 'dupla' || q.type === 'adulto-crianca' ? regularDupPrice : regularIndPrice) * (1 - discount);
     return acc + (unitFinal * q.quantity);
   }, 0);
 
@@ -247,11 +253,11 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
           </div>
           <span className={cn(
             "font-black text-[10px] uppercase px-3 py-1 rounded-full shadow-sm",
-            QUAD_BLACK_FRIDAY_ACTIVE
+            isBlackFridayActive
               ? "bg-amber-400 text-slate-950 ring-2 ring-amber-300/60"
               : "bg-amber-400 text-slate-950"
           )}>
-            {QUAD_BLACK_FRIDAY_ACTIVE ? '🔥 BLACK FRIDAY TEMPORÁRIA' : '10% OFF Reserva Online'}
+            {isBlackFridayActive ? '🔥 BLACK FRIDAY TEMPORÁRIA' : '10% OFF Reserva Online'}
           </span>
         </div>
 
@@ -268,7 +274,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
           </div>
           <div className="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 bg-emerald-900/60 border border-emerald-700/60 px-2.5 py-2 sm:p-2.5 rounded-xl overflow-hidden">
             <Tag className="w-4 h-4 text-amber-400 shrink-0" />
-            {QUAD_BLACK_FRIDAY_ACTIVE ? (
+            {isBlackFridayActive ? (
               <span className="text-amber-300 font-bold text-[10px] min-[380px]:text-[11px] sm:text-xs tracking-tighter sm:tracking-normal whitespace-nowrap">
                 Individual: <span className="line-through text-emerald-200/70">{formatCurrency(indGrossPrice)}</span> <strong>{formatCurrency(indFinalPrice)}</strong> • Dupla: <span className="line-through text-emerald-200/70">{formatCurrency(dupGrossPrice)}</span> <strong>{formatCurrency(dupFinalPrice)}</strong>
               </span>
@@ -504,7 +510,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               <User className="w-3.5 h-3.5 text-amber-400" /> Passeio Individual
                             </div>
                             <span className="text-[9px] font-black px-1.5 py-0.5 rounded uppercase bg-amber-400 text-slate-950">
-                              {QUAD_BLACK_FRIDAY_ACTIVE ? '🔥 BLACK FRIDAY' : '10% OFF'}
+                              {isBlackFridayActive ? '🔥 BLACK FRIDAY' : '10% OFF'}
                             </span>
                           </div>
                           <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">1 pessoa por quadriciclo · 40 minutos</span>
@@ -560,7 +566,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               <Users className="w-3.5 h-3.5 text-amber-400" /> Passeio de Dupla
                             </div>
                             <span className="text-[9px] font-black px-1.5 py-0.5 rounded uppercase bg-amber-400 text-slate-950">
-                              {QUAD_BLACK_FRIDAY_ACTIVE ? '🔥 BLACK FRIDAY' : '10% OFF'}
+                              {isBlackFridayActive ? '🔥 BLACK FRIDAY' : '10% OFF'}
                             </span>
                           </div>
                           <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">Ocupação máxima: 2 pessoas por quadriciclo · 40 minutos</span>
@@ -619,7 +625,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               {formatCurrency(slotFinalTotal)}
                             </span>
                             <span className="text-[9px] bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded uppercase">
-                              {QUAD_BLACK_FRIDAY_ACTIVE ? '🔥 Black Friday aplicado' : '10% OFF aplicado'}
+                              {isBlackFridayActive ? '🔥 Black Friday aplicado' : '10% OFF aplicado'}
                             </span>
                           </div>
                         ) : (
