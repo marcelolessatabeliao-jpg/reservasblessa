@@ -1,8 +1,11 @@
 import { format } from 'date-fns';
 import { getROTodayStr } from '@/utils/date-utils';
 
-/** Data oficial de virada automática da tabela de preços 2027 (fuso America/Porto_Velho) */
+/** Data oficial de virada automática da tabela de preços 2027 para Day Use (fuso America/Porto_Velho) */
 export const PRICING_2027_START_DATE = '2027-01-01';
+
+/** Data oficial de virada da nova tabela dos Planos de Associados Lessa Club (ativada em 28/12/2026) */
+export const CLUB_PRICING_2027_START_DATE = '2026-12-28';
 
 /** Feriados Nacionais + Rondônia / Ariquemes 2026 e 2027 */
 export const BR_RO_HOLIDAYS: string[] = [
@@ -53,6 +56,11 @@ export function toDateStr(date?: Date | string | null): string | null {
 /** Retorna true quando a data atual em Rondônia já é >= 01/01/2027 */
 export function is2027PricingActiveNow(): boolean {
   return getROTodayStr() >= PRICING_2027_START_DATE;
+}
+
+/** Retorna true quando a nova tabela de planos Lessa Club já está ativa */
+export function isClub2027PricingActiveNow(): boolean {
+  return getROTodayStr() >= CLUB_PRICING_2027_START_DATE;
 }
 
 /** Retorna true quando a data alvo (ex: visitDate) é >= 01/01/2027; se omitida, usa a data atual em RO */
@@ -142,7 +150,8 @@ export interface ClubPlanPriceTable {
  * - A partir de 01/01/2027: Integral R$ 59,90/mês (Anual 12x R$ 53,91 = R$ 646,92) | Meia R$ 30,00/mês (Anual 12x R$ 27,00 = R$ 324,00)
  */
 export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPlanPriceTable {
-  const is2027 = isDateIn2027OrLater(referenceDate);
+  const ds = toDateStr(referenceDate);
+  const is2027 = ds ? ds >= CLUB_PRICING_2027_START_DATE : isClub2027PricingActiveNow();
   if (is2027) {
     return {
       is2027: true,

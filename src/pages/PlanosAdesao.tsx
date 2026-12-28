@@ -36,7 +36,7 @@ import {
   applyScheduledClubModalityPricing,
   calculateAnnualWith10PercentOff,
   getClubPlanPrices,
-  is2027PricingActiveNow,
+  isClub2027PricingActiveNow,
 } from '@/lib/pricing-schedule';
 import {
   BillingCycle,
@@ -1614,7 +1614,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
         {step === 1 && (
           <div className="space-y-8 sm:space-y-10">
             {/* AVISO OFICIAL DE REAJUSTE E OFERTA PLANO ANUAL (oculto automaticamente em 2027) */}
-            {!is2027PricingActiveNow() && (
+            {!isClub2027PricingActiveNow() && (
               <div className="bg-gradient-to-r from-emerald-950 via-[#072e1d] to-emerald-950 text-white rounded-2xl py-3 px-4 sm:px-6 shadow-md border border-amber-400/60 text-center space-y-1 max-w-2xl sm:max-w-3xl mx-auto">
                 <h2 className="text-xs sm:text-sm md:text-base font-bold text-amber-300 tracking-normal leading-snug">
                   Garanta agora o PLANO ANUAL com preço de 2026 por mais 1 ano em até 12x sem juros no Cartão com 10% de desconto

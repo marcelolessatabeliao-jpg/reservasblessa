@@ -47,7 +47,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { is2027PricingActiveNow } from '@/lib/pricing-schedule';
+import { isClub2027PricingActiveNow } from '@/lib/pricing-schedule';
 import {
   Dialog,
   DialogContent,
@@ -2186,7 +2186,7 @@ const SocioPortal: React.FC = () => {
             </div>
 
             {/* BANNER OFICIAL: AVISO DE VIGÊNCIA 2027 & OPORTUNIDADE DO PLANO ANUAL (oculto em 2027 e em planos gratuitos/cortesia/PCD/TEA/Kids/Vitalício) */}
-            {!is2027PricingActiveNow() && (() => {
+            {!isClub2027PricingActiveNow() && (() => {
               const FREE_MODALITY_CODES = new Set([
                 'PCD_TEA',
                 'INCLUSAO_PCD_TEA',

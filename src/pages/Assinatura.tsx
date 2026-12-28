@@ -15,7 +15,7 @@ import { PricingComparisonSection } from '@/components/PricingComparisonSection'
 import { PlanosAdesaoSection } from '@/pages/PlanosAdesao';
 import logo from '@/assets/logo.png';
 import { formatCurrency, WHATSAPP_NUMBER } from '@/lib/booking-types';
-import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
+import { getClubPlanPrices, isClub2027PricingActiveNow } from '@/lib/pricing-schedule';
 
 export default function Assinatura() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -30,7 +30,7 @@ export default function Assinatura() {
 
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Olá! Gostaria de mais informações sobre a Assinatura do Lessa Club (Plano Anual em 12x).')}`;
 
-  const is2027 = is2027PricingActiveNow();
+  const is2027 = isClub2027PricingActiveNow();
   const clubPrices = getClubPlanPrices();
 
   const faqItems = [
@@ -228,7 +228,7 @@ export default function Assinatura() {
       {/* 10. FINAL CTA SECTION */}
       <section className="py-12 sm:py-16 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-950 text-white relative overflow-hidden">
         <div className="container mx-auto px-4 text-center max-w-2xl space-y-4 relative z-10">
-          {!is2027PricingActiveNow() ? (
+          {!isClub2027PricingActiveNow() ? (
             <>
               <span className="bg-amber-400 text-emerald-950 text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider inline-block shadow-xs">
                 Não Perca o Prazo

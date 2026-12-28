@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Calculator, ArrowRight, Ticket, Star, Users, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/booking-types';
-import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
+import { getClubPlanPrices, isClub2027PricingActiveNow } from '@/lib/pricing-schedule';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { 
   Dialog, 
@@ -70,7 +70,7 @@ export function LessaClubSimulator() {
   };
 
   const clubPrices = getClubPlanPrices();
-  const is2027 = is2027PricingActiveNow();
+  const is2027 = isClub2027PricingActiveNow();
 
   const handleJoinClick = () => {
     if (totalPeople === 0) return;

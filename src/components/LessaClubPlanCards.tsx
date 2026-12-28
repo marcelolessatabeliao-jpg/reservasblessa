@@ -8,7 +8,7 @@ import {
   DialogHeader, 
   DialogTitle 
 } from '@/components/ui/dialog';
-import { getClubPlanPrices, is2027PricingActiveNow } from '@/lib/pricing-schedule';
+import { getClubPlanPrices, isClub2027PricingActiveNow } from '@/lib/pricing-schedule';
 
 const clubPrices = getClubPlanPrices();
 const fmtPt = (n: number) => n.toFixed(2).replace('.', ',');
@@ -266,7 +266,7 @@ export function LessaClubPlanCards() {
                    (ou R$ {selectedPlanInfo?.aTotal?.toFixed(2).replace('.', ',')} no cartão)
                  </p>
                </div>
-               {!is2027PricingActiveNow() && (
+               {!isClub2027PricingActiveNow() && (
                  <div className="bg-amber-100/90 border border-amber-300/80 rounded-xl p-2.5 mb-4 text-[10px] font-bold text-amber-950 leading-relaxed">
                    🔒 <strong>Garanta o preço atual:</strong> Assinando o Plano Anual parcelado em até 12x no cartão, você assegura a tarifa de 2026. Novos valores entrarão em vigência a partir de 2027!
                  </div>
