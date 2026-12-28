@@ -143,11 +143,11 @@ Deno.serve(async (req) => {
       if (quantity > 0) items.push({ order_id: orderId, product_id, quantity, unit_price })
     }
 
-    addItem('Adulto', adults_normal, 50)
-    addItem('Adulto Solidário', consolidatedSolidarity, 25)
-    addItem('Lessa Professor Pass', is_teacher, 25)
-    addItem('Lessa Estudante Pass', is_student, 25)
-    addItem('Lessa Servidor Pass', is_server, 25)
+    addItem('Adulto', adults_normal, 60)
+    addItem('Adulto Solidário', consolidatedSolidarity, 30)
+    addItem('Lessa Professor Pass', is_teacher, 30)
+    addItem('Lessa Estudante Pass', is_student, 30)
+    addItem('Lessa Servidor Pass', is_server, 30)
     addItem('Lessa Inclusão', is_pcd, 0)
     addItem('Lessa TEA', is_tea, 0)
     addItem('Lessa Vitalício', is_senior, 0)

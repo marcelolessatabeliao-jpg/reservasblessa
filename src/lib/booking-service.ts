@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
-import { BookingState } from '@/lib/booking-types';
+import { BookingState, isSolidariaBlockedForDate } from '@/lib/booking-types';
+import { getEntryPricesForDate } from '@/lib/pricing-schedule';
 import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 export interface OrderItemInput {
@@ -97,11 +98,12 @@ export async function saveBooking(
         }));
       } else {
         // Fallback mapping if input is missing
-        const isSunday = booking.entry.dayOfWeek === 'domingo';
+        const scheduledPrices = getEntryPricesForDate(booking.entry.visitDate);
+        const solidariaBlocked = isSolidariaBlockedForDate(booking.entry.visitDate);
         
         // 1. Adults
         booking.entry.adults.forEach((a) => {
-          const price = ((a.isTeacher || a.isStudent || a.isServer || (a as any).isBloodDonor || a.takeDonation) && !isSunday) ? 25 : 50;
+          const price = (a.isTeacher || a.isStudent || a.isServer || (a as any).isBloodDonor || (!solidariaBlocked && a.takeDonation)) ? scheduledPrices.half : scheduledPrices.full;
           const label = a.isPCD ? 'Lessa Inclusão' : 
                        a.age >= 60 ? 'Lessa Vitalício' : 
                        a.isTeacher ? 'Lessa Professor Pass' :

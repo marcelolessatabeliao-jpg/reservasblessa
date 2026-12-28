@@ -1780,7 +1780,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                               <span className="text-[10px] text-amber-900/80 font-bold hidden sm:inline">(valor normal na bilheteria - sem desconto)</span>
                             </span>
                           )
-                        : formatCurrency(((adult.isTeacher || adult.isStudent || adult.isServer || (adult as any).isBloodDonor || adult.takeDonation) ? 25 : 50) * (adult.quantity || 1))
+                        : formatCurrency(getPersonPrice(adult, adult.age >= 60, isSolidariaBlockedForDate(entry.visitDate), getPrice, entry.visitDate) * (adult.quantity || 1))
                       }
                     </span>
                     <div className="flex items-center gap-1.5">

@@ -842,8 +842,8 @@ export function calculateChaleGrossTotal(
   return baseGross + kidsGross;
 }
 
-export const ENTRY_PRICE = 49.90;
-export const ENTRY_HALF_PRICE = 25;
+export const ENTRY_PRICE = 60;
+export const ENTRY_HALF_PRICE = 30;
 
 export const KIOSK_INFO: Record<KioskType, { price: number; capacity: string; available: number; label: string }> = {
   maior:    { price: 150, capacity: 'Até 25 pessoas',  available: 1, label: 'Quiosque Grande'   },
