@@ -120,15 +120,33 @@ Deno.serve(async (req) => {
             (sub.asaasCustomerId && payment.customer && sub.asaasCustomerId === payment.customer)
           );
 
+          const hasExactMatch = (sub.invoices || []).some((inv: any) =>
+            (orderId && inv.id === orderId) ||
+            (inv.asaasPaymentId && inv.asaasPaymentId === externalId) ||
+            (isSubMatched && payment.dueDate && inv.dueDate === payment.dueDate)
+          );
+          const matchesSubUnified = Boolean(orderId && orderId.startsWith(`unified_${sub.id}`));
+          let fallbackMatchedOne = false;
+
           for (const inv of sub.invoices || []) {
             const matchesInvoice =
               (orderId && inv.id === orderId) ||
               (inv.asaasPaymentId && inv.asaasPaymentId === externalId) ||
-              (isSubMatched && ((payment.dueDate && inv.dueDate === payment.dueDate) || (!inv.asaasPaymentId && inv.status !== 'PAID')));
-            const matchesSubUnified =
-              orderId && orderId.startsWith(`unified_${sub.id}`);
+              (isSubMatched && payment.dueDate && inv.dueDate === payment.dueDate);
 
-            if (matchesInvoice || matchesSubUnified) {
+            // Fallback seguro: se nenhuma fatura casou por id/asaasPaymentId/dueDate,
+            // casa no máximo 1 única fatura pendente sem asaasPaymentId cujo valor seja compatível
+            const matchesSingleFallback =
+              !hasExactMatch &&
+              !matchesSubUnified &&
+              !fallbackMatchedOne &&
+              isSubMatched &&
+              !inv.asaasPaymentId &&
+              inv.status !== 'PAID' &&
+              (!payment.value || Math.abs(Number(payment.value) - Number(inv.amount || 0)) <= 2);
+
+            if (matchesInvoice || matchesSubUnified || matchesSingleFallback) {
+              if (matchesSingleFallback) fallbackMatchedOne = true;
               if (inv.status !== 'PAID') {
                 inv.status = 'PAID';
                 inv.paidAt = payment.paymentDate || payment.clientPaymentDate || payment.confirmedDate || new Date().toISOString();
