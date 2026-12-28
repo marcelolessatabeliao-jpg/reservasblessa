@@ -276,7 +276,7 @@ export default function Consultar() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Código (ex: CHA-8931), CPF ou Telefone"
+                  placeholder="Código da Reserva, CPF ou Telefone"
                   className="h-12 sm:h-16 pl-11 sm:pl-14 pr-4 sm:pr-6 rounded-2xl border-2 border-emerald-200 focus:border-emerald-600 bg-white text-sm sm:text-lg font-bold shadow-sm transition-all"
                 />
               </div>
@@ -304,14 +304,6 @@ export default function Consultar() {
                 >
                   <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span>Ler Termos de Hospedagem</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadDemoHospedagem}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 hover:from-emerald-900 hover:to-emerald-950 text-amber-300 border-2 border-amber-400 font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer text-center"
-                >
-                  <Home className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Ver Reserva Fictícia de Hospedagem (CHA-8931)</span>
                 </button>
               </div>
             </div>
@@ -711,16 +703,9 @@ export default function Consultar() {
             <div>
               <h3 className="text-xl font-black text-emerald-950 uppercase">Nenhuma reserva encontrada</h3>
               <p className="text-emerald-800/70 font-bold mt-1 text-sm">
-                Revise o CPF, Telefone ou Código informado, ou clique abaixo para ver o exemplo de Hospedagem.
+                Revise o CPF, Telefone ou Código informado e tente novamente.
               </p>
             </div>
-            <Button
-              type="button"
-              onClick={handleLoadDemoHospedagem}
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black uppercase text-xs rounded-xl px-5 h-11"
-            >
-              🏡 Ver Reserva Fictícia de Hospedagem (CHA-8931)
-            </Button>
           </div>
         )}
 
