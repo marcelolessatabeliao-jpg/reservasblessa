@@ -997,7 +997,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               <div>
                 <h4 className="text-xl font-black text-amber-950">Pagamento no Balcão</h4>
                 <p className="text-xs text-amber-900 font-bold mt-1 bg-amber-100/90 px-3 py-1 rounded-full border border-amber-300 inline-block">
-                  Sem desconto online — Valor normal na bilheteria (R$ 50 Inteira / R$ 25 Solidária ou Meia)
+                  Sem desconto online — Valor normal na bilheteria (R$ {getEntryPricesForDate(entry.visitDate).full} Inteira / R$ {getEntryPricesForDate(entry.visitDate).half} Solidária ou Meia)
                 </p>
               </div>
               <div className="bg-white border border-amber-300 rounded-2xl px-5 py-4 text-xs text-amber-950 font-bold leading-relaxed text-left w-full shadow-sm">
@@ -1008,7 +1008,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                 <ul className="space-y-2 ml-1 text-amber-950">
                   <li className="flex items-start gap-1.5">
                     <span className="font-bold">•</span>
-                    <span><strong>Sem desconto na bilheteria:</strong> O desconto de 10% da reserva antecipada só é válido para o que for pago pelo site (aplicável a ambas as opções: Inteira R$ 50 e Solidária/Meia R$ 25). Entradas pagas no balcão serão cobradas pelo valor normal correspondente, sem o desconto de 10%.</span>
+                    <span><strong>Sem desconto na bilheteria:</strong> O desconto de 10% da reserva antecipada só é válido para o que for pago pelo site (aplicável a ambas as opções: Inteira R$ {getEntryPricesForDate(entry.visitDate).full} e Solidária/Meia R$ {getEntryPricesForDate(entry.visitDate).half}). Entradas pagas no balcão serão cobradas pelo valor normal correspondente, sem o desconto de 10%.</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="font-bold">•</span>
@@ -1649,7 +1649,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                   </div>
                 </div>
                 <span className="inline-flex items-center justify-center rounded-full bg-amber-400 group-hover:bg-amber-300 text-slate-950 text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 shadow-sm shrink-0 transition-colors whitespace-nowrap">
-                  A partir R$ 25,00
+                  A partir {formatCurrency(getEntryPricesForDate(entry.visitDate).half)}
                 </span>
               </button>
 
@@ -1870,8 +1870,8 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
             </div>
             <p className="text-[11px] font-bold text-emerald-800 leading-relaxed">
               {entry.dayOfWeek === 'domingo'
-                ? '✅ DOMINGO: Valor único de R$ 50,00 Inteira. PCD e TEA, Crianças, Idosos e Aniversariantes mantêm gratuidade. Professores, Estudantes e Servidores têm meia-entrada mediante comprovação.'
-                : '✅ DICA POSITIVA: Traga 1kg de alimento, livro, brinquedo ou roupas em bom estado e pague apenas meia-Entrada (R$ 25,00) nas sextas e sábados e ajude quem precisa!'}
+                ? `✅ DOMINGO: Valor único de ${formatCurrency(getEntryPricesForDate(entry.visitDate).full)} Inteira. PCD e TEA, Crianças, Idosos e Aniversariantes mantêm gratuidade. Professores, Estudantes e Servidores têm meia-entrada mediante comprovação.`
+                : `✅ DICA POSITIVA: Traga 1kg de alimento, livro, brinquedo ou roupas em bom estado e pague apenas meia-Entrada (${formatCurrency(getEntryPricesForDate(entry.visitDate).half)}) nas sextas-feiras (exceto feriados) e ajude quem precisa!`}
             </p>
           </div>
         )}

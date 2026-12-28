@@ -101,7 +101,7 @@ export function buildWhatsAppMessage(
     msg += `\u{1F9D2} *CRIANÇAS:*\n${paidChildrenStr}\n`;
   }
   if (counterItemsStr) {
-    msg += `💵 *ENTRADAS NO BALCÃO (PAGAR NA BILHETERIA):*\n${counterItemsStr}  ⚠️ *Aviso:* Sem desconto online. Cobrado o valor normal de R$ 50,00 por entrada no balcão.\n\n`;
+    msg += `💵 *ENTRADAS NO BALCÃO (PAGAR NA BILHETERIA):*\n${counterItemsStr}  ⚠️ *Aviso:* Sem desconto online. Cobrado o valor normal de ${formatCurrency(scheduledEntryPrices.full)} por entrada no balcão.\n\n`;
   }
   if (freeItemsStr) {
     msg += `\u{1F381} *GRATUIDADES:*\n${freeItemsStr}\n`;

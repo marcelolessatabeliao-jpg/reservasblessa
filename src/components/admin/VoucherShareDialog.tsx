@@ -20,6 +20,7 @@ import {
   Users
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/booking-types';
+import { getEntryPricesForDate } from '@/lib/pricing-schedule';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/hooks/use-toast";
@@ -126,7 +127,7 @@ export function VoucherShareDialog({
       (!isPaid 
         ? E_MONEY + " *Valor no Balcão (Sem Desconto):* " + formatCurrency(valorTotalBalcao) + "\n" +
           "🏷️ *Valor Online (10% OFF):* " + formatCurrency(booking.total_amount) + " (se pago no site)\n" +
-          "⚠️ *Aviso:* O desconto de 10% é exclusivo do site para ambas opções (Inteira R$ 50 ou Meia/Solidária R$ 25). No balcão da bilheteria o valor cobrado é normal, sem desconto.\n\n"
+          `⚠️ *Aviso:* O desconto de 10% é exclusivo do site para ambas opções (Inteira R$ ${getEntryPricesForDate(booking.visit_date).full} ou Meia/Solidária R$ ${getEntryPricesForDate(booking.visit_date).half}). No balcão da bilheteria o valor cobrado é normal, sem desconto.\n\n`
         : E_MONEY + " *Total Pago Online (10% OFF):* " + formatCurrency(booking.total_amount) + "\n" +
           (counterQty > 0 ? "💵 *Entradas no Balcão:* " + counterQty + "x entradas a pagar na bilheteria pelo valor normal (" + formatCurrency(counterTotal) + ")\n\n" : "\n")
       ) +
