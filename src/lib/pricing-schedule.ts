@@ -1,8 +1,11 @@
 import { format } from 'date-fns';
 import { getROTodayStr } from '@/utils/date-utils';
 
-/** Data oficial de virada automática da tabela de preços 2027 para Day Use (fuso America/Porto_Velho) */
-export const PRICING_2027_START_DATE = '2027-01-01';
+/** Data oficial de virada da tabela de preços 2027 para Day Use (ativada em 28/12/2026) */
+export const PRICING_2027_START_DATE = '2026-12-28';
+
+/** Data oficial da regra da Entrada Solidária exclusiva às sextas-feiras */
+export const SOLIDARIA_2027_RULE_START_DATE = '2027-01-01';
 
 /** Data oficial de virada da nova tabela dos Planos de Associados Lessa Club (ativada em 28/12/2026) */
 export const CLUB_PRICING_2027_START_DATE = '2026-12-28';
@@ -92,7 +95,7 @@ export function isSolidariaAllowedOnDate(visitDate?: Date | string | null): bool
   const dow = getDayOfWeekFromDateStr(ds);
   const holiday = BR_RO_HOLIDAYS.includes(ds);
 
-  if (ds >= PRICING_2027_START_DATE) {
+  if (ds >= SOLIDARIA_2027_RULE_START_DATE) {
     return dow === 5 && !holiday;
   }
   // Regra 2026: bloqueado em domingos e feriados
@@ -100,7 +103,9 @@ export function isSolidariaAllowedOnDate(visitDate?: Date | string | null): bool
 }
 
 export function getSolidariaRuleText(visitDate?: Date | string | null): string {
-  if (isDateIn2027OrLater(visitDate)) {
+  const ds = toDateStr(visitDate);
+  const isRuleActive = ds ? ds >= SOLIDARIA_2027_RULE_START_DATE : getROTodayStr() >= SOLIDARIA_2027_RULE_START_DATE;
+  if (isRuleActive) {
     return 'Aceito somente às sextas-feiras (exceto feriados)';
   }
   return 'Indisponível em domingos e feriados';
