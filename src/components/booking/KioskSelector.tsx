@@ -515,6 +515,10 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
                     <X className="h-4 w-4 text-red-700 stroke-[3] shrink-0" />
                     <span>Proibido levar quaisquer tipos de bebidas (adquiridas apenas no local).</span>
                   </div>
+                  <div className="p-2.5 bg-red-100/80 rounded-xl border border-red-300 text-red-950 font-black flex items-center gap-2 text-xs sm:col-span-2">
+                    <X className="h-4 w-4 text-red-700 stroke-[3] shrink-0" />
+                    <span>Proibido levar ou utilizar quaisquer itens de vidro (permitido apenas plástico e descartáveis).</span>
+                  </div>
                 </div>
               </div>
             </div>
