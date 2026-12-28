@@ -95,6 +95,8 @@ interface Booking {
   customer_cpf?: string | null;
   order_items?: any[];
   last_voucher_sent_at?: string | null;
+  voucher_accessed_at?: string | null;
+  voucher_access_count?: number | null;
 }
 
 interface BookingTableProps {
@@ -647,12 +649,19 @@ export function BookingTable({
                             )}
                           >
                             <FileCheck className="w-3.5 h-3.5" />
-                            {booking.last_voucher_sent_at ? "REENVIAR" : "Voucher"}
-                            {booking.last_voucher_sent_at && (
+                            {booking.voucher_accessed_at ? "ACESSADO" : booking.last_voucher_sent_at ? "REENVIAR" : "Voucher"}
+                            {booking.voucher_accessed_at ? (
+                              <div
+                                className="absolute -top-2 -right-1 bg-sky-600 text-white text-[6px] px-1.5 py-0.5 rounded-full border border-white shadow-sm"
+                                title={`Cliente acessou em ${formatSafeDate(booking.voucher_accessed_at, "dd/MM HH:mm", { locale: ptBR })} (${booking.voucher_access_count || 1}x)`}
+                              >
+                                VISTO {booking.voucher_access_count && booking.voucher_access_count > 1 ? `${booking.voucher_access_count}x` : ''}
+                              </div>
+                            ) : booking.last_voucher_sent_at ? (
                               <div className="absolute -top-2 -right-1 bg-emerald-600 text-white text-[6px] px-1.5 py-0.5 rounded-full border border-white shadow-sm">
                                 ENVIADO
                               </div>
-                            )}
+                            ) : null}
                           </Button>
                           {![
                             "pago",
@@ -1560,12 +1569,19 @@ export function BookingTable({
                                           )}
                                         >
                                           <FileCheck className="w-4 h-4 md:w-5 md:h-5" />
-                                          <span>{booking.last_voucher_sent_at ? "REENVIAR" : "VOUCHER"}</span>
-                                          {booking.last_voucher_sent_at && (
+                                          <span>{booking.voucher_accessed_at ? "ACESSADO" : booking.last_voucher_sent_at ? "REENVIAR" : "VOUCHER"}</span>
+                                          {booking.voucher_accessed_at ? (
+                                            <div
+                                              className="absolute -top-1 -right-1 bg-sky-600 text-white text-[7px] px-2 py-0.5 rounded-full border border-white shadow-sm font-black"
+                                              title={`Cliente acessou em ${formatSafeDate(booking.voucher_accessed_at, "dd/MM HH:mm", { locale: ptBR })} (${booking.voucher_access_count || 1}x)`}
+                                            >
+                                              VISTO {booking.voucher_access_count && booking.voucher_access_count > 1 ? `${booking.voucher_access_count}x` : ''}
+                                            </div>
+                                          ) : booking.last_voucher_sent_at ? (
                                             <div className="absolute -top-1 -right-1 bg-emerald-600 text-white text-[7px] px-2 py-0.5 rounded-full border border-white shadow-sm font-black">
                                               ENVIADO
                                             </div>
-                                          )}
+                                          ) : null}
                                         </Button>
 
                                     </div>

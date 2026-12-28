@@ -51,6 +51,7 @@ export default function Voucher() {
   const [generatingImg, setGeneratingImg] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const voucherRef = React.useRef<HTMLDivElement>(null);
+  const trackedOrderIdRef = React.useRef<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -104,7 +105,14 @@ export default function Voucher() {
         }
       }
 
-      if (data) setOrder(data);
+      if (data) {
+        setOrder(data);
+        const isRealSupabaseOrder = Boolean(data.id && !String(data.id).startsWith('local_') && !data._isLocalDemo);
+        if (isRealSupabaseOrder && trackedOrderIdRef.current !== data.id) {
+          trackedOrderIdRef.current = data.id;
+          void supabase.rpc('track_voucher_access' as any, { p_order_id: data.id });
+        }
+      }
       setLoading(false);
 
       const voucherCodeForQr = data?.confirmation_code || data?.id?.replace(/-/g, '').slice(0, 8).toUpperCase();

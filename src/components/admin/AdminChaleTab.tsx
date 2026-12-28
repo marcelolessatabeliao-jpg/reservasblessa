@@ -137,6 +137,8 @@ export interface ChaleReservation {
   orderId?: string;
   confirmationCode?: string;
   last_voucher_sent_at?: string | null;
+  voucher_accessed_at?: string | null;
+  voucher_access_count?: number | null;
 }
 
 interface AdminChaleTabProps {
@@ -929,7 +931,9 @@ export function AdminChaleTab({
               isOrder: true,
               orderId: order.id,
               confirmationCode: order.confirmation_code,
-              last_voucher_sent_at: unitVoucherSentAt
+              last_voucher_sent_at: unitVoucherSentAt,
+              voucher_accessed_at: order.voucher_accessed_at || null,
+              voucher_access_count: order.voucher_access_count || 0
             });
           });
         }
@@ -2938,14 +2942,24 @@ export function AdminChaleTab({
                     ? "bg-emerald-50 text-emerald-800 border-2 border-emerald-500 hover:bg-emerald-100 font-black"
                     : "text-slate-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-slate-200"
                 )}
-                title={res.last_voucher_sent_at ? "Voucher já enviado para o hóspede" : "Visualizar e Imprimir Voucher"}
+                title={
+                  res.voucher_accessed_at
+                    ? `Cliente já acessou o próprio voucher (${res.voucher_access_count || 1}x)`
+                    : res.last_voucher_sent_at
+                      ? "Voucher já enviado para o hóspede"
+                      : "Visualizar e Imprimir Voucher"
+                }
               >
                 <FileCheck className="w-3.5 h-3.5 text-emerald-600" /> Voucher
-                {res.last_voucher_sent_at && (
+                {res.voucher_accessed_at ? (
+                  <span className="text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded bg-sky-600 text-white ml-0.5">
+                    VISTO {res.voucher_access_count && res.voucher_access_count > 1 ? `${res.voucher_access_count}x` : ''}
+                  </span>
+                ) : res.last_voucher_sent_at ? (
                   <span className="text-[7.5px] font-black uppercase px-1 py-0.2 rounded bg-emerald-600 text-white ml-0.5">
                     ENVIADO
                   </span>
-                )}
+                ) : null}
               </button>
 
               <button
@@ -3705,11 +3719,17 @@ export function AdminChaleTab({
                                     ? "border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                                     : "border-purple-500 bg-white hover:bg-purple-50 text-slate-900"
                                 )}
-                                title={res.last_voucher_sent_at ? "Voucher já gerado/enviado (clique para reenviar)" : "Gerar e compartilhar voucher oficial em imagem"}
+                                title={
+                                  res.voucher_accessed_at
+                                    ? `Cliente já acessou o voucher (${res.voucher_access_count || 1}x)`
+                                    : res.last_voucher_sent_at
+                                      ? "Voucher já gerado/enviado (clique para reenviar)"
+                                      : "Gerar e compartilhar voucher oficial em imagem"
+                                }
                               >
-                                <ImageIcon className={cn("w-3.5 h-3.5 shrink-0", res.last_voucher_sent_at ? "text-emerald-600" : "text-purple-600")} />
+                                <ImageIcon className={cn("w-3.5 h-3.5 shrink-0", res.voucher_accessed_at ? "text-sky-600" : res.last_voucher_sent_at ? "text-emerald-600" : "text-purple-600")} />
                                 <span className="font-black text-[8.5px] uppercase tracking-wider">
-                                  {res.last_voucher_sent_at ? "REENVIAR" : "VOUCHER"}
+                                  {res.voucher_accessed_at ? `VISTO (${res.voucher_access_count || 1}x)` : res.last_voucher_sent_at ? "REENVIAR" : "VOUCHER"}
                                 </span>
                               </Button>
 

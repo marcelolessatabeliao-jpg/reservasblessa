@@ -893,7 +893,9 @@ export default function Admin() {
           order_items: relatedOrder?.order_items || [],
           confirmation_code: b.confirmation_code || relatedOrder?.confirmation_code,
           customer_phone: b.phone || relatedOrder?.customer_phone,
-          last_voucher_sent_at: relatedOrder?.last_voucher_sent_at || (relatedOrder?.notes?.includes('[VOUCHER ENVIADO]') ? new Date().toISOString() : null)
+          last_voucher_sent_at: relatedOrder?.last_voucher_sent_at || (relatedOrder?.notes?.includes('[VOUCHER ENVIADO]') ? new Date().toISOString() : null),
+          voucher_accessed_at: relatedOrder?.voucher_accessed_at || null,
+          voucher_access_count: relatedOrder?.voucher_access_count || 0
         };
       });
       

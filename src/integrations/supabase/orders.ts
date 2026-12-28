@@ -8,6 +8,8 @@ export type Order = {
   created_at: string;
   updated_at?: string;
   last_voucher_sent_at?: string;
+  voucher_accessed_at?: string;
+  voucher_access_count?: number;
 };
 
 export type OrderItem = {

@@ -54,6 +54,16 @@ export default function Consultar() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [termsModalRecord, setTermsModalRecord] = useState<ChaleTermsAcceptanceRecord | null>(null);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const trackedVoucherAccessRef = React.useRef<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    if (!expandedId) return;
+    const matched = results.find((r) => r.id === expandedId);
+    if (!matched || matched._isLocalDemo || String(matched.id || '').startsWith('local_')) return;
+    if (trackedVoucherAccessRef.current.has(matched.id)) return;
+    trackedVoucherAccessRef.current.add(matched.id);
+    void supabase.rpc('track_voucher_access' as any, { p_order_id: matched.id });
+  }, [expandedId, results]);
 
   const { toast } = useToast();
   const navigate = useNavigate();
