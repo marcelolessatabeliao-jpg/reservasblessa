@@ -68,6 +68,7 @@ export interface CatalogConfig {
   kiosks: Record<'maior' | 'menor' | 'familiar', KioskTypeConfig>;
   customProducts: CustomProductItem[];
   seededEventIds?: string[];
+  openAllDaysTemporary?: boolean;
   updatedAt?: string;
 }
 
@@ -137,6 +138,7 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   },
   customProducts: [],
   seededEventIds: [],
+  openAllDaysTemporary: true,
 };
 
 const STORAGE_KEY = 'setting_catalog_config';
@@ -176,6 +178,7 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
     },
     customProducts: existingProducts,
     seededEventIds: Array.from(new Set(seededIds)),
+    openAllDaysTemporary: raw.openAllDaysTemporary ?? DEFAULT_CATALOG_CONFIG.openAllDaysTemporary,
     updatedAt: raw.updatedAt,
   };
 }

@@ -35,7 +35,7 @@ import {
   isOperatingDay,
   isDateAvailableForHospedagem,
   MIN_HOSPEDAGEM_CAMPING_DATE,
-  TEMPORARY_OPEN_ALL_DAYS
+  isTemporaryOpenAllDays
 } from '@/lib/booking-types';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge } from '@/components/ui/badge';
@@ -675,10 +675,10 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
             <span className="text-base">📅</span>
             <div>
               <strong className="block font-black text-amber-950">
-                {TEMPORARY_OPEN_ALL_DAYS ? 'Funcionamento temporário todos os dias' : 'Apenas em dias de funcionamento'}
+                {isTemporaryOpenAllDays() ? 'Funcionamento temporário todos os dias' : 'Apenas em dias de funcionamento'}
               </strong>
               <span>
-                {TEMPORARY_OPEN_ALL_DAYS
+                {isTemporaryOpenAllDays()
                   ? 'Reservas liberadas temporariamente de segunda a domingo.'
                   : 'Permitido exclusivamente nas sextas, sábados, domingos e feriados oficiais.'}
               </span>

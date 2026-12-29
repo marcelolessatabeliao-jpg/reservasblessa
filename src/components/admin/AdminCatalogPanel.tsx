@@ -244,6 +244,64 @@ export function AdminCatalogPanel() {
         </div>
       </div>
 
+      {/* 0. CONTROLE DE FUNCIONAMENTO TEMPORÁRIO (SEGUNDA A DOMINGO) */}
+      <div className="bg-white rounded-3xl border-2 border-amber-300 p-4 md:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h4 className="text-sm font-black uppercase text-slate-900">
+            Funcionamento do Balneário — Dias Liberados para Reserva
+          </h4>
+          <p className="text-[11px] text-slate-600 font-medium">
+            {draft.openAllDaysTemporary !== false
+              ? 'Modo temporário ATIVO: reservas liberadas de segunda a domingo (chalés de seg a qui usam diária de quinta-feira).'
+              : 'Modo padrão ATIVO: reservas liberadas apenas às sextas, sábados, domingos e feriados (chalés de quinta a domingo).'}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={async () => {
+            const nextOpenAll = !(draft.openAllDaysTemporary !== false);
+            const nextDraft: CatalogConfig = {
+              ...draft,
+              openAllDaysTemporary: nextOpenAll,
+            };
+            setDraft(nextDraft);
+            setSaving(true);
+            try {
+              await save(nextDraft);
+              toast({
+                title: nextOpenAll
+                  ? 'Liberado: Segunda a Domingo (Temporário)!'
+                  : 'Voltou ao padrão: Sexta a Domingo + Feriados!',
+                description: nextOpenAll
+                  ? 'Todos os dias estão abertos para reservas e chalés de seg a qui usam o valor de quinta-feira.'
+                  : 'O calendário voltou para o funcionamento normal de fim de semana e feriados.',
+              });
+            } catch (err) {
+              console.error('Erro ao atualizar funcionamento temporário:', err);
+              toast({
+                title: 'Erro ao atualizar dias de funcionamento',
+                variant: 'destructive',
+              });
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className={cn(
+            'px-4 py-2.5 rounded-xl text-[11px] font-black uppercase flex items-center gap-2 border-2 transition-all cursor-pointer shrink-0 disabled:opacity-60',
+            draft.openAllDaysTemporary !== false
+              ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm hover:bg-emerald-800'
+              : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+          )}
+        >
+          <span>
+            {draft.openAllDaysTemporary !== false
+              ? '✅ Segunda a Domingo: ATIVO'
+              : '📅 Padrão (Sex a Dom): ATIVO'}
+          </span>
+        </button>
+      </div>
+
       {/* 1. QUADRICICLOS */}
       <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">

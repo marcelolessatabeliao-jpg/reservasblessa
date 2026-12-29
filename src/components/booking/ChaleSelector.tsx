@@ -42,7 +42,7 @@ import {
   isChaleChristmasBlockedDate,
   isParkClosedDate,
   calculateStayPricing,
-  TEMPORARY_OPEN_ALL_DAYS
+  isTemporaryOpenAllDays
 } from '@/lib/booking-types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -438,7 +438,7 @@ function ChaleSelectorInner({
   const maxWeekendOutDate = useMemo(() => {
     const inDate = new Date(checkInActive);
     inDate.setHours(0, 0, 0, 0);
-    if (TEMPORARY_OPEN_ALL_DAYS) {
+    if (isTemporaryOpenAllDays()) {
       const maxOut = addDays(inDate, 10);
       maxOut.setHours(23, 59, 59, 999);
       return maxOut;
@@ -1177,7 +1177,7 @@ function ChaleSelectorInner({
                     <div className="flex items-start gap-1.5 text-emerald-300">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
                       <span className="leading-tight">
-                        {TEMPORARY_OPEN_ALL_DAYS ? 'Entradas: Todos os dias (Segunda a Domingo)' : 'Entradas: Quinta, Sexta, Sábado e Domingo'}
+                        {isTemporaryOpenAllDays() ? 'Entradas: Todos os dias (Segunda a Domingo)' : 'Entradas: Quinta, Sexta, Sábado e Domingo'}
                       </span>
                     </div>
                     <div className="flex items-start gap-1.5 text-amber-300">
