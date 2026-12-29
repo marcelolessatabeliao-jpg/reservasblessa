@@ -412,6 +412,95 @@ export function AdminCatalogPanel() {
               })}
             </div>
           </div>
+
+          {/* Filtro de Entrada Solidária por Dia da Semana */}
+          <div className="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[11px] font-black uppercase text-amber-950 block">
+                  ❤️ Entrada Solidária (1kg de donativo) — Dias Liberados:
+                </span>
+                <span className="text-[10px] text-amber-900/80 font-medium">
+                  Escolha em quais dias da semana o cliente pode escolher a opção Solidária.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, solidariaWeekdays: [1, 2, 3, 4, 5] }))
+                  }
+                  className="px-2 py-1 rounded-lg text-[10px] font-black uppercase border border-amber-300 bg-white text-amber-950 hover:bg-amber-100 cursor-pointer"
+                >
+                  Seg a Sex
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, solidariaWeekdays: [5] }))
+                  }
+                  className="px-2 py-1 rounded-lg text-[10px] font-black uppercase border border-amber-300 bg-white text-amber-950 hover:bg-amber-100 cursor-pointer"
+                >
+                  Só Sextas
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      solidariaAllowHolidays: !(prev.solidariaAllowHolidays ?? false),
+                    }))
+                  }
+                  className={cn(
+                    'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border transition-all cursor-pointer',
+                    draft.solidariaAllowHolidays
+                      ? 'bg-emerald-600 text-white border-emerald-700'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                  )}
+                >
+                  {draft.solidariaAllowHolidays ? '🎉 Feriados: Liberado' : '🚫 Feriados: Bloqueado'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {[
+                { day: 1, label: 'Seg' },
+                { day: 2, label: 'Ter' },
+                { day: 3, label: 'Qua' },
+                { day: 4, label: 'Qui' },
+                { day: 5, label: 'Sex' },
+                { day: 6, label: 'Sáb' },
+                { day: 0, label: 'Dom' },
+              ].map((item) => {
+                const allowed = (draft.solidariaWeekdays || [1, 2, 3, 4, 5]).includes(item.day);
+                return (
+                  <button
+                    key={`sol-${item.day}`}
+                    type="button"
+                    onClick={() => {
+                      setDraft((prev) => {
+                        const current = prev.solidariaWeekdays || [1, 2, 3, 4, 5];
+                        const next = allowed
+                          ? current.filter((d) => d !== item.day)
+                          : [...current, item.day].sort();
+                        return { ...prev, solidariaWeekdays: next };
+                      });
+                    }}
+                    className={cn(
+                      'py-2 rounded-xl text-xs font-black uppercase border transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5',
+                      allowed
+                        ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
+                        : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[8px] opacity-90">{allowed ? 'Solid.' : 'Bloq.'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Calendário Interativo de Bloqueios e Liberações Específicas */}

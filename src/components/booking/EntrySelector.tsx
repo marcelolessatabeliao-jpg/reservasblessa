@@ -1184,12 +1184,12 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                                 const isHoliday = isHolidayDate(d);
                                 toast({
                                   title: datePrices.is2027
-                                    ? "Regra de Donativo (2027)"
+                                    ? "Regra de Donativo"
                                     : isHoliday
                                       ? "Feriado Selecionado"
                                       : "Regra de Domingo Aplicada",
                                   description: datePrices.is2027
-                                    ? `A partir de 2027, donativos são aceitos somente às sextas-feiras (exceto feriados). Nesta data vale Inteira ${formatCurrency(datePrices.full)} ou meia legal. Seus ingressos foram ajustados automaticamente.`
+                                    ? `${getSolidariaRuleText(d)}. Nesta data vale Inteira ${formatCurrency(datePrices.full)} ou meia legal. Seus ingressos foram ajustados automaticamente.`
                                     : isHoliday 
                                       ? `Em feriados não há modalidade Solidária (apenas Inteira ${formatCurrency(datePrices.full)} ou meia legal). Seus ingressos foram ajustados automaticamente.`
                                       : `Aos domingos não há modalidade Solidária (apenas Inteira ${formatCurrency(datePrices.full)} ou meia legal). Seus ingressos foram ajustados automaticamente.`,
@@ -1224,7 +1224,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                         <>
                           <div className="flex items-start gap-1.5 text-emerald-300">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
-                            <span className="leading-tight">Sextas (exceto feriados): Meia Solidária (R$ 30) c/ donativo</span>
+                            <span className="leading-tight">Solidária (R$ 30): {getSolidariaRuleText(entry.visitDate)}</span>
                           </div>
                           <div className="flex items-start gap-1.5 text-amber-300">
                             <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
@@ -1871,7 +1871,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
             <p className="text-[11px] font-bold text-emerald-800 leading-relaxed">
               {entry.dayOfWeek === 'domingo'
                 ? `✅ DOMINGO: Valor único de ${formatCurrency(getEntryPricesForDate(entry.visitDate).full)} Inteira. PCD e TEA, Crianças, Idosos e Aniversariantes mantêm gratuidade. Professores, Estudantes e Servidores têm meia-entrada mediante comprovação.`
-                : `✅ DICA POSITIVA: Traga 1kg de alimento, livro, brinquedo ou roupas em bom estado e pague apenas meia-Entrada (${formatCurrency(getEntryPricesForDate(entry.visitDate).half)}) nas sextas-feiras (exceto feriados) e ajude quem precisa!`}
+                : `✅ DICA POSITIVA: Traga 1kg de alimento, livro, brinquedo ou roupas em bom estado e pague apenas meia-Entrada (${formatCurrency(getEntryPricesForDate(entry.visitDate).half)}) — ${getSolidariaRuleText(entry.visitDate)}!`}
             </p>
           </div>
         )}

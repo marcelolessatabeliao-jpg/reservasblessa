@@ -77,6 +77,8 @@ export interface CatalogConfig {
   openAllDaysTemporary?: boolean;
   allowedWeekdays?: number[]; // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sáb
   allowHolidays?: boolean;
+  solidariaWeekdays?: number[]; // Dias da semana em que Entrada Solidária é aceita
+  solidariaAllowHolidays?: boolean;
   blockedDates?: string[]; // Datas bloqueadas manualmente ('yyyy-MM-dd')
   openedDates?: string[];  // Datas liberadas manualmente ('yyyy-MM-dd')
   updatedAt?: string;
@@ -157,6 +159,8 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   openAllDaysTemporary: true,
   allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
   allowHolidays: true,
+  solidariaWeekdays: [1, 2, 3, 4, 5],
+  solidariaAllowHolidays: false,
   blockedDates: ['2026-12-31', '2027-01-01'],
   openedDates: [],
 };
@@ -203,6 +207,10 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
       ? Array.from(new Set(raw.allowedWeekdays.map(Number).filter((d) => d >= 0 && d <= 6))).sort()
       : (raw.openAllDaysTemporary === false ? [0, 5, 6] : DEFAULT_CATALOG_CONFIG.allowedWeekdays),
     allowHolidays: raw.allowHolidays ?? DEFAULT_CATALOG_CONFIG.allowHolidays,
+    solidariaWeekdays: Array.isArray(raw.solidariaWeekdays)
+      ? Array.from(new Set(raw.solidariaWeekdays.map(Number).filter((d) => d >= 0 && d <= 6))).sort()
+      : DEFAULT_CATALOG_CONFIG.solidariaWeekdays,
+    solidariaAllowHolidays: raw.solidariaAllowHolidays ?? DEFAULT_CATALOG_CONFIG.solidariaAllowHolidays,
     blockedDates: Array.isArray(raw.blockedDates)
       ? Array.from(new Set(raw.blockedDates.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort()
       : DEFAULT_CATALOG_CONFIG.blockedDates,

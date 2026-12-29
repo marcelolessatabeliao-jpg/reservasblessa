@@ -84,10 +84,27 @@ function getDayOfWeekFromDateStr(ds: string): number {
   return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0).getDay();
 }
 
+export function getSolidariaConfig(): { weekdays: number[]; allowHolidays: boolean } {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.solidariaWeekdays)) {
+          return {
+            weekdays: parsed.solidariaWeekdays.map(Number).filter((d: number) => d >= 0 && d <= 6),
+            allowHolidays: typeof parsed?.solidariaAllowHolidays === 'boolean' ? parsed.solidariaAllowHolidays : false,
+          };
+        }
+      }
+    }
+  } catch {}
+  return { weekdays: [1, 2, 3, 4, 5], allowHolidays: false };
+}
+
 /**
  * Regra da Entrada Solidária (1kg de donativo):
- * - Até 31/12/2026: aceita às sextas e sábados (bloqueada em domingos e feriados).
- * - A partir de 01/01/2027: aceita SOMENTE às sextas-feiras (exceto se a sexta-feira for feriado).
+ * Controlada pelo Painel Admin (catalog_config.solidariaWeekdays / solidariaAllowHolidays).
  */
 export function isSolidariaAllowedOnDate(visitDate?: Date | string | null): boolean {
   const ds = toDateStr(visitDate);
@@ -96,7 +113,9 @@ export function isSolidariaAllowedOnDate(visitDate?: Date | string | null): bool
   const holiday = BR_RO_HOLIDAYS.includes(ds);
 
   if (ds >= SOLIDARIA_2027_RULE_START_DATE) {
-    return dow === 5 && !holiday;
+    const cfg = getSolidariaConfig();
+    if (holiday && !cfg.allowHolidays) return false;
+    return cfg.weekdays.includes(dow);
   }
   // Regra 2026: bloqueado em domingos e feriados
   return dow !== 0 && !holiday;
@@ -106,7 +125,18 @@ export function getSolidariaRuleText(visitDate?: Date | string | null): string {
   const ds = toDateStr(visitDate);
   const isRuleActive = ds ? ds >= SOLIDARIA_2027_RULE_START_DATE : getROTodayStr() >= SOLIDARIA_2027_RULE_START_DATE;
   if (isRuleActive) {
-    return 'Aceito somente às sextas-feiras (exceto feriados)';
+    const cfg = getSolidariaConfig();
+    const names: Record<number, string> = { 1: 'Seg', 2: 'Ter', 3: 'Qua', 4: 'Qui', 5: 'Sex', 6: 'Sáb', 0: 'Dom' };
+    const order = [1, 2, 3, 4, 5, 6, 0].filter((d) => cfg.weekdays.includes(d));
+    if (order.length === 0) return 'Entrada Solidária temporariamente indisponível';
+    if (order.length === 7) {
+      return cfg.allowHolidays ? 'Aceito todos os dias' : 'Aceito todos os dias (exceto feriados)';
+    }
+    if (order.length === 1 && order[0] === 5) {
+      return cfg.allowHolidays ? 'Aceito somente às sextas-feiras e feriados' : 'Aceito somente às sextas-feiras (exceto feriados)';
+    }
+    const label = order.map((d) => names[d]).join(', ');
+    return cfg.allowHolidays ? `Aceito: ${label} e feriados` : `Aceito: ${label} (exceto feriados)`;
   }
   return 'Indisponível em domingos e feriados';
 }
