@@ -1168,7 +1168,7 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                         selected={entry.visitDate || undefined}
                         onSelect={(d) => {
                           if (d) {
-                            const dayMap: Record<number, any> = { 0: 'domingo', 1: 'segunda', 5: 'sexta', 6: 'sabado' };
+                            const dayMap: Record<number, any> = { 0: 'domingo', 1: 'segunda', 2: 'terca', 3: 'quarta', 4: 'quinta', 5: 'sexta', 6: 'sabado' };
                             const dayOfWeek = dayMap[d.getDay()] || 'sexta';
                             const isBlockedForSolidario = isSolidariaBlockedForDate(d);
                             const datePrices = getEntryPricesForDate(d);

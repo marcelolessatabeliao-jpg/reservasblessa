@@ -41,7 +41,8 @@ import {
   isChaleCheckOutDay,
   isChaleChristmasBlockedDate,
   isParkClosedDate,
-  calculateStayPricing
+  calculateStayPricing,
+  TEMPORARY_OPEN_ALL_DAYS
 } from '@/lib/booking-types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -433,10 +434,15 @@ function ChaleSelectorInner({
     return calculateStayPricing(checkInActive, checkOutActive);
   }, [checkInActive, checkOutActive]);
 
-  // Calcula a data máxima de saída (segunda-feira subsequente da mesma estadia)
+  // Calcula a data máxima de saída (até 10 noites no modo temporário ou segunda-feira subsequente)
   const maxWeekendOutDate = useMemo(() => {
     const inDate = new Date(checkInActive);
     inDate.setHours(0, 0, 0, 0);
+    if (TEMPORARY_OPEN_ALL_DAYS) {
+      const maxOut = addDays(inDate, 10);
+      maxOut.setHours(23, 59, 59, 999);
+      return maxOut;
+    }
     const day = inDate.getDay(); // 4=Qui, 5=Sex, 6=Sáb, 0=Dom
     let daysToMonday = 1;
     if (day === 4) daysToMonday = 4;
@@ -476,7 +482,11 @@ function ChaleSelectorInner({
     let outDate = addDays(newInDate, 1);
     outDate.setHours(12, 0, 0, 0);
 
-    if (day === 5) {
+    if (day >= 1 && day <= 3) {
+      defaultPkg = '1-diaria';
+      outDate = addDays(newInDate, 1);
+      outDate.setHours(12, 0, 0, 0);
+    } else if (day === 5) {
       defaultPkg = 'combo-2n-sex-dom';
       outDate = addDays(newInDate, 2);
       outDate.setHours(12, 0, 0, 0);
@@ -1166,7 +1176,9 @@ function ChaleSelectorInner({
                   <div className="bg-emerald-950 text-white p-2.5 sm:p-3 border-t border-emerald-800/80 space-y-2 text-[10px] font-bold">
                     <div className="flex items-start gap-1.5 text-emerald-300">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">Entradas: Quinta, Sexta, Sábado e Domingo</span>
+                      <span className="leading-tight">
+                        {TEMPORARY_OPEN_ALL_DAYS ? 'Entradas: Todos os dias (Segunda a Domingo)' : 'Entradas: Quinta, Sexta, Sábado e Domingo'}
+                      </span>
                     </div>
                     <div className="flex items-start gap-1.5 text-amber-300">
                       <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />

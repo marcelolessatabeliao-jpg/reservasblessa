@@ -9,7 +9,7 @@ import { ChaleSelector } from '@/components/booking/ChaleSelector';
 import { CampingSelector } from '@/components/booking/CampingSelector';
 import { BookingOverview } from '@/components/booking/BookingOverview';
 import { QuadSelector } from '@/components/booking/QuadSelector';
-import { formatCurrency, isOperatingDay } from '@/lib/booking-types';
+import { formatCurrency, isOperatingDay, OPERATING_DAYS } from '@/lib/booking-types';
 import { getParkClosedDates } from '@/lib/booking-service';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1175,7 +1175,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full">
                         <span className="text-xs sm:text-sm shrink-0">📍</span>
                         <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
-                          Aberto das 9h às 17h • Sextas, Sábados, Domingos e Feriados
+                          Aberto das 9h às 17h • {OPERATING_DAYS}
                         </span>
                       </div>
                     </div>
