@@ -1,4 +1,4 @@
-import { getGlobalSetting, updateGlobalSetting } from '@/lib/booking-service';
+import { getGlobalSetting, updateGlobalSetting, saveParkClosedDates } from '@/lib/booking-service';
 
 export interface QuadModalityConfig {
   id: 'individual' | 'dupla';
@@ -161,7 +161,7 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   allowHolidays: true,
   solidariaWeekdays: [1, 2, 3, 4, 5],
   solidariaAllowHolidays: false,
-  blockedDates: ['2026-12-31', '2027-01-01'],
+  blockedDates: [],
   openedDates: [],
 };
 
@@ -264,9 +264,7 @@ export async function saveCatalogConfig(next: CatalogConfig): Promise<CatalogCon
 
   // 2. Sincroniza chaves legadas para refletir instantaneamente em todos os caminhos (site + painel admin)
   await updateGlobalSetting('total_quads', normalized.quads.totalUnits);
-  if (Array.isArray(normalized.blockedDates)) {
-    await updateGlobalSetting('park_closed_dates', normalized.blockedDates);
-  }
+  await saveParkClosedDates(normalized.blockedDates || []);
 
   const disabledChaleIds: number[] = [];
   for (let id = normalized.chales.activeUnitsCount + 1; id <= 12; id += 1) {

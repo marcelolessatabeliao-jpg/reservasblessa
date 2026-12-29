@@ -1004,8 +1004,8 @@ export function isSolidariaBlockedForDate(date: Date | string | null | undefined
   return !isSolidariaAllowedOnDate(date);
 }
 
-// Datas padrão em que o Balneário Lessa estará oficialmente fechado (sem Day Use e sem Chalés)
-export const PARK_CLOSED_DATES = ['2026-12-31', '2027-01-01'];
+// Datas padrão em que o Balneário Lessa estará fechado (vazio por padrão; controlado pelo Painel Admin)
+export const PARK_CLOSED_DATES: string[] = [];
 
 // Cache em memória sincronizado com o Painel Admin (global_settings -> blocked_dates)
 let runtimeParkClosedDates: string[] = [...PARK_CLOSED_DATES];
@@ -1036,9 +1036,10 @@ function formatDateYMD(date: Date | string): string {
 export function isParkClosedDate(date: Date | string | null | undefined): boolean {
   if (!date) return false;
   const ds = formatDateYMD(date);
-  if (runtimeParkClosedDates.includes(ds)) return true;
   const rules = getOperatingRulesConfig();
-  return rules.blockedDates.includes(ds);
+  if (rules.openedDates.includes(ds)) return false;
+  if (rules.blockedDates.includes(ds)) return true;
+  return runtimeParkClosedDates.includes(ds);
 }
 
 export function isOperatingDay(date: Date | string): boolean {

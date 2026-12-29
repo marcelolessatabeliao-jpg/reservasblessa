@@ -473,34 +473,32 @@ export function isChaleBlockedForRange(
 // Datas oficialmente bloqueadas para hospedagem em chalés (Natal 24-25/12)
 export const CHALE_OFFICIAL_BLOCKED_DATES = ['2026-12-24', '2026-12-25'];
 
-// Carrega os dias fechados do balneário (global_settings -> blocked_dates) e sincroniza com booking-types
+// Carrega os dias fechados do balneário (catalog_config.blockedDates -> blocked_dates) e sincroniza com booking-types
 export async function getParkClosedDates(): Promise<string[]> {
-  const { PARK_CLOSED_DATES, setRuntimeParkClosedDates } = await import('./booking-types');
+  const { setRuntimeParkClosedDates } = await import('./booking-types');
   try {
-    const raw = await getGlobalSetting('blocked_dates', null);
-    if (raw === null || raw === undefined) {
-      setRuntimeParkClosedDates(PARK_CLOSED_DATES);
-      return [...PARK_CLOSED_DATES];
+    const catalogCfg = await getGlobalSetting<any>('catalog_config', null);
+    if (catalogCfg && Array.isArray(catalogCfg.blockedDates)) {
+      const cleanCatalog = Array.from(
+        new Set(catalogCfg.blockedDates.map(String).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+      ).sort();
+      setRuntimeParkClosedDates(cleanCatalog);
+      return cleanCatalog;
     }
+
+    const raw = await getGlobalSetting('blocked_dates', null);
     if (Array.isArray(raw)) {
       const clean = Array.from(
         new Set(raw.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
       ).sort();
-      // Se nunca foi inicializado com as datas oficiais de Ano Novo e veio vazio [] legado, inicializa com PARK_CLOSED_DATES
-      const hasInitializedFlag = await getGlobalSetting('blocked_dates_v2_init', false);
-      if (!hasInitializedFlag) {
-        const merged = Array.from(new Set([...clean, ...PARK_CLOSED_DATES])).sort();
-        setRuntimeParkClosedDates(merged);
-        return merged;
-      }
       setRuntimeParkClosedDates(clean);
       return clean;
     }
   } catch (err) {
     console.warn('Erro ao carregar dias fechados do balneário:', err);
   }
-  setRuntimeParkClosedDates(PARK_CLOSED_DATES);
-  return [...PARK_CLOSED_DATES];
+  setRuntimeParkClosedDates([]);
+  return [];
 }
 
 export async function saveParkClosedDates(dates: string[]): Promise<boolean> {
