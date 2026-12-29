@@ -28,6 +28,10 @@ export interface EntryRatesConfig {
 export interface ClubPlanRatesConfig {
   adultMonthly: number;
   halfMonthly: number;
+  studentMonthly?: number;
+  professorMonthly?: number;
+  servidorMonthly?: number;
+  parceiroMonthly?: number;
   annualDiscountPct: number;
 }
 
@@ -178,6 +182,10 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   clubPlans: {
     adultMonthly: 59.9,
     halfMonthly: 30.0,
+    studentMonthly: 30.0,
+    professorMonthly: 30.0,
+    servidorMonthly: 30.0,
+    parceiroMonthly: 25.0,
     annualDiscountPct: 10,
   },
   customProducts: [],
@@ -235,6 +243,10 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
     clubPlans: {
       adultMonthly: Math.max(0, Number(raw.clubPlans?.adultMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.adultMonthly)),
       halfMonthly: Math.max(0, Number(raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.halfMonthly)),
+      studentMonthly: Math.max(0, Number(raw.clubPlans?.studentMonthly ?? raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.studentMonthly)),
+      professorMonthly: Math.max(0, Number(raw.clubPlans?.professorMonthly ?? raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.professorMonthly)),
+      servidorMonthly: Math.max(0, Number(raw.clubPlans?.servidorMonthly ?? raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.servidorMonthly)),
+      parceiroMonthly: Math.max(0, Number(raw.clubPlans?.parceiroMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.parceiroMonthly)),
       annualDiscountPct: Math.max(0, Math.min(50, Number(raw.clubPlans?.annualDiscountPct ?? DEFAULT_CATALOG_CONFIG.clubPlans!.annualDiscountPct))),
     },
     customProducts: existingProducts,

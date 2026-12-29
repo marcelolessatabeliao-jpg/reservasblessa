@@ -828,7 +828,7 @@ export function AdminCatalogPanel() {
         </div>
       </div>
 
-      {/* 0C. PLANOS DE ASSOCIADOS (LESSA CLUB) */}
+      {/* 0C. PLANOS DE ASSOCIADOS (LESSA CLUB) — CADA PLANO INDIVIDUALMENTE */}
       <div className="bg-white rounded-3xl border-2 border-amber-200 p-5 md:p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
@@ -837,112 +837,124 @@ export function AdminCatalogPanel() {
             </span>
             <div>
               <h4 className="text-sm font-black uppercase text-slate-900">
-                Planos de Associados (Lessa Club) — Valores Mensais & Anuais
+                Planos de Associados (Lessa Club) — Valores Individuais por Plano
               </h4>
               <p className="text-[11px] text-slate-500 font-medium">
-                Controla automaticamente os planos na página de assinatura, simulador, adesão e cobrança Asaas.
+                Configure cada plano separadamente (Integral, Student, Professor, Servidor e Parceiro) — sincroniza com o site, simulador e cobrança Asaas.
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 shrink-0">
+            <Label className="text-[10px] font-black uppercase text-amber-900 whitespace-nowrap">
+              Desconto Anual (%):
+            </Label>
+            <Input
+              type="number"
+              min={0}
+              max={50}
+              value={draft.clubPlans?.annualDiscountPct ?? 10}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  clubPlans: {
+                    adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
+                    halfMonthly: prev.clubPlans?.halfMonthly ?? 30.0,
+                    studentMonthly: prev.clubPlans?.studentMonthly ?? 30.0,
+                    professorMonthly: prev.clubPlans?.professorMonthly ?? 30.0,
+                    servidorMonthly: prev.clubPlans?.servidorMonthly ?? 30.0,
+                    parceiroMonthly: prev.clubPlans?.parceiroMonthly ?? 25.0,
+                    annualDiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
+                  },
+                }))
+              }
+              className="h-8 w-16 bg-white text-xs font-black text-center"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {(() => {
-            const adultM = draft.clubPlans?.adultMonthly ?? 59.9;
-            const halfM = draft.clubPlans?.halfMonthly ?? 30.0;
             const disc = draft.clubPlans?.annualDiscountPct ?? 10;
             const factor = 1 - disc / 100;
-            const adultAnnual = Number((adultM * 12 * factor).toFixed(2));
-            const halfAnnual = Number((halfM * 12 * factor).toFixed(2));
-            return (
-              <>
-                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-[10px] font-black uppercase text-slate-700">
-                      Integral / Adulto (R$/mês)
-                    </Label>
-                    <span className="text-[10px] font-bold text-emerald-700">
-                      Anual: {formatCurrency(adultAnnual)}
-                    </span>
-                  </div>
-                  <Input
-                    type="number"
-                    step="0.10"
-                    value={adultM}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        clubPlans: {
-                          adultMonthly: Number(e.target.value) || 0,
-                          halfMonthly: prev.clubPlans?.halfMonthly ?? 30.0,
-                          annualDiscountPct: prev.clubPlans?.annualDiscountPct ?? 10,
-                        },
-                      }))
-                    }
-                    className="h-9 bg-white text-xs font-bold"
-                  />
-                  <span className="text-[10px] text-slate-500 block">
-                    12x {formatCurrency(Number((adultAnnual / 12).toFixed(2)))} no plano anual
-                  </span>
-                </div>
+            const planFields = [
+              {
+                key: 'adultMonthly' as const,
+                title: 'Lessa Club (Integral)',
+                subtitle: 'Adulto Padrão',
+                val: draft.clubPlans?.adultMonthly ?? 59.9,
+              },
+              {
+                key: 'studentMonthly' as const,
+                title: 'Lessa Student Pass',
+                subtitle: 'Estudante',
+                val: draft.clubPlans?.studentMonthly ?? draft.clubPlans?.halfMonthly ?? 30.0,
+              },
+              {
+                key: 'professorMonthly' as const,
+                title: 'Lessa Professor Pass',
+                subtitle: 'Professor(a)',
+                val: draft.clubPlans?.professorMonthly ?? draft.clubPlans?.halfMonthly ?? 30.0,
+              },
+              {
+                key: 'servidorMonthly' as const,
+                title: 'Lessa Servidor Pass',
+                subtitle: 'Servidor Público',
+                val: draft.clubPlans?.servidorMonthly ?? draft.clubPlans?.halfMonthly ?? 30.0,
+              },
+              {
+                key: 'parceiroMonthly' as const,
+                title: 'Lessa Parceiro',
+                subtitle: 'Convênio / Parceiro',
+                val: draft.clubPlans?.parceiroMonthly ?? 25.0,
+              },
+            ];
 
-                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-[10px] font-black uppercase text-slate-700">
-                      Meia-Assinatura (R$/mês)
-                    </Label>
-                    <span className="text-[10px] font-bold text-emerald-700">
-                      Anual: {formatCurrency(halfAnnual)}
+            return planFields.map((pf) => {
+              const annualTotal = Number((pf.val * 12 * factor).toFixed(2));
+              const annualInst = Number((annualTotal / 12).toFixed(2));
+              return (
+                <div key={pf.key} className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                  <div>
+                    <span className="text-[11px] font-black uppercase text-emerald-950 block leading-tight">
+                      {pf.title}
                     </span>
+                    <span className="text-[10px] font-bold text-slate-500">{pf.subtitle}</span>
                   </div>
-                  <Input
-                    type="number"
-                    step="0.10"
-                    value={halfM}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        clubPlans: {
-                          adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
-                          halfMonthly: Number(e.target.value) || 0,
-                          annualDiscountPct: prev.clubPlans?.annualDiscountPct ?? 10,
-                        },
-                      }))
-                    }
-                    className="h-9 bg-white text-xs font-bold"
-                  />
-                  <span className="text-[10px] text-slate-500 block">
-                    Estudante / Prof. / Servidor · 12x {formatCurrency(Number((halfAnnual / 12).toFixed(2)))}
-                  </span>
+                  <div>
+                    <Label className="text-[10px] font-bold text-slate-600">Mensal (R$)</Label>
+                    <Input
+                      type="number"
+                      step="0.10"
+                      value={pf.val}
+                      onChange={(e) => {
+                        const nextVal = Number(e.target.value) || 0;
+                        setDraft((prev) => ({
+                          ...prev,
+                          clubPlans: {
+                            adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
+                            halfMonthly:
+                              pf.key === 'studentMonthly'
+                                ? nextVal
+                                : prev.clubPlans?.halfMonthly ?? 30.0,
+                            studentMonthly: prev.clubPlans?.studentMonthly ?? 30.0,
+                            professorMonthly: prev.clubPlans?.professorMonthly ?? 30.0,
+                            servidorMonthly: prev.clubPlans?.servidorMonthly ?? 30.0,
+                            parceiroMonthly: prev.clubPlans?.parceiroMonthly ?? 25.0,
+                            annualDiscountPct: prev.clubPlans?.annualDiscountPct ?? 10,
+                            [pf.key]: nextVal,
+                          },
+                        }));
+                      }}
+                      className="h-8 bg-white text-xs font-bold"
+                    />
+                  </div>
+                  <div className="pt-1 border-t border-slate-200 text-[10px] text-emerald-800 font-bold leading-tight">
+                    <div>Anual: {formatCurrency(annualTotal)}</div>
+                    <div className="text-slate-500 font-medium">12x {formatCurrency(annualInst)}</div>
+                  </div>
                 </div>
-
-                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-amber-800">
-                    Desconto Plano Anual (%)
-                  </Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={disc}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        clubPlans: {
-                          adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
-                          halfMonthly: prev.clubPlans?.halfMonthly ?? 30.0,
-                          annualDiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
-                        },
-                      }))
-                    }
-                    className="h-9 bg-white text-xs font-bold"
-                  />
-                  <span className="text-[10px] text-slate-500 block">
-                    Aplicado sobre os 12 meses do plano anual
-                  </span>
-                </div>
-              </>
-            );
+              );
+            });
           })()}
         </div>
       </div>

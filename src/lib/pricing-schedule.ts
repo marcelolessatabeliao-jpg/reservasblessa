@@ -166,6 +166,10 @@ export function getCatalogPricingOverrides() {
           clubPlans: {
             adultMonthly: Number(parsed?.clubPlans?.adultMonthly ?? 59.9),
             halfMonthly: Number(parsed?.clubPlans?.halfMonthly ?? 30.0),
+            studentMonthly: Number(parsed?.clubPlans?.studentMonthly ?? parsed?.clubPlans?.halfMonthly ?? 30.0),
+            professorMonthly: Number(parsed?.clubPlans?.professorMonthly ?? parsed?.clubPlans?.halfMonthly ?? 30.0),
+            servidorMonthly: Number(parsed?.clubPlans?.servidorMonthly ?? parsed?.clubPlans?.halfMonthly ?? 30.0),
+            parceiroMonthly: Number(parsed?.clubPlans?.parceiroMonthly ?? 25.0),
             annualDiscountPct: Number(parsed?.clubPlans?.annualDiscountPct ?? 10),
           },
         };
@@ -174,7 +178,15 @@ export function getCatalogPricingOverrides() {
   } catch {}
   return {
     entries: { full: 60, half: 30, solidaria: 30, onlineDiscountPct: 10 },
-    clubPlans: { adultMonthly: 59.9, halfMonthly: 30.0, annualDiscountPct: 10 },
+    clubPlans: {
+      adultMonthly: 59.9,
+      halfMonthly: 30.0,
+      studentMonthly: 30.0,
+      professorMonthly: 30.0,
+      servidorMonthly: 30.0,
+      parceiroMonthly: 25.0,
+      annualDiscountPct: 10,
+    },
   };
 }
 
@@ -207,6 +219,18 @@ export interface ClubPlanPriceTable {
   halfMonthly: number;
   halfAnnualInstallment: number;
   halfAnnualTotal: number;
+  studentMonthly: number;
+  studentAnnualInstallment: number;
+  studentAnnualTotal: number;
+  professorMonthly: number;
+  professorAnnualInstallment: number;
+  professorAnnualTotal: number;
+  servidorMonthly: number;
+  servidorAnnualInstallment: number;
+  servidorAnnualTotal: number;
+  parceiroMonthly: number;
+  parceiroAnnualInstallment: number;
+  parceiroAnnualTotal: number;
 }
 
 /**
@@ -219,21 +243,38 @@ export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPla
   const is2027 = ds ? ds >= CLUB_PRICING_2027_START_DATE : isClub2027PricingActiveNow();
   if (is2027) {
     const overrides = getCatalogPricingOverrides().clubPlans;
-    const adultMonthly = overrides.adultMonthly;
-    const halfMonthly = overrides.halfMonthly;
     const annualFactor = 1 - Math.max(0, Math.min(50, overrides.annualDiscountPct)) / 100;
-    const adultAnnualTotal = Number((adultMonthly * 12 * annualFactor).toFixed(2));
-    const adultAnnualInstallment = Number((adultAnnualTotal / 12).toFixed(2));
-    const halfAnnualTotal = Number((halfMonthly * 12 * annualFactor).toFixed(2));
-    const halfAnnualInstallment = Number((halfAnnualTotal / 12).toFixed(2));
+    const calcPlan = (m: number) => {
+      const annualTotal = Number((m * 12 * annualFactor).toFixed(2));
+      const annualInstallment = Number((annualTotal / 12).toFixed(2));
+      return { monthly: m, annualTotal, annualInstallment };
+    };
+    const adult = calcPlan(overrides.adultMonthly);
+    const half = calcPlan(overrides.halfMonthly);
+    const student = calcPlan(overrides.studentMonthly);
+    const professor = calcPlan(overrides.professorMonthly);
+    const servidor = calcPlan(overrides.servidorMonthly);
+    const parceiro = calcPlan(overrides.parceiroMonthly);
     return {
       is2027: true,
-      adultMonthly,
-      adultAnnualInstallment,
-      adultAnnualTotal,
-      halfMonthly,
-      halfAnnualInstallment,
-      halfAnnualTotal,
+      adultMonthly: adult.monthly,
+      adultAnnualInstallment: adult.annualInstallment,
+      adultAnnualTotal: adult.annualTotal,
+      halfMonthly: half.monthly,
+      halfAnnualInstallment: half.annualInstallment,
+      halfAnnualTotal: half.annualTotal,
+      studentMonthly: student.monthly,
+      studentAnnualInstallment: student.annualInstallment,
+      studentAnnualTotal: student.annualTotal,
+      professorMonthly: professor.monthly,
+      professorAnnualInstallment: professor.annualInstallment,
+      professorAnnualTotal: professor.annualTotal,
+      servidorMonthly: servidor.monthly,
+      servidorAnnualInstallment: servidor.annualInstallment,
+      servidorAnnualTotal: servidor.annualTotal,
+      parceiroMonthly: parceiro.monthly,
+      parceiroAnnualInstallment: parceiro.annualInstallment,
+      parceiroAnnualTotal: parceiro.annualTotal,
     };
   }
   return {
@@ -244,6 +285,18 @@ export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPla
     halfMonthly: 25.0,
     halfAnnualInstallment: 22.5,
     halfAnnualTotal: 270.0,
+    studentMonthly: 25.0,
+    studentAnnualInstallment: 22.5,
+    studentAnnualTotal: 270.0,
+    professorMonthly: 25.0,
+    professorAnnualInstallment: 22.5,
+    professorAnnualTotal: 270.0,
+    servidorMonthly: 25.0,
+    servidorAnnualInstallment: 22.5,
+    servidorAnnualTotal: 270.0,
+    parceiroMonthly: 25.0,
+    parceiroAnnualInstallment: 22.5,
+    parceiroAnnualTotal: 270.0,
   };
 }
 
@@ -292,12 +345,36 @@ export function applyScheduledClubModalityPricing<
         annualInstallment: prices.adultAnnualInstallment,
       };
     }
-    if (codeUpper === 'ESTUDANTE' || codeUpper === 'PROFESSOR' || codeUpper === 'SERVIDOR') {
+    if (codeUpper === 'ESTUDANTE') {
       return {
         ...mod,
-        monthlyPrice: prices.halfMonthly,
-        annualPrice: prices.halfAnnualTotal,
-        annualInstallment: prices.halfAnnualInstallment,
+        monthlyPrice: prices.studentMonthly,
+        annualPrice: prices.studentAnnualTotal,
+        annualInstallment: prices.studentAnnualInstallment,
+      };
+    }
+    if (codeUpper === 'PROFESSOR') {
+      return {
+        ...mod,
+        monthlyPrice: prices.professorMonthly,
+        annualPrice: prices.professorAnnualTotal,
+        annualInstallment: prices.professorAnnualInstallment,
+      };
+    }
+    if (codeUpper === 'SERVIDOR') {
+      return {
+        ...mod,
+        monthlyPrice: prices.servidorMonthly,
+        annualPrice: prices.servidorAnnualTotal,
+        annualInstallment: prices.servidorAnnualInstallment,
+      };
+    }
+    if (codeUpper === 'PARCEIRO') {
+      return {
+        ...mod,
+        monthlyPrice: prices.parceiroMonthly,
+        annualPrice: prices.parceiroAnnualTotal,
+        annualInstallment: prices.parceiroAnnualInstallment,
       };
     }
   }
