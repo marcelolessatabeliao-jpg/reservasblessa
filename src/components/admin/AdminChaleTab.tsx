@@ -582,6 +582,8 @@ export function AdminChaleTab({
   const [rescheduleInDate, setRescheduleInDate] = useState('');
   const [rescheduleOutDate, setRescheduleOutDate] = useState('');
   const [isSavingReschedule, setIsSavingReschedule] = useState(false);
+  const [isSavingBooking, setIsSavingBooking] = useState(false);
+  const saveBookingLockRef = useRef(false);
 
   // Modal: Gerador de Imagem do Voucher
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
@@ -1938,6 +1940,8 @@ export function AdminChaleTab({
 
   // Salvar Nova Reserva ou Atualização (Confirmação Interna / Balcão)
   const handleSaveBooking = async () => {
+    if (saveBookingLockRef.current) return;
+
     if (!formGuestName.trim()) {
       toast({
         title: 'Informe o nome do titular',
@@ -1959,23 +1963,26 @@ export function AdminChaleTab({
       }
     }
 
-    const built = buildReservationFromForm();
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    saveBookingLockRef.current = true;
+    setIsSavingBooking(true);
+    try {
+      const built = buildReservationFromForm();
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    // Varredura em tempo real no banco antes de salvar para impedir overbooking de chalé
-    const excludeIdForCheck = isEditing
-      ? (selectedOriginalReservation?.orderId || (editingResId?.includes('__ch') ? editingResId.split('__ch')[0] : editingResId) || null)
-      : null;
-    const liveBookedIds = await getBookedChaleIds(built.checkInDate, built.checkOutDate, excludeIdForCheck);
-    if (liveBookedIds.includes(built.chaleId)) {
-      setModalBookedChaleIds(liveBookedIds);
-      toast({
-        title: `Chalé ${String(built.chaleId).padStart(2, '0')} indisponível neste período!`,
-        description: `Este chalé já possui reserva confirmada ou bloqueio entre ${format(parseISO(built.checkInDate), 'dd/MM/yyyy')} e ${format(parseISO(built.checkOutDate), 'dd/MM/yyyy')}. Selecione outro chalé disponível.`,
-        variant: 'destructive'
-      });
-      return;
-    }
+      // Varredura em tempo real no banco antes de salvar para impedir overbooking de chalé
+      const excludeIdForCheck = isEditing
+        ? (selectedOriginalReservation?.orderId || (editingResId?.includes('__ch') ? editingResId.split('__ch')[0] : editingResId) || null)
+        : null;
+      const liveBookedIds = await getBookedChaleIds(built.checkInDate, built.checkOutDate, excludeIdForCheck);
+      if (liveBookedIds.includes(built.chaleId)) {
+        setModalBookedChaleIds(liveBookedIds);
+        toast({
+          title: `Chalé ${String(built.chaleId).padStart(2, '0')} indisponível neste período!`,
+          description: `Este chalé já possui reserva confirmada ou bloqueio entre ${format(parseISO(built.checkInDate), 'dd/MM/yyyy')} e ${format(parseISO(built.checkOutDate), 'dd/MM/yyyy')}. Selecione outro chalé disponível.`,
+          variant: 'destructive'
+        });
+        return;
+      }
 
     if (isEditing && editingResId) {
       const targetOrderId = selectedOriginalReservation?.orderId || (editingResId.includes('__ch') ? editingResId.split('__ch')[0] : editingResId);
@@ -2107,8 +2114,12 @@ export function AdminChaleTab({
       }
     }
 
-    setIsModalOpen(false);
-    if (onRefresh) onRefresh();
+      setIsModalOpen(false);
+      if (onRefresh) onRefresh();
+    } finally {
+      saveBookingLockRef.current = false;
+      setIsSavingBooking(false);
+    }
   };
 
   // Gerar Pagamento QR Code PIX ou Cartão diretamente do Modal Interno
@@ -5334,7 +5345,7 @@ export function AdminChaleTab({
             <Button
               type="button"
               onClick={() => handleGenerateAdminPayment('PIX')}
-              disabled={generatingPayment}
+              disabled={generatingPayment || isSavingBooking}
               className="flex-1 h-11 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md"
             >
               {generatingPayment ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4 text-amber-300" />}
@@ -5344,7 +5355,7 @@ export function AdminChaleTab({
             <Button
               type="button"
               onClick={() => handleGenerateAdminPayment('CREDIT_CARD')}
-              disabled={generatingPayment}
+              disabled={generatingPayment || isSavingBooking}
               className="flex-1 h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md"
             >
               {generatingPayment ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4 text-amber-400" />}
@@ -5354,9 +5365,11 @@ export function AdminChaleTab({
             <Button
               type="button"
               onClick={handleSaveBooking}
-              className="flex-1 h-11 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md"
+              disabled={isSavingBooking || generatingPayment}
+              className="flex-1 h-11 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
-              {isEditing ? 'Salvar Alterações' : '✓ Confirmar Reserva'}
+              {isSavingBooking && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isSavingBooking ? 'Salvando...' : (isEditing ? 'Salvar Alterações' : '✓ Confirmar Reserva')}
             </Button>
           </DialogFooter>
         </>
