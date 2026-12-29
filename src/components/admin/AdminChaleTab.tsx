@@ -71,6 +71,7 @@ import {
   calculateStayPricing,
   calculateChaleTotal,
   calculateChaleGrossTotal,
+  getChaleKidNightRates,
   isChaleCheckInDay,
   isChaleCheckOutDay,
   QUAD_TIMES,
@@ -87,6 +88,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { ptBR } from 'date-fns/locale';
 import { TIMEZONE, getROTodayStr } from '@/utils/date-utils';
 import { useToast } from '@/hooks/use-toast';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { supabase } from '@/integrations/supabase/client';
 import { getGlobalSetting, updateGlobalSetting, getChaleBlockedDatesMap, getBookedChaleIds, rescheduleReservation } from '@/lib/booking-service';
 import {
@@ -155,6 +157,7 @@ export function AdminChaleTab({
   onAddNote 
 }: AdminChaleTabProps) {
   const { toast } = useToast();
+  const { config: catalogConfig } = useCatalogConfig();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'todos' | 'disponivel' | 'indisponivel' | 'ocupado'>('todos');
   const [activeSubTab, setActiveSubTab] = useState<'mapa' | 'chales' | 'camping' | 'harmonia'>('mapa');
@@ -605,7 +608,7 @@ export function AdminChaleTab({
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Datas de referência (Quinta, Sexta, Sábado, Domingo, Segunda) para os pacotes do modal
+  // Datas de referência (Segunda a Segunda) para os pacotes do modal
   const refWeekendDates = useMemo(() => {
     const base = formCheckInDate ? new Date(`${formCheckInDate}T12:00:00`) : new Date();
     const validBase = isNaN(base.getTime()) ? new Date() : base;
@@ -626,6 +629,9 @@ export function AdminChaleTab({
       thursday = addDays(validBase, diff);
     }
     return {
+      weekMonday: addDays(thursday, -3),
+      tuesday: addDays(thursday, -2),
+      wednesday: addDays(thursday, -1),
       thursday,
       friday: addDays(thursday, 1),
       saturday: addDays(thursday, 2),
@@ -633,6 +639,67 @@ export function AdminChaleTab({
       monday: addDays(thursday, 4),
     };
   }, [formCheckInDate]);
+
+  // Tabela dinâmica de preços obedecendo 100% ao Painel Admin (catalog_config)
+  const catalogPricingInfo = useMemo(() => {
+    const ch = catalogConfig?.chales;
+    const quiInd = Number(ch?.thursdayIndividual ?? 240);
+    const quiCas = Number(ch?.thursdayCasal ?? 340);
+    const seg = { ind: Number(ch?.mondayIndividual ?? quiInd), cas: Number(ch?.mondayCasal ?? quiCas) };
+    const ter = { ind: Number(ch?.tuesdayIndividual ?? quiInd), cas: Number(ch?.tuesdayCasal ?? quiCas) };
+    const qua = { ind: Number(ch?.wednesdayIndividual ?? quiInd), cas: Number(ch?.wednesdayCasal ?? quiCas) };
+    const qui = { ind: quiInd, cas: quiCas };
+    const sex = { ind: Number(ch?.fridayIndividual ?? 340), cas: Number(ch?.fridayCasal ?? 440) };
+    const sab = { ind: Number(ch?.saturdayIndividual ?? 370), cas: Number(ch?.saturdayCasal ?? 470) };
+    const dom = { ind: Number(ch?.sundayIndividual ?? 220), cas: Number(ch?.sundayCasal ?? 320) };
+
+    const comboDiscountPct = Math.max(0, Math.min(50, Number(ch?.comboDiscountPct ?? 10)));
+    const comboFactor = 1 - comboDiscountPct / 100;
+    const calcCombo = (nights: { ind: number; cas: number }[]) => ({
+      ind: Math.round(nights.reduce((s, n) => s + n.ind, 0) * comboFactor),
+      cas: Math.round(nights.reduce((s, n) => s + n.cas, 0) * comboFactor),
+    });
+
+    const quadIndivMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'individual');
+    const quadDuplaMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'dupla');
+    const quadPrices = {
+      regular: {
+        individual: Number(quadIndivMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual),
+        dupla: Number(quadDuplaMod?.regularPrice ?? QUAD_REGULAR_PRICES.dupla),
+      },
+      black: {
+        individual: Number(quadIndivMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.individual),
+        dupla: Number(quadDuplaMod?.promoPrice ?? QUAD_BLACK_FRIDAY_PRICES.dupla),
+      },
+    };
+
+    const kioskPrices = {
+      familiar: Number(catalogConfig?.kiosks?.familiar?.price ?? KIOSK_INFO.familiar.price),
+      menor: Number(catalogConfig?.kiosks?.menor?.price ?? KIOSK_INFO.menor.price),
+      maior: Number(catalogConfig?.kiosks?.maior?.price ?? KIOSK_INFO.maior.price),
+    };
+
+    const pescaPrice = Number(catalogConfig?.additionals?.pesca ?? 20);
+    const kidRates = getChaleKidNightRates(formChaleId);
+
+    return {
+      days: { seg, ter, qua, qui, sex, sab, dom },
+      combos: {
+        'combo-2n-sex-dom': calcCombo([sex, sab]),
+        'combo-2n-qui-sab': calcCombo([qui, sex]),
+        'combo-2n-sab-seg': calcCombo([sab, dom]),
+        'combo-3n-qui-dom': calcCombo([qui, sex, sab]),
+        'combo-3n-sex-seg': calcCombo([sex, sab, dom]),
+        'combo-4n-qui-seg': calcCombo([qui, sex, sab, dom]),
+      },
+      comboDiscountPct,
+      comboFactor,
+      quadPrices,
+      kioskPrices,
+      pescaPrice,
+      kidRates,
+    };
+  }, [catalogConfig, formChaleId]);
 
   // Motor automático de cálculo de valores da reserva interna
   const modalStayPricing = useMemo(() => {
@@ -674,24 +741,26 @@ export function AdminChaleTab({
       kidsAges
     );
 
-    // Se for diária avulsa (1 noite) e o desconto online de 10% estiver ativo, aplica 10% OFF sobre a diária avulsa também
+    // Se for diária avulsa (1 noite) e o desconto online estiver ativo, aplica o percentual configurado no Admin
     const isSingleNight = modalStayPricing.nightsCount === 1;
     const chaleFinal = formApplySiteDiscount
-      ? (isSingleNight ? Math.round(chaleGross * 0.90 * 100) / 100 : chaleComboOrTable)
+      ? (isSingleNight ? Math.round(chaleGross * catalogPricingInfo.comboFactor * 100) / 100 : chaleComboOrTable)
       : chaleGross;
 
-    // Serviços extras
-    const discountFactor = formApplySiteDiscount ? 0.90 : 1.0;
-    const kioskGross = extraKioskType !== 'none' ? KIOSK_INFO[extraKioskType].price : 0;
+    // Serviços extras (obedecendo valores do Painel Admin)
+    const discountFactor = formApplySiteDiscount ? catalogPricingInfo.comboFactor : 1.0;
+    const kioskGross = extraKioskType !== 'none' ? catalogPricingInfo.kioskPrices[extraKioskType] : 0;
     const kioskNet = Math.round(kioskGross * discountFactor * 100) / 100;
 
-    const activeQuadTable = extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES : QUAD_REGULAR_PRICES;
+    const activeQuadTable = extraQuadPriceMode === 'black'
+      ? catalogPricingInfo.quadPrices.black
+      : catalogPricingInfo.quadPrices.regular;
     const quadGross = extraQuadType !== 'none' ? activeQuadTable[extraQuadType] * extraQuadQty : 0;
     const quadNet = extraQuadPriceMode === 'black'
       ? quadGross
       : Math.round(quadGross * discountFactor * 100) / 100;
 
-    const pescaGross = extraPescaQty * 20;
+    const pescaGross = extraPescaQty * catalogPricingInfo.pescaPrice;
     const pescaNet = Math.round(pescaGross * discountFactor * 100) / 100;
 
     const sabaoGross = extraSabaoQty * 10;
@@ -736,7 +805,8 @@ export function AdminChaleTab({
     extraQuadQty,
     extraQuadPriceMode,
     extraPescaQty,
-    extraSabaoQty
+    extraSabaoQty,
+    catalogPricingInfo
   ]);
 
   // Aplicar pacote comercial e atualizar datas/horários automaticamente
@@ -745,7 +815,7 @@ export function AdminChaleTab({
     setFormCustomPriceOverride(null);
     if (pkg === 'custom') return;
 
-    const { thursday, friday, saturday, sunday, monday } = refWeekendDates;
+    const { weekMonday, tuesday, wednesday, thursday, friday, saturday, sunday, monday } = refWeekendDates;
     let inD = friday;
     let outD = sunday;
     let inTime = '15:00';
@@ -762,6 +832,12 @@ export function AdminChaleTab({
       inD = friday; outD = monday; inTime = '15:00';
     } else if (pkg === 'combo-4n-qui-seg') {
       inD = thursday; outD = monday; inTime = '15:00';
+    } else if (pkg === 'diaria-seg-ter') {
+      inD = weekMonday; outD = tuesday; inTime = '15:00';
+    } else if (pkg === 'diaria-ter-qua') {
+      inD = tuesday; outD = wednesday; inTime = '15:00';
+    } else if (pkg === 'diaria-qua-qui') {
+      inD = wednesday; outD = thursday; inTime = '15:00';
     } else if (pkg === 'diaria-qui-sex') {
       inD = thursday; outD = friday; inTime = '15:00';
     } else if (pkg === 'diaria-sex-sab') {
@@ -787,9 +863,18 @@ export function AdminChaleTab({
     setFormCheckOutTime('12:00');
     setFormCustomPriceOverride(null);
 
-    let outDate = addDays(d, 2);
-    let nextPkg: ChalePackageType = 'combo-2n-sex-dom';
-    if (day === 4) {
+    let outDate = addDays(d, 1);
+    let nextPkg: ChalePackageType | 'custom' = 'custom';
+    if (day === 1) {
+      outDate = addDays(d, 1);
+      nextPkg = 'diaria-seg-ter';
+    } else if (day === 2) {
+      outDate = addDays(d, 1);
+      nextPkg = 'diaria-ter-qua';
+    } else if (day === 3) {
+      outDate = addDays(d, 1);
+      nextPkg = 'diaria-qua-qui';
+    } else if (day === 4) {
       outDate = addDays(d, 3);
       nextPkg = 'combo-3n-qui-dom';
     } else if (day === 5) {
@@ -810,7 +895,7 @@ export function AdminChaleTab({
   // Atualizar data de saída pelo calendário do modal
   const handleModalSelectCheckOut = (d: Date) => {
     const inDate = formCheckInDate ? new Date(`${formCheckInDate}T12:00:00`) : new Date();
-    let validOut = d <= inDate ? addDays(inDate, 1) : d;
+    const validOut = d <= inDate ? addDays(inDate, 1) : d;
     setFormCheckOutDate(format(validOut, 'yyyy-MM-dd'));
     setFormCheckOutTime('12:00');
     setFormCustomPriceOverride(null);
@@ -819,13 +904,16 @@ export function AdminChaleTab({
     const outDay = validOut.getDay();
     const diffNights = Math.round(Math.abs(validOut.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    let nextPkg: ChalePackageType = 'combo-2n-sex-dom';
+    let nextPkg: ChalePackageType | 'custom' = 'custom';
     if (inDay === 5 && outDay === 0 && diffNights === 2) nextPkg = 'combo-2n-sex-dom';
     else if (inDay === 4 && outDay === 6 && diffNights === 2) nextPkg = 'combo-2n-qui-sab';
     else if (inDay === 6 && outDay === 1 && diffNights === 2) nextPkg = 'combo-2n-sab-seg';
     else if (inDay === 4 && outDay === 0 && diffNights === 3) nextPkg = 'combo-3n-qui-dom';
     else if (inDay === 5 && outDay === 1 && diffNights === 3) nextPkg = 'combo-3n-sex-seg';
     else if (inDay === 4 && outDay === 1 && diffNights === 4) nextPkg = 'combo-4n-qui-seg';
+    else if (inDay === 1 && outDay === 2 && diffNights === 1) nextPkg = 'diaria-seg-ter';
+    else if (inDay === 2 && outDay === 3 && diffNights === 1) nextPkg = 'diaria-ter-qua';
+    else if (inDay === 3 && outDay === 4 && diffNights === 1) nextPkg = 'diaria-qua-qui';
     else if (inDay === 4 && outDay === 5 && diffNights === 1) nextPkg = 'diaria-qui-sex';
     else if (inDay === 5 && outDay === 6 && diffNights === 1) nextPkg = 'diaria-sex-sab';
     else if (inDay === 6 && outDay === 0 && diffNights === 1) nextPkg = 'diaria-sab-dom';
@@ -1520,7 +1608,7 @@ export function AdminChaleTab({
     setExtraQuadType('none');
     setExtraQuadTime('10:00');
     setExtraQuadQty(1);
-    setExtraQuadPriceMode('regular');
+    setExtraQuadPriceMode(catalogConfig?.quads?.blackFridayActive ? 'black' : 'regular');
     setExtraPescaQty(0);
     setExtraSabaoQty(0);
     setFormPaymentMethod('PIX');
@@ -4660,19 +4748,22 @@ export function AdminChaleTab({
                   onChange={(e) => handleSelectPackagePreset(e.target.value as any)}
                   className="w-full h-10 px-3 rounded-xl border-2 border-emerald-500 bg-white font-black text-xs text-slate-950 shadow-2xs"
                 >
-                  <optgroup label="🔥 Combos Promocionais (10% OFF Automático)">
-                    <option value="combo-2n-sex-dom">Combo 2 Noites — Sexta a Domingo (Casal R$ 819 · Ind. R$ 639)</option>
-                    <option value="combo-2n-qui-sab">Combo 2 Noites — Quinta a Sábado (Casal R$ 702 · Ind. R$ 522)</option>
-                    <option value="combo-2n-sab-seg">Combo 2 Noites — Sábado a Segunda (Casal R$ 711 · Ind. R$ 531)</option>
-                    <option value="combo-3n-qui-dom">Combo 3 Noites — Quinta a Domingo (Casal R$ 1.125 · Ind. R$ 855)</option>
-                    <option value="combo-3n-sex-seg">Combo 3 Noites — Sexta a Segunda (Casal R$ 1.107 · Ind. R$ 837)</option>
-                    <option value="combo-4n-qui-seg">Combo 4 Noites — Quinta a Segunda (Casal R$ 1.413 · Ind. R$ 1.053)</option>
+                  <optgroup label={`🔥 Combos Promocionais (${catalogPricingInfo.comboDiscountPct}% OFF Automático)`}>
+                    <option value="combo-2n-sex-dom">Combo 2 Noites — Sexta a Domingo (Casal {formatCurrency(catalogPricingInfo.combos['combo-2n-sex-dom'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-2n-sex-dom'].ind)})</option>
+                    <option value="combo-2n-qui-sab">Combo 2 Noites — Quinta a Sábado (Casal {formatCurrency(catalogPricingInfo.combos['combo-2n-qui-sab'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-2n-qui-sab'].ind)})</option>
+                    <option value="combo-2n-sab-seg">Combo 2 Noites — Sábado a Segunda (Casal {formatCurrency(catalogPricingInfo.combos['combo-2n-sab-seg'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-2n-sab-seg'].ind)})</option>
+                    <option value="combo-3n-qui-dom">Combo 3 Noites — Quinta a Domingo (Casal {formatCurrency(catalogPricingInfo.combos['combo-3n-qui-dom'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-3n-qui-dom'].ind)})</option>
+                    <option value="combo-3n-sex-seg">Combo 3 Noites — Sexta a Segunda (Casal {formatCurrency(catalogPricingInfo.combos['combo-3n-sex-seg'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-3n-sex-seg'].ind)})</option>
+                    <option value="combo-4n-qui-seg">Combo 4 Noites — Quinta a Segunda (Casal {formatCurrency(catalogPricingInfo.combos['combo-4n-qui-seg'].cas)} · Ind. {formatCurrency(catalogPricingInfo.combos['combo-4n-qui-seg'].ind)})</option>
                   </optgroup>
-                  <optgroup label="📅 Diárias Avulsas (1 Noite)">
-                    <option value="diaria-qui-sex">Diária Avulsa — Quinta a Sexta (Casal R$ 340 · Ind. R$ 240)</option>
-                    <option value="diaria-sex-sab">Diária Avulsa — Sexta a Sábado (Casal R$ 440 · Ind. R$ 340)</option>
-                    <option value="diaria-sab-dom">Diária Avulsa — Sábado a Domingo (Casal R$ 470 · Ind. R$ 370)</option>
-                    <option value="diaria-dom-seg">Diária Avulsa — Domingo a Segunda (Casal R$ 320 · Ind. R$ 220)</option>
+                  <optgroup label="📅 Diárias Avulsas (1 Noite — Todos os Dias do Painel Admin)">
+                    <option value="diaria-seg-ter">Diária Avulsa — Segunda a Terça (Casal {formatCurrency(catalogPricingInfo.days.seg.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.seg.ind)})</option>
+                    <option value="diaria-ter-qua">Diária Avulsa — Terça a Quarta (Casal {formatCurrency(catalogPricingInfo.days.ter.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.ter.ind)})</option>
+                    <option value="diaria-qua-qui">Diária Avulsa — Quarta a Quinta (Casal {formatCurrency(catalogPricingInfo.days.qua.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.qua.ind)})</option>
+                    <option value="diaria-qui-sex">Diária Avulsa — Quinta a Sexta (Casal {formatCurrency(catalogPricingInfo.days.qui.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.qui.ind)})</option>
+                    <option value="diaria-sex-sab">Diária Avulsa — Sexta a Sábado (Casal {formatCurrency(catalogPricingInfo.days.sex.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.sex.ind)})</option>
+                    <option value="diaria-sab-dom">Diária Avulsa — Sábado a Domingo (Casal {formatCurrency(catalogPricingInfo.days.sab.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.sab.ind)})</option>
+                    <option value="diaria-dom-seg">Diária Avulsa — Domingo a Segunda (Casal {formatCurrency(catalogPricingInfo.days.dom.cas)} · Ind. {formatCurrency(catalogPricingInfo.days.dom.ind)})</option>
                   </optgroup>
                   <optgroup label="⚙️ Personalizado">
                     <option value="custom">Período / Valor Personalizado</option>
@@ -4860,7 +4951,7 @@ export function AdminChaleTab({
                       Crianças Adicionais neste Chalé (Filhos • Máx 2):
                     </span>
                     <span className="text-[10px] font-bold text-slate-600 block">
-                      Até 11 anos: R$ 50/noite (R$ 45 em combo) · 12+ anos: R$ 100/noite (R$ 90 em combo)
+                      Até 11 anos: {formatCurrency(catalogPricingInfo.kidRates.under11)}/noite ({formatCurrency(Math.round(catalogPricingInfo.kidRates.under11 * catalogPricingInfo.comboFactor))} em combo) · 12+ anos: {formatCurrency(catalogPricingInfo.kidRates.plus12)}/noite ({formatCurrency(Math.round(catalogPricingInfo.kidRates.plus12 * catalogPricingInfo.comboFactor))} em combo)
                     </span>
                   </div>
 
@@ -4973,9 +5064,9 @@ export function AdminChaleTab({
                       className="flex-1 h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-xs text-slate-900"
                     >
                       <option value="none">Nenhum Quiosque</option>
-                      <option value="familiar">Quiosque Familiar (R$ 75)</option>
-                      <option value="menor">Quiosque Médio (R$ 100)</option>
-                      <option value="maior">Quiosque Grande (R$ 150)</option>
+                      <option value="familiar">Quiosque Familiar ({formatCurrency(catalogPricingInfo.kioskPrices.familiar)})</option>
+                      <option value="menor">Quiosque Médio ({formatCurrency(catalogPricingInfo.kioskPrices.menor)})</option>
+                      <option value="maior">Quiosque Grande ({formatCurrency(catalogPricingInfo.kioskPrices.maior)})</option>
                     </select>
                     {extraKioskType !== 'none' && (
                       <Input
@@ -5044,10 +5135,10 @@ export function AdminChaleTab({
                     >
                       <option value="none">Nenhum Quadriciclo</option>
                       <option value="individual">
-                        Individual ({formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES.individual : QUAD_REGULAR_PRICES.individual)})
+                        Individual ({formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.individual : catalogPricingInfo.quadPrices.regular.individual)})
                       </option>
                       <option value="dupla">
-                        De Dupla ({formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES.dupla : QUAD_REGULAR_PRICES.dupla)})
+                        De Dupla ({formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.dupla : catalogPricingInfo.quadPrices.regular.dupla)})
                       </option>
                     </select>
                     {extraQuadType !== 'none' && (
@@ -5069,7 +5160,7 @@ export function AdminChaleTab({
                           Qtd. de Quadriciclos ({extraQuadPriceMode === 'black' ? 'Black' : 'Original'})
                         </span>
                         <span className="text-[10px] font-bold text-slate-600">
-                          {extraQuadQty}x {formatCurrency(extraQuadPriceMode === 'black' ? QUAD_BLACK_FRIDAY_PRICES[extraQuadType] : QUAD_REGULAR_PRICES[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
+                          {extraQuadQty}x {formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black[extraQuadType] : catalogPricingInfo.quadPrices.regular[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -5107,7 +5198,7 @@ export function AdminChaleTab({
                 <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                   <div>
                     <span className="text-xs font-black text-slate-900 block">🎣 Pesca Esportiva</span>
-                    <span className="text-[10px] font-bold text-slate-500">R$ 20,00 por pessoa</span>
+                    <span className="text-[10px] font-bold text-slate-500">{formatCurrency(catalogPricingInfo.pescaPrice)} por pessoa</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Button

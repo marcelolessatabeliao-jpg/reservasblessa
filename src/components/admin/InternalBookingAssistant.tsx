@@ -6,6 +6,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -39,6 +40,7 @@ export function InternalBookingAssistant({
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   
   const { toast } = useToast();
+  const { config: catalogConfig } = useCatalogConfig();
   const [generatedPix, setGeneratedPix] = useState<any>(null);
 
   const QUAD_TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
@@ -254,11 +256,12 @@ export function InternalBookingAssistant({
       
     selected_kiosks.forEach(id => {
       const kiosk = KIOSKS.find(k => k.id === id);
-      total += (kiosk?.price || 75);
+      const kioskType = kiosk?.type as 'maior' | 'menor' | 'familiar' | undefined;
+      const catalogKioskPrice = kioskType ? catalogConfig?.kiosks?.[kioskType]?.price : undefined;
+      total += Number(catalogKioskPrice ?? kiosk?.price ?? 75);
     });
     
     const qDate = parseToRODate(visit_date);
-    const day = qDate.getDay();
     const qD = getQuadDiscount(qDate);
     
     // Explicit override for the 20% Monday/Friday discount to avoid any utility ambiguity
@@ -268,13 +271,23 @@ export function InternalBookingAssistant({
       finalQuadDiscount = 0;
     }
 
+    const quadIndivMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'individual');
+    const quadDuplaMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'dupla');
+    const isQuadBlack = Boolean(catalogConfig?.quads?.blackFridayActive);
+    const dynamicQuadPrices: Record<string, number> = {
+      individual: Number(isQuadBlack ? (quadIndivMod?.promoPrice ?? 95) : (quadIndivMod?.regularPrice ?? QUAD_PRICES.individual)),
+      dupla: Number(isQuadBlack ? (quadDuplaMod?.promoPrice ?? 145) : (quadDuplaMod?.regularPrice ?? QUAD_PRICES.dupla)),
+      'adulto-crianca': Number(isQuadBlack ? (quadDuplaMod?.promoPrice ?? 145) : (quadDuplaMod?.regularPrice ?? QUAD_PRICES['adulto-crianca'])),
+    };
+
     quads.forEach(q => {
-      const basePrice = QUAD_PRICES[q.type as keyof typeof QUAD_PRICES] || 150;
+      const basePrice = dynamicQuadPrices[q.type] ?? QUAD_PRICES[q.type as keyof typeof QUAD_PRICES] ?? 150;
       total += (basePrice * (1 - finalQuadDiscount)) * q.quantity;
     });
 
+    const pescaPrice = Number(catalogConfig?.additionals?.pesca ?? 20);
     newBookingData.additionals.forEach(a => {
-      const price = a.type === 'pesca' ? 20 : 10;
+      const price = a.type === 'pesca' ? pescaPrice : a.type === 'trilha' ? 20 : 10;
       total += price * a.quantity;
     });
     
@@ -644,7 +657,7 @@ export function InternalBookingAssistant({
                    </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {[
-                        { id: 'pesca', label: 'Pesca Esportiva', price: 20, description: 'Acesso ao lago de pesca' },
+                        { id: 'pesca', label: 'Pesca Esportiva', price: Number(catalogConfig?.additionals?.pesca ?? 20), description: 'Acesso ao lago de pesca' },
                         { id: 'trilha', label: 'Passeio Trilha Ecológica', price: 20, description: 'Trilha guiada pela natureza' }
                       ].map(service => {
                          const item = newBookingData.additionals.find(a => a.type === service.id);

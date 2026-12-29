@@ -75,6 +75,9 @@ export type ChalePackageType =
   | 'combo-3n-qui-dom'
   | 'combo-3n-sex-seg'
   | 'combo-4n-qui-seg'
+  | 'diaria-seg-ter'
+  | 'diaria-ter-qua'
+  | 'diaria-qua-qui'
   | 'diaria-qui-sex'
   | 'diaria-sex-sab'
   | 'diaria-sab-dom'
@@ -329,6 +332,42 @@ export const CHALE_PACKAGES: Record<ChalePackageType, ChalePackageInfo> = {
     badge: '👑 MAIOR ESTADIA • 10% OFF',
     commercialHighlight: '5 dias no calendário e 4 pernoites! Check-in quinta às 15h • Check-out segunda às 12h (Economia de até R$ 137)',
     description: 'Check-in quinta às 15h • Check-out segunda às 12h. Acesso ao Day Use nos 3 dias em que o parque funciona (sex, sáb, dom). Segunda balneário fechado e sem café da manhã.'
+  },
+  'diaria-seg-ter': {
+    id: 'diaria-seg-ter',
+    title: 'Diária Segunda a Terça',
+    period: 'Segunda a Terça (1 Noite)',
+    nights: 1,
+    days: 1,
+    typeLabel: 'Individual ou Casal',
+    priceIndividual: 240,
+    priceCasal: 340,
+    basePrice: 340,
+    description: 'Check-in segunda às 15h • Check-out terça às 12h.'
+  },
+  'diaria-ter-qua': {
+    id: 'diaria-ter-qua',
+    title: 'Diária Terça a Quarta',
+    period: 'Terça a Quarta (1 Noite)',
+    nights: 1,
+    days: 1,
+    typeLabel: 'Individual ou Casal',
+    priceIndividual: 240,
+    priceCasal: 340,
+    basePrice: 340,
+    description: 'Check-in terça às 15h • Check-out quarta às 12h.'
+  },
+  'diaria-qua-qui': {
+    id: 'diaria-qua-qui',
+    title: 'Diária Quarta a Quinta',
+    period: 'Quarta a Quinta (1 Noite)',
+    nights: 1,
+    days: 1,
+    typeLabel: 'Individual ou Casal',
+    priceIndividual: 240,
+    priceCasal: 340,
+    basePrice: 340,
+    description: 'Check-in quarta às 15h • Check-out quinta às 12h.'
   },
   'diaria-qui-sex': {
     id: 'diaria-qui-sex',
@@ -649,11 +688,30 @@ export function setRuntimeHarmoniaOwnerRates(next: Record<number, RuntimeHarmoni
 }
 
 export function getChaleKidNightRates(chaleId: number): { under2: number; under11: number; plus12: number; isCustom: boolean } {
+  let defaultUnder11 = 50;
+  let defaultPlus12 = 100;
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.chales) {
+          if (typeof parsed.chales.kidUnder11PerNight === 'number' && parsed.chales.kidUnder11PerNight >= 0) {
+            defaultUnder11 = parsed.chales.kidUnder11PerNight;
+          }
+          if (typeof parsed.chales.kid12PlusPerNight === 'number' && parsed.chales.kid12PlusPerNight >= 0) {
+            defaultPlus12 = parsed.chales.kid12PlusPerNight;
+          }
+        }
+      }
+    }
+  } catch {}
+
   const cfg = runtimeHarmoniaOwnerRates[chaleId];
-  if (!cfg) return { under2: 0, under11: 50, plus12: 100, isCustom: false };
+  if (!cfg) return { under2: 0, under11: defaultUnder11, plus12: defaultPlus12, isCustom: false };
   const under2 = typeof cfg.kidUnder2PerNight === 'number' && cfg.kidUnder2PerNight >= 0 ? cfg.kidUnder2PerNight : 0;
-  const under11 = typeof cfg.kidUnder11PerNight === 'number' && cfg.kidUnder11PerNight >= 0 ? cfg.kidUnder11PerNight : 50;
-  const plus12 = typeof cfg.kid12PlusPerNight === 'number' && cfg.kid12PlusPerNight >= 0 ? cfg.kid12PlusPerNight : 100;
+  const under11 = typeof cfg.kidUnder11PerNight === 'number' && cfg.kidUnder11PerNight >= 0 ? cfg.kidUnder11PerNight : defaultUnder11;
+  const plus12 = typeof cfg.kid12PlusPerNight === 'number' && cfg.kid12PlusPerNight >= 0 ? cfg.kid12PlusPerNight : defaultPlus12;
   return {
     under2,
     under11,
@@ -766,7 +824,19 @@ export function calculateChaleTotal(
   // Acima de 12 anos: R$ 100/noite (em combos >= 2 noites recebe 10% OFF: 2 noites = R$ 180, 3 noites = R$ 270, 4 noites = R$ 360)
   let kidsCost = 0;
   const totalKids = childrenCount || 0;
-  const discountPct = nights >= 2 ? 0.10 : 0;
+  let configuredComboDiscount = 0.10;
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.chales?.comboDiscountPct === 'number' && parsed.chales.comboDiscountPct >= 0 && parsed.chales.comboDiscountPct <= 50) {
+          configuredComboDiscount = parsed.chales.comboDiscountPct / 100;
+        }
+      }
+    }
+  } catch {}
+  const discountPct = nights >= 2 ? configuredComboDiscount : 0;
 
   if (chaleKids && ids.some((id) => Array.isArray(chaleKids[id]))) {
     ids.forEach((id) => {
