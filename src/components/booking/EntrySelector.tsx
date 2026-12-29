@@ -1052,46 +1052,10 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
           </div>
         )}
 
-        {/* Nome/Telefone + Escolha a Data (lado a lado no desktop) */}
+        {/* Escolha a Data */}
         {!hideMainInfo && (
           <div className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
-          <div className="bg-white text-slate-900 p-5 sm:p-6 rounded-[2rem] border-2 border-emerald-100 shadow-md flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="p-1.5 bg-emerald-100 text-emerald-800 rounded-lg shrink-0">
-                  <User className="h-4 w-4" />
-                </span>
-                <span className="text-xs font-black uppercase tracking-wider text-emerald-950 truncate">
-                  WhatsApp para Contato & Voucher
-                </span>
-              </div>
-              <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
-                Campo Obrigatório *
-              </span>
-            </div>
-
-            <div className="space-y-2 flex-1 flex flex-col justify-center">
-              <label className="text-[11px] font-black uppercase text-emerald-950 tracking-tight flex items-center gap-1.5">
-                <span>📱</span> WhatsApp com DDD *
-              </label>
-              <Input
-                placeholder="(00) 00000-0000"
-                value={formatPhone(entry.phone || '')}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '').slice(0, 11);
-                  onUpdateEntry({ phone: val });
-                }}
-                className="bg-slate-50 border-2 border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600 h-12 rounded-xl text-xs sm:text-sm font-bold text-slate-800 shadow-xs transition-all"
-                maxLength={15}
-                type="tel"
-              />
-              <p className="text-[11px] text-slate-500 font-medium">
-                Nome completo e CPF serão solicitados apenas na etapa final de pagamento.
-              </p>
-            </div>
-          </div>
-
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 items-stretch">
           <div className="bg-white text-slate-900 p-5 sm:p-6 rounded-[2rem] border-2 border-emerald-100 shadow-md flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2 min-w-0">

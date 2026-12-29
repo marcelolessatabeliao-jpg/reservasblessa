@@ -105,6 +105,7 @@ export function BookingOverview({
   const [termsErrorHighlight, setTermsErrorHighlight] = useState(false);
   const [nameError, setNameError] = useState(false);
   const [cpfError, setCpfError] = useState(false);
+  const [phoneError, setPhoneError] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const { getPrice } = useServices();
   const { toast } = useToast();
@@ -424,6 +425,12 @@ export function BookingOverview({
 
     const cleanPhoneDigits = (booking.entry.phone || '').replace(/\D/g, '');
     if (cleanPhoneDigits.length < 10) {
+      setPhoneError(true);
+      const phoneEl = document.getElementById('booking-phone-input');
+      if (phoneEl) {
+        phoneEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        phoneEl.focus();
+      }
       toast({
         title: 'WhatsApp Obrigatório',
         description: 'Informe seu WhatsApp com DDD (mínimo 10 dígitos) para receber a confirmação da reserva.',
@@ -431,6 +438,7 @@ export function BookingOverview({
       });
       return;
     }
+    setPhoneError(false);
 
     // Tracker: Lead
     trackFBEvent(
@@ -1565,23 +1573,18 @@ export function BookingOverview({
            );
         })()}
 
-        {/* Seção de Dados do Titular / Pagador (Nome Completo + CPF obrigatórios no pagamento) */}
+        {/* Seção de Dados do Titular / Pagador (Nome Completo + CPF + WhatsApp obrigatórios no pagamento) */}
         <div className={cn(
           "bg-white p-4 sm:p-5 rounded-2xl border-2 shadow-sm space-y-3 transition-all",
-          nameError || cpfError ? "border-rose-500 ring-2 ring-rose-200 bg-rose-50/30" : "border-emerald-100"
+          nameError || cpfError || phoneError ? "border-rose-500 ring-2 ring-rose-200 bg-rose-50/30" : "border-emerald-100"
         )}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-black text-emerald-950 uppercase tracking-widest flex items-center gap-2">
               <User className="h-4 w-4 text-emerald-700" /> Dados do Titular para Pagamento (Obrigatório para PIX e Cartão)
             </h4>
-            {booking.entry.phone && (
-              <span className="text-[11px] font-bold text-slate-500">
-                WhatsApp: <strong className="text-emerald-950">{booking.entry.phone}</strong>
-              </span>
-            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label htmlFor="booking-name-input" className="text-[11px] font-black uppercase text-emerald-950 tracking-tight block">
                 👤 Nome Completo do Titular *
@@ -1621,7 +1624,7 @@ export function BookingOverview({
                   setCpfError(false);
                   updateEntry?.({ cpf: val });
                 }}
-                placeholder="000.000.000-00 (digite seu CPF)"
+                placeholder="000.000.000-00"
                 className={cn(
                   "rounded-xl border-2 h-11 font-bold text-slate-800 text-sm shadow-xs transition-all",
                   cpfError 
@@ -1632,6 +1635,35 @@ export function BookingOverview({
               {cpfError && (
                 <p className="text-[11px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
                   ⚠️ Por favor, informe um CPF válido com 11 dígitos para processar o pagamento registrado.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="booking-phone-input" className="text-[11px] font-black uppercase text-emerald-950 tracking-tight block">
+                📱 WhatsApp com DDD *
+              </label>
+              <Input
+                id="booking-phone-input"
+                type="tel"
+                maxLength={15}
+                value={formatPhoneMask(booking.entry.phone || '')}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '').slice(0, 11);
+                  setPhoneError(false);
+                  updateEntry?.({ phone: val });
+                }}
+                placeholder="(00) 00000-0000"
+                className={cn(
+                  "rounded-xl border-2 h-11 font-bold text-slate-800 text-sm shadow-xs transition-all",
+                  phoneError
+                    ? "border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-600 bg-white"
+                    : "border-slate-200 hover:border-emerald-400 focus-visible:border-emerald-600 focus-visible:ring-emerald-600"
+                )}
+              />
+              {phoneError && (
+                <p className="text-[11px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
+                  ⚠️ Informe seu WhatsApp com DDD (mínimo 10 dígitos) para receber o voucher.
                 </p>
               )}
             </div>

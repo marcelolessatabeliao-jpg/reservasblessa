@@ -1133,9 +1133,9 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <Calendar className="h-6 w-6" />
                       </div>
                       <div>
-                        <h3 className="font-gliker text-2xl text-emerald-950">1. Data e Contato</h3>
+                        <h3 className="font-gliker text-2xl text-emerald-950">1. Data da Visita</h3>
                         <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                          Escolha o dia e informe seu WhatsApp
+                          Escolha o dia da sua visita no balneário
                         </p>
                       </div>
                     </div>
@@ -1154,7 +1154,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       primaryAction={
                         <Button 
                           size="lg"
-                          disabled={!booking.entry.visitDate || (booking.entry.phone || '').replace(/\D/g, '').length < 10}
+                          disabled={!booking.entry.visitDate}
                           onClick={() => setCurrentStep('escolha_modalidade')}
                           className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white font-bold h-16 px-10 rounded-2xl shadow-xl shadow-primary/20 text-lg group"
                         >
