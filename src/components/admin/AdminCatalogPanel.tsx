@@ -16,7 +16,14 @@ import {
   ShoppingCart,
   Pencil,
   X,
+  CalendarDays,
+  Lock,
+  Unlock,
+  Filter,
 } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +40,8 @@ export function AdminCatalogPanel() {
   const { toast } = useToast();
   const [draft, setDraft] = useState<CatalogConfig>(config);
   const [saving, setSaving] = useState(false);
+  const [calendarMode, setCalendarMode] = useState<'block' | 'open'>('block');
+  const [dateListFilter, setDateListFilter] = useState<'all' | 'blocked' | 'opened'>('all');
 
   // Formulário de Novo Produto / Evento Especial (suporta criação e edição)
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
@@ -244,62 +253,370 @@ export function AdminCatalogPanel() {
         </div>
       </div>
 
-      {/* 0. CONTROLE DE FUNCIONAMENTO TEMPORÁRIO (SEGUNDA A DOMINGO) */}
-      <div className="bg-white rounded-3xl border-2 border-amber-300 p-4 md:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h4 className="text-sm font-black uppercase text-slate-900">
-            Funcionamento do Balneário — Dias Liberados para Reserva
-          </h4>
-          <p className="text-[11px] text-slate-600 font-medium">
-            {draft.openAllDaysTemporary !== false
-              ? 'Modo temporário ATIVO: reservas liberadas de segunda a domingo (chalés de seg a qui usam diária de quinta-feira).'
-              : 'Modo padrão ATIVO: reservas liberadas apenas às sextas, sábados, domingos e feriados (chalés de quinta a domingo).'}
-          </p>
+      {/* 0. CONTROLE COMPLETO DE FUNCIONAMENTO, FILTRO POR DIA E CALENDÁRIO DE BLOQUEIOS */}
+      <div className="bg-white rounded-3xl border-2 border-amber-300 p-5 md:p-6 shadow-sm space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-amber-100 text-amber-800">
+              <CalendarDays className="w-5 h-5" />
+            </span>
+            <div>
+              <h4 className="text-sm font-black uppercase text-slate-900">
+                Funcionamento, Filtros de Dias & Calendário de Bloqueios
+              </h4>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Escolha quais dias da semana ficam liberados, bloqueie datas específicas ou libere datas extras no calendário.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            disabled={saving}
+            onClick={handleSaveAll}
+            className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[11px] uppercase tracking-wider shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Save className="w-3.5 h-3.5" />
+            {saving ? 'Salvando...' : 'Salvar Regras e Bloqueios'}
+          </Button>
         </div>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={async () => {
-            const nextOpenAll = !(draft.openAllDaysTemporary !== false);
-            const nextDraft: CatalogConfig = {
-              ...draft,
-              openAllDaysTemporary: nextOpenAll,
-            };
-            setDraft(nextDraft);
-            setSaving(true);
-            try {
-              await save(nextDraft);
-              toast({
-                title: nextOpenAll
-                  ? 'Liberado: Segunda a Domingo (Temporário)!'
-                  : 'Voltou ao padrão: Sexta a Domingo + Feriados!',
-                description: nextOpenAll
-                  ? 'Todos os dias estão abertos para reservas e chalés de seg a qui usam o valor de quinta-feira.'
-                  : 'O calendário voltou para o funcionamento normal de fim de semana e feriados.',
-              });
-            } catch (err) {
-              console.error('Erro ao atualizar funcionamento temporário:', err);
-              toast({
-                title: 'Erro ao atualizar dias de funcionamento',
-                variant: 'destructive',
-              });
-            } finally {
-              setSaving(false);
-            }
-          }}
-          className={cn(
-            'px-4 py-2.5 rounded-xl text-[11px] font-black uppercase flex items-center gap-2 border-2 transition-all cursor-pointer shrink-0 disabled:opacity-60',
-            draft.openAllDaysTemporary !== false
-              ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm hover:bg-emerald-800'
-              : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
-          )}
-        >
-          <span>
-            {draft.openAllDaysTemporary !== false
-              ? '✅ Segunda a Domingo: ATIVO'
-              : '📅 Padrão (Sex a Dom): ATIVO'}
-          </span>
-        </button>
+
+        {/* Presets rápidos + Filtro por Dia da Semana */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1 mr-1">
+              <Filter className="w-3.5 h-3.5" /> Modos rápidos:
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  openAllDaysTemporary: true,
+                  allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+                }))
+              }
+              className={cn(
+                'px-3 py-1.5 rounded-xl text-[11px] font-black uppercase border transition-all cursor-pointer',
+                (draft.allowedWeekdays || []).length === 7
+                  ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              )}
+            >
+              ✅ Todos os Dias (Seg a Dom)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  openAllDaysTemporary: false,
+                  allowedWeekdays: [0, 5, 6],
+                  allowHolidays: true,
+                }))
+              }
+              className={cn(
+                'px-3 py-1.5 rounded-xl text-[11px] font-black uppercase border transition-all cursor-pointer',
+                (draft.allowedWeekdays || []).length === 3 &&
+                  [0, 5, 6].every((d) => (draft.allowedWeekdays || []).includes(d))
+                  ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              )}
+            >
+              📅 Padrão (Sex a Dom + Feriados)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  openAllDaysTemporary: false,
+                  allowedWeekdays: [0, 4, 5, 6],
+                }))
+              }
+              className={cn(
+                'px-3 py-1.5 rounded-xl text-[11px] font-black uppercase border transition-all cursor-pointer',
+                (draft.allowedWeekdays || []).length === 4 &&
+                  [0, 4, 5, 6].every((d) => (draft.allowedWeekdays || []).includes(d))
+                  ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              )}
+            >
+              🏡 Qui a Dom
+            </button>
+          </div>
+
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase text-slate-700">
+                Filtro por Dia da Semana (clique para liberar ou bloquear):
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    allowHolidays: !(prev.allowHolidays ?? true),
+                  }))
+                }
+                className={cn(
+                  'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border transition-all cursor-pointer',
+                  draft.allowHolidays ?? true
+                    ? 'bg-amber-400 text-slate-950 border-amber-500'
+                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                )}
+              >
+                {draft.allowHolidays ?? true ? '🎉 Feriados: Liberados' : '🚫 Feriados: Bloqueados'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {[
+                { day: 1, label: 'Seg' },
+                { day: 2, label: 'Ter' },
+                { day: 3, label: 'Qua' },
+                { day: 4, label: 'Qui' },
+                { day: 5, label: 'Sex' },
+                { day: 6, label: 'Sáb' },
+                { day: 0, label: 'Dom' },
+              ].map((item) => {
+                const allowed = (draft.allowedWeekdays || [0, 1, 2, 3, 4, 5, 6]).includes(item.day);
+                return (
+                  <button
+                    key={item.day}
+                    type="button"
+                    onClick={() => {
+                      setDraft((prev) => {
+                        const current = prev.allowedWeekdays || [0, 1, 2, 3, 4, 5, 6];
+                        const next = allowed
+                          ? current.filter((d) => d !== item.day)
+                          : [...current, item.day].sort();
+                        return {
+                          ...prev,
+                          allowedWeekdays: next,
+                          openAllDaysTemporary: next.length === 7,
+                        };
+                      });
+                    }}
+                    className={cn(
+                      'py-2 rounded-xl text-xs font-black uppercase border transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5',
+                      allowed
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[8px] opacity-90">{allowed ? 'Aberto' : 'Bloq.'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Calendário Interativo de Bloqueios e Liberações Específicas */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pt-1">
+          <div className="lg:col-span-6 bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setCalendarMode('block')}
+                className={cn(
+                  'py-2 px-3 rounded-xl text-[11px] font-black uppercase border flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                  calendarMode === 'block'
+                    ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50'
+                )}
+              >
+                <Lock className="w-3.5 h-3.5" /> Bloquear Datas
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarMode('open')}
+                className={cn(
+                  'py-2 px-3 rounded-xl text-[11px] font-black uppercase border flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                  calendarMode === 'open'
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50'
+                )}
+              >
+                <Unlock className="w-3.5 h-3.5" /> Liberar Datas Extras
+              </button>
+            </div>
+
+            <p className="text-[11px] text-slate-600 font-medium text-center">
+              {calendarMode === 'block'
+                ? 'Clique nas datas do calendário abaixo para bloquear ou desbloquear.'
+                : 'Clique nas datas para liberar excepcionalmente (mesmo se o dia da semana estiver bloqueado).'}
+            </p>
+
+            <div className="flex justify-center bg-white rounded-2xl border border-slate-200 p-2">
+              <Calendar
+                mode="single"
+                locale={ptBR}
+                onSelect={(date) => {
+                  if (!date) return;
+                  const ymd = format(date, 'yyyy-MM-dd');
+                  setDraft((prev) => {
+                    const currentBlocked = prev.blockedDates || [];
+                    const currentOpened = prev.openedDates || [];
+                    if (calendarMode === 'block') {
+                      const exists = currentBlocked.includes(ymd);
+                      return {
+                        ...prev,
+                        blockedDates: exists
+                          ? currentBlocked.filter((d) => d !== ymd)
+                          : [...currentBlocked, ymd].sort(),
+                        openedDates: currentOpened.filter((d) => d !== ymd),
+                      };
+                    } else {
+                      const exists = currentOpened.includes(ymd);
+                      return {
+                        ...prev,
+                        openedDates: exists
+                          ? currentOpened.filter((d) => d !== ymd)
+                          : [...currentOpened, ymd].sort(),
+                        blockedDates: currentBlocked.filter((d) => d !== ymd),
+                      };
+                    }
+                  });
+                }}
+                modifiers={{
+                  blocked: (draft.blockedDates || []).map((s) => new Date(`${s}T12:00:00`)),
+                  opened: (draft.openedDates || []).map((s) => new Date(`${s}T12:00:00`)),
+                }}
+                modifiersClassNames={{
+                  blocked: 'bg-rose-600 text-white font-black rounded-lg hover:bg-rose-700',
+                  opened: 'bg-emerald-600 text-white font-black rounded-lg hover:bg-emerald-700',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Lista com Filtro de Datas Bloqueadas e Liberadas */}
+          <div className="lg:col-span-6 bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3 h-full">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <span className="text-xs font-black uppercase text-slate-800">
+                Datas Configuradas no Calendário
+              </span>
+              <div className="flex items-center gap-1">
+                {[
+                  { id: 'all' as const, label: 'Todas' },
+                  { id: 'blocked' as const, label: `Bloq. (${(draft.blockedDates || []).length})` },
+                  { id: 'opened' as const, label: `Extras (${(draft.openedDates || []).length})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setDateListFilter(f.id)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all',
+                      dateListFilter === f.id
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3 max-h-[290px] overflow-y-auto pr-1">
+              {(dateListFilter === 'all' || dateListFilter === 'blocked') && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-rose-700">
+                      🔴 Datas Bloqueadas ({(draft.blockedDates || []).length})
+                    </span>
+                    {(draft.blockedDates || []).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft((prev) => ({ ...prev, blockedDates: [] }))}
+                        className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Limpar bloqueios
+                      </button>
+                    )}
+                  </div>
+                  {(draft.blockedDates || []).length === 0 ? (
+                    <p className="text-[11px] text-slate-400 italic">Nenhuma data bloqueada.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(draft.blockedDates || []).map((ds) => (
+                        <span
+                          key={`blk-${ds}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-black"
+                        >
+                          {ds.split('-').reverse().join('/')}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                blockedDates: (prev.blockedDates || []).filter((d) => d !== ds),
+                              }))
+                            }
+                            className="hover:text-rose-600 cursor-pointer"
+                            title="Remover bloqueio"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(dateListFilter === 'all' || dateListFilter === 'opened') && (
+                <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-emerald-700">
+                      🟢 Datas Extras Liberadas ({(draft.openedDates || []).length})
+                    </span>
+                    {(draft.openedDates || []).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft((prev) => ({ ...prev, openedDates: [] }))}
+                        className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        Limpar extras
+                      </button>
+                    )}
+                  </div>
+                  {(draft.openedDates || []).length === 0 ? (
+                    <p className="text-[11px] text-slate-400 italic">Nenhuma data extra liberada.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(draft.openedDates || []).map((ds) => (
+                        <span
+                          key={`opn-${ds}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black"
+                        >
+                          {ds.split('-').reverse().join('/')}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                openedDates: (prev.openedDates || []).filter((d) => d !== ds),
+                              }))
+                            }
+                            className="hover:text-emerald-700 cursor-pointer"
+                            title="Remover data extra"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 1. QUADRICICLOS */}
@@ -539,8 +856,39 @@ export function AdminCatalogPanel() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-slate-500">
+            Configure os valores individuais de cada dia da semana (Segunda a Domingo):
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                chales: {
+                  ...prev.chales,
+                  mondayIndividual: prev.chales.thursdayIndividual,
+                  mondayCasal: prev.chales.thursdayCasal,
+                  tuesdayIndividual: prev.chales.thursdayIndividual,
+                  tuesdayCasal: prev.chales.thursdayCasal,
+                  wednesdayIndividual: prev.chales.thursdayIndividual,
+                  wednesdayCasal: prev.chales.thursdayCasal,
+                },
+              }))
+            }
+            className="h-8 text-[10px] font-black uppercase rounded-xl"
+          >
+            Copiar Quinta para Seg–Qua
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {[
+            { label: 'Segunda-feira', indKey: 'mondayIndividual' as const, casalKey: 'mondayCasal' as const },
+            { label: 'Terça-feira', indKey: 'tuesdayIndividual' as const, casalKey: 'tuesdayCasal' as const },
+            { label: 'Quarta-feira', indKey: 'wednesdayIndividual' as const, casalKey: 'wednesdayCasal' as const },
             { label: 'Quinta-feira', indKey: 'thursdayIndividual' as const, casalKey: 'thursdayCasal' as const },
             { label: 'Sexta-feira', indKey: 'fridayIndividual' as const, casalKey: 'fridayCasal' as const },
             { label: 'Sábado', indKey: 'saturdayIndividual' as const, casalKey: 'saturdayCasal' as const },
@@ -552,7 +900,7 @@ export function AdminCatalogPanel() {
                 <Label className="text-[10px] font-bold text-slate-600">Individual (R$)</Label>
                 <Input
                   type="number"
-                  value={draft.chales[day.indKey]}
+                  value={draft.chales[day.indKey] ?? draft.chales.thursdayIndividual}
                   onChange={(e) =>
                     setDraft((prev) => ({
                       ...prev,
@@ -566,7 +914,7 @@ export function AdminCatalogPanel() {
                 <Label className="text-[10px] font-bold text-slate-600">Casal (R$)</Label>
                 <Input
                   type="number"
-                  value={draft.chales[day.casalKey]}
+                  value={draft.chales[day.casalKey] ?? draft.chales.thursdayCasal}
                   onChange={(e) =>
                     setDraft((prev) => ({
                       ...prev,

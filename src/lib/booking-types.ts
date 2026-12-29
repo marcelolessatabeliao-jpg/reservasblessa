@@ -541,12 +541,14 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
         const parsed = JSON.parse(raw);
         if (parsed?.chales) {
           const c = parsed.chales;
-          const openAllDaysNow = isTemporaryOpenAllDays();
-          const thursdayRate = { individual: Number(c.thursdayIndividual ?? 240), casal: Number(c.thursdayCasal ?? 340) };
+          const thursdayInd = Number(c.thursdayIndividual ?? 240);
+          const thursdayCas = Number(c.thursdayCasal ?? 340);
           dynamicRates = {
             ...CHALE_NIGHT_RATES,
-            ...(openAllDaysNow ? { 1: thursdayRate, 2: thursdayRate, 3: thursdayRate } : {}),
-            4: thursdayRate,
+            1: { individual: Number(c.mondayIndividual ?? thursdayInd), casal: Number(c.mondayCasal ?? thursdayCas) },
+            2: { individual: Number(c.tuesdayIndividual ?? thursdayInd), casal: Number(c.tuesdayCasal ?? thursdayCas) },
+            3: { individual: Number(c.wednesdayIndividual ?? thursdayInd), casal: Number(c.wednesdayCasal ?? thursdayCas) },
+            4: { individual: thursdayInd, casal: thursdayCas },
             5: { individual: Number(c.fridayIndividual ?? 340), casal: Number(c.fridayCasal ?? 440) },
             6: { individual: Number(c.saturdayIndividual ?? 370), casal: Number(c.saturdayCasal ?? 470) },
             0: { individual: Number(c.sundayIndividual ?? 220), casal: Number(c.sundayCasal ?? 320) },
@@ -1019,33 +1021,40 @@ export function getRuntimeParkClosedDates(): string[] {
   return runtimeParkClosedDates;
 }
 
-export function isParkClosedDate(date: Date | string | null | undefined): boolean {
-  if (!date) return false;
+function formatDateYMD(date: Date | string): string {
   if (typeof date === 'string') {
     const clean = date.split('T')[0];
-    if (runtimeParkClosedDates.includes(clean)) return true;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
   }
   const d = parseToRODate(date);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return runtimeParkClosedDates.includes(`${year}-${month}-${day}`);
+  return `${year}-${month}-${day}`;
+}
+
+export function isParkClosedDate(date: Date | string | null | undefined): boolean {
+  if (!date) return false;
+  const ds = formatDateYMD(date);
+  if (runtimeParkClosedDates.includes(ds)) return true;
+  const rules = getOperatingRulesConfig();
+  return rules.blockedDates.includes(ds);
 }
 
 export function isOperatingDay(date: Date | string): boolean {
   if (isParkClosedDate(date)) return false;
 
-  if (isTemporaryOpenAllDays()) return true;
+  const ds = formatDateYMD(date);
+  const rules = getOperatingRulesConfig();
+  if (rules.openedDates.includes(ds)) return true;
 
   const d = parseToRODate(date);
   const day = d.getDay();
 
-  // Dias normais de funcionamento: Sexta (5), Sábado (6), Domingo (0)
-  const isNormalDay = day === 0 || day === 5 || day === 6;
-  if (isNormalDay) return true;
+  if (rules.allowedWeekdays.includes(day)) return true;
 
   // Feriados 2026 / 2027
-  return isHolidayDate(d);
+  return rules.allowHolidays && isHolidayDate(d);
 }
 
 export function getPersonPrice(
@@ -1101,25 +1110,67 @@ export const WHATSAPP_NUMBER = '556992626140';
 // Flag temporária padrão: libera reservas de segunda a domingo (controlada pelo Painel Admin em catalog_config.openAllDaysTemporary)
 export const TEMPORARY_OPEN_ALL_DAYS = true;
 
-export function isTemporaryOpenAllDays(): boolean {
+export function getOperatingRulesConfig(): {
+  allowedWeekdays: number[];
+  allowHolidays: boolean;
+  blockedDates: string[];
+  openedDates: string[];
+} {
   try {
     if (typeof window !== 'undefined') {
       const raw = localStorage.getItem('setting_catalog_config');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (typeof parsed?.openAllDaysTemporary === 'boolean') {
-          return parsed.openAllDaysTemporary;
-        }
+        const openAll = typeof parsed?.openAllDaysTemporary === 'boolean'
+          ? parsed.openAllDaysTemporary
+          : TEMPORARY_OPEN_ALL_DAYS;
+        const allowedWeekdays = Array.isArray(parsed?.allowedWeekdays)
+          ? parsed.allowedWeekdays.map(Number).filter((d: number) => d >= 0 && d <= 6)
+          : (openAll ? [0, 1, 2, 3, 4, 5, 6] : [0, 5, 6]);
+        return {
+          allowedWeekdays,
+          allowHolidays: typeof parsed?.allowHolidays === 'boolean' ? parsed.allowHolidays : true,
+          blockedDates: Array.isArray(parsed?.blockedDates) ? parsed.blockedDates : [],
+          openedDates: Array.isArray(parsed?.openedDates) ? parsed.openedDates : [],
+        };
       }
     }
   } catch {}
-  return TEMPORARY_OPEN_ALL_DAYS;
+  return {
+    allowedWeekdays: TEMPORARY_OPEN_ALL_DAYS ? [0, 1, 2, 3, 4, 5, 6] : [0, 5, 6],
+    allowHolidays: true,
+    blockedDates: [],
+    openedDates: [],
+  };
+}
+
+export function isTemporaryOpenAllDays(): boolean {
+  const rules = getOperatingRulesConfig();
+  return rules.allowedWeekdays.length === 7;
 }
 
 export function getOperatingDaysLabel(): string {
-  return isTemporaryOpenAllDays()
-    ? 'Todos os dias (Segunda a Domingo)'
-    : 'Sextas, Sábados, Domingos e Feriados';
+  const rules = getOperatingRulesConfig();
+  if (rules.allowedWeekdays.length === 7) {
+    return 'Todos os dias (Segunda a Domingo)';
+  }
+  const sorted = [...rules.allowedWeekdays].sort();
+  if (sorted.length === 3 && sorted[0] === 0 && sorted[1] === 5 && sorted[2] === 6) {
+    return rules.allowHolidays ? 'Sextas, Sábados, Domingos e Feriados' : 'Sextas, Sábados e Domingos';
+  }
+  const names: Record<number, string> = {
+    1: 'Seg',
+    2: 'Ter',
+    3: 'Qua',
+    4: 'Qui',
+    5: 'Sex',
+    6: 'Sáb',
+    0: 'Dom',
+  };
+  const order = [1, 2, 3, 4, 5, 6, 0].filter((d) => rules.allowedWeekdays.includes(d));
+  const base = order.map((d) => names[d]).join(', ');
+  if (!base) return rules.allowHolidays ? 'Somente Feriados' : 'Consulte datas disponíveis';
+  return rules.allowHolidays ? `${base} e Feriados` : base;
 }
 
 export const OPERATING_HOURS = 'Aberto das 9h às 17h';
@@ -1168,17 +1219,26 @@ export function isDateAvailableForChale(date: Date | string | null | undefined):
 export function isChaleCheckInDay(date: Date | string): boolean {
   const d = parseToRODate(date);
   if (!isDateAvailableForChale(d)) return false;
-  if (isTemporaryOpenAllDays()) return true;
+  const ds = formatDateYMD(d);
+  const rules = getOperatingRulesConfig();
+  if (rules.openedDates.includes(ds)) return true;
+  if (rules.allowedWeekdays.length === 7) return true;
   const day = d.getDay();
-  // Quinta (4), Sexta (5), Sábado (6), Domingo (0)
-  return day === 4 || day === 5 || day === 6 || day === 0 || isHolidayDate(d);
+  // Permite check-in nos dias da semana liberados (e quinta-feira no modo padrão de fim de semana)
+  const isStandardWeekend = rules.allowedWeekdays.includes(5) && rules.allowedWeekdays.includes(6) && rules.allowedWeekdays.includes(0);
+  if (isStandardWeekend && day === 4) return true;
+  return rules.allowedWeekdays.includes(day) || (rules.allowHolidays && isHolidayDate(d));
 }
 
 export function isChaleCheckOutDay(date: Date | string): boolean {
   const d = parseToRODate(date);
   if (!isDateAvailableForChale(d)) return false;
-  if (isTemporaryOpenAllDays()) return true;
+  const ds = formatDateYMD(d);
+  const rules = getOperatingRulesConfig();
+  if (rules.openedDates.includes(ds)) return true;
+  if (rules.allowedWeekdays.length === 7) return true;
   const day = d.getDay();
-  // Sexta (5), Sábado (6), Domingo (0), Segunda (1)
-  return day === 5 || day === 6 || day === 0 || day === 1 || isHolidayDate(d);
+  // Permite check-out nos dias da semana liberados (e segunda-feira quando domingo está liberado)
+  if (rules.allowedWeekdays.includes(0) && day === 1) return true;
+  return rules.allowedWeekdays.includes(day) || (rules.allowHolidays && isHolidayDate(d));
 }

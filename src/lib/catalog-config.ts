@@ -20,6 +20,12 @@ export interface KioskTypeConfig {
 
 export interface ChaleRatesConfig {
   activeUnitsCount: number; // 1..12 (habilita Chalés 01..N e bloqueia N+1..12)
+  mondayIndividual?: number;
+  mondayCasal?: number;
+  tuesdayIndividual?: number;
+  tuesdayCasal?: number;
+  wednesdayIndividual?: number;
+  wednesdayCasal?: number;
   thursdayIndividual: number;
   thursdayCasal: number;
   fridayIndividual: number;
@@ -69,6 +75,10 @@ export interface CatalogConfig {
   customProducts: CustomProductItem[];
   seededEventIds?: string[];
   openAllDaysTemporary?: boolean;
+  allowedWeekdays?: number[]; // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sáb
+  allowHolidays?: boolean;
+  blockedDates?: string[]; // Datas bloqueadas manualmente ('yyyy-MM-dd')
+  openedDates?: string[];  // Datas liberadas manualmente ('yyyy-MM-dd')
   updatedAt?: string;
 }
 
@@ -98,6 +108,12 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   },
   chales: {
     activeUnitsCount: 5,
+    mondayIndividual: 240,
+    mondayCasal: 340,
+    tuesdayIndividual: 240,
+    tuesdayCasal: 340,
+    wednesdayIndividual: 240,
+    wednesdayCasal: 340,
     thursdayIndividual: 240,
     thursdayCasal: 340,
     fridayIndividual: 340,
@@ -139,6 +155,10 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   customProducts: [],
   seededEventIds: [],
   openAllDaysTemporary: true,
+  allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+  allowHolidays: true,
+  blockedDates: ['2026-12-31', '2027-01-01'],
+  openedDates: [],
 };
 
 const STORAGE_KEY = 'setting_catalog_config';
@@ -179,6 +199,16 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
     customProducts: existingProducts,
     seededEventIds: Array.from(new Set(seededIds)),
     openAllDaysTemporary: raw.openAllDaysTemporary ?? DEFAULT_CATALOG_CONFIG.openAllDaysTemporary,
+    allowedWeekdays: Array.isArray(raw.allowedWeekdays)
+      ? Array.from(new Set(raw.allowedWeekdays.map(Number).filter((d) => d >= 0 && d <= 6))).sort()
+      : (raw.openAllDaysTemporary === false ? [0, 5, 6] : DEFAULT_CATALOG_CONFIG.allowedWeekdays),
+    allowHolidays: raw.allowHolidays ?? DEFAULT_CATALOG_CONFIG.allowHolidays,
+    blockedDates: Array.isArray(raw.blockedDates)
+      ? Array.from(new Set(raw.blockedDates.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort()
+      : DEFAULT_CATALOG_CONFIG.blockedDates,
+    openedDates: Array.isArray(raw.openedDates)
+      ? Array.from(new Set(raw.openedDates.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort()
+      : [],
     updatedAt: raw.updatedAt,
   };
 }
@@ -226,6 +256,9 @@ export async function saveCatalogConfig(next: CatalogConfig): Promise<CatalogCon
 
   // 2. Sincroniza chaves legadas para refletir instantaneamente em todos os caminhos (site + painel admin)
   await updateGlobalSetting('total_quads', normalized.quads.totalUnits);
+  if (Array.isArray(normalized.blockedDates)) {
+    await updateGlobalSetting('park_closed_dates', normalized.blockedDates);
+  }
 
   const disabledChaleIds: number[] = [];
   for (let id = normalized.chales.activeUnitsCount + 1; id <= 12; id += 1) {
