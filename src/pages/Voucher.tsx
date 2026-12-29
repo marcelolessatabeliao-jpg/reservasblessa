@@ -557,7 +557,7 @@ export default function Voucher() {
                             </div>
                             {inclusions.quintaNotice && (
                               <div className="bg-amber-100/90 p-3 rounded-2xl border border-amber-300 sm:col-span-2 text-amber-950">
-                                <span className="font-black block mb-0.5">ℹ️ Entrada na Quinta-feira</span>
+                                <span className="font-black block mb-0.5">ℹ️ Check-in & Day Use</span>
                                 {inclusions.quintaNotice}
                               </div>
                             )}

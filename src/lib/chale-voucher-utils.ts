@@ -609,7 +609,6 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
   let cafeDays: string[] = [];
   let dayUseDays: string[] = [];
   let isQuintaIn = false;
-  let isQuintaOperating = true;
 
   if (checkInDateStr) {
     const cleanIn = checkInDateStr.split('T')[0];
@@ -619,20 +618,16 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
     const outDate = new Date(cleanOut + 'T12:00:00');
 
     isQuintaIn = inDate.getDay() === 4;
-    isQuintaOperating = isOperatingDay(inDate);
 
     const cur = new Date(inDate);
     while (cur <= outDate) {
       const dow = cur.getDay(); // 0..6
-      const operating = isOperatingDay(cur);
-      // Café da manhã nas manhãs após pernoite em dias de funcionamento do balneário
-      if (cur > inDate && operating) {
+      // Café da manhã incluso nas manhãs após cada pernoite da estadia
+      if (cur > inDate) {
         cafeDays.push(dayNames[dow]);
       }
-      // Day use incluso em todos os dias de funcionamento do balneário (obedecendo o Painel Admin)
-      if (operating) {
-        dayUseDays.push(dayNames[dow]);
-      }
+      // Day Use incluso em todos os dias da estadia (do check-in ao check-out)
+      dayUseDays.push(dayNames[dow]);
       cur.setDate(cur.getDate() + 1);
     }
   }
@@ -643,17 +638,13 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
 
   const cafeText = cafeDays.length > 0
     ? `Incluso: ${cafeDays.join(', ')} (das 7h às 10h)`
-    : 'Servido nos dias de funcionamento (7h às 10h)';
+    : 'Incluso nas manhãs da estadia (7h às 10h)';
 
   const dayUseText = dayUseDays.length > 0
     ? `Incluso: ${dayUseDays.join(', ')} (9h às 17h)`
-    : 'Disponível nos dias de abertura do parque (9h às 17h)';
+    : 'Incluso em todos os dias da estadia (9h às 17h)';
 
-  const quintaNotice = isQuintaIn
-    ? (isQuintaOperating
-        ? 'Day Use liberado desde as 9h! Check-in e entrega do chalé a partir das 15h.'
-        : 'Na quinta-feira a entrada no Balneário só é permitida no horário do check-in (15h). Não há serviço de Day Use na quinta (parque inativo).')
-    : null;
+  const quintaNotice = 'Day Use liberado desde as 9h em todos os dias da estadia (9h às 17h). Check-in no chalé a partir das 15h.';
 
   const essentialRules = [
     {
@@ -670,18 +661,13 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
       icon: '🛖',
       title: 'Churrasco & Alimentos',
       text: 'Permitido trazer alimentos prontos. Quiosques liberados para churrasco exclusivamente entre 17h e 8h da manhã. O uso no Day Use (9h às 17h) é cobrado à parte.'
+    },
+    {
+      icon: 'ℹ️',
+      title: 'Check-in & Day Use',
+      text: quintaNotice
     }
   ];
-
-  if (quintaNotice) {
-    essentialRules.push({
-      icon: 'ℹ️',
-      title: 'Entrada na Quinta-feira',
-      text: isQuintaOperating
-        ? 'Day Use liberado desde as 9h. Check-in no chalé a partir das 15h.'
-        : 'Check-in direto no chalé às 15h. Sem Day Use na quinta (parque inativo).'
-    });
-  }
 
   return {
     cafeText,

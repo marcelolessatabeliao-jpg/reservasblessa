@@ -5620,7 +5620,7 @@ export function AdminChaleTab({
                           <p style={{ color: '#ffffff' }}>🍽️ <strong>Alimentação:</strong> Restaurante/bar com vendas até as 17h (sem alimentação após as 17h).</p>
                           <p style={{ color: '#ffffff' }}>🛖 <strong>Churrasco:</strong> Permitido trazer alimentos prontos. Quiosques liberados para churrasco exclusivamente das 17h às 8h da manhã. O uso no Day Use (9h às 17h) é cobrado à parte.</p>
                           {inclusions.quintaNotice && (
-                            <p style={{ color: '#fde047' }}>ℹ️ <strong>Quinta-feira:</strong> {inclusions.quintaNotice}</p>
+                            <p style={{ color: '#fde047' }}>ℹ️ <strong>Check-in &amp; Day Use:</strong> {inclusions.quintaNotice}</p>
                           )}
                         </div>
                       </>

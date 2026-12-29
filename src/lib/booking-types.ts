@@ -316,8 +316,8 @@ export const CHALE_PACKAGES: Record<ChalePackageType, ChalePackageInfo> = {
     priceCasal: 1107,
     basePrice: 1107,
     badge: '🌟 10% OFF • SEX A SEG',
-    commercialHighlight: 'Check-in sexta às 15h • Check-out segunda às 12h (Segunda sem café/parque fechado)',
-    description: 'Check-in sexta às 15h • Check-out segunda às 12h. Day use de sexta a domingo até as 17h. Segunda balneário fechado e sem café da manhã.'
+    commercialHighlight: 'Check-in sexta às 15h • Check-out segunda às 12h (Day Use incluso em todos os dias da estadia)',
+    description: 'Check-in sexta às 15h • Check-out segunda às 12h. Day Use incluso em todos os dias da estadia (9h às 17h) e café da manhã nas manhãs da estadia.'
   },
   'combo-4n-qui-seg': {
     id: 'combo-4n-qui-seg',
@@ -331,7 +331,7 @@ export const CHALE_PACKAGES: Record<ChalePackageType, ChalePackageInfo> = {
     basePrice: 1413,
     badge: '👑 MAIOR ESTADIA • 10% OFF',
     commercialHighlight: '5 dias no calendário e 4 pernoites! Check-in quinta às 15h • Check-out segunda às 12h (Economia de até R$ 137)',
-    description: 'Check-in quinta às 15h • Check-out segunda às 12h. Acesso ao Day Use nos 3 dias em que o parque funciona (sex, sáb, dom). Segunda balneário fechado e sem café da manhã.'
+    description: 'Check-in quinta às 15h • Check-out segunda às 12h. Day Use incluso em todos os dias da estadia (9h às 17h) e café da manhã nas manhãs da estadia.'
   },
   'diaria-seg-ter': {
     id: 'diaria-seg-ter',
@@ -415,7 +415,7 @@ export const CHALE_PACKAGES: Record<ChalePackageType, ChalePackageInfo> = {
     priceIndividual: 220,
     priceCasal: 320,
     basePrice: 320,
-    description: 'Check-in domingo às 15h • Check-out segunda às 12h (Segunda balneário fechado e sem café da manhã).'
+    description: 'Check-in domingo às 15h • Check-out segunda às 12h. Day Use incluso em todos os dias da estadia (9h às 17h) e café da manhã incluso.'
   },
   // Aliases de retrocompatibilidade
   'combo-3d-2n': {
