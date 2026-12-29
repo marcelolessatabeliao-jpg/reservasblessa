@@ -2129,12 +2129,6 @@ function ChaleSelectorInner({
               </div>
             );
           })()}
-          {readyUnits.every((unit) => getUnitStatus(unit.id).isOccupied) && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Todos os chalés estão indisponíveis ou bloqueados para manutenção no momento.</span>
-            </div>
-          )}
         </div>
 
         {/* AVISO IMPORTANTE SOBRE ADICIONAL DE CRIANÇAS */}
