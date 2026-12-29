@@ -33,7 +33,7 @@ import {
   RotateCcw,
   ExternalLink
 } from 'lucide-react';
-import { BookingState, formatCurrency, isOperatingDay, isSundayOrHoliday, isHolidayDate, isSolidariaBlockedForDate, ChildInfo, AdultInfo } from '@/lib/booking-types';
+import { BookingState, formatCurrency, getPersonPrice, isOperatingDay, isSundayOrHoliday, isHolidayDate, isSolidariaBlockedForDate, ChildInfo, AdultInfo } from '@/lib/booking-types';
 import { getEntryPricesForDate, getSolidariaRuleText, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { useServices } from '@/hooks/useServices';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
