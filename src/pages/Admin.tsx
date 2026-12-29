@@ -1043,6 +1043,8 @@ export default function Admin() {
                        customer_phone: o.customer_phone,
                        confirmation_code: o.confirmation_code,
                        last_voucher_sent_at: o.last_voucher_sent_at || (o.notes?.includes('[VOUCHER ENVIADO]') ? new Date().toISOString() : null),
+                       voucher_accessed_at: o.voucher_accessed_at || null,
+                       voucher_access_count: o.voucher_access_count || 0,
                        price: item.unit_price,
                        order_id: o.id,
                        order_item_id: item.id,
@@ -1109,6 +1111,8 @@ export default function Admin() {
                         customer_phone: o.customer_phone,
                         confirmation_code: o.confirmation_code,
                         last_voucher_sent_at: o.last_voucher_sent_at || (o.notes?.includes('[VOUCHER ENVIADO]') ? new Date().toISOString() : null),
+                        voucher_accessed_at: o.voucher_accessed_at || null,
+                        voucher_access_count: o.voucher_access_count || 0,
                         price: item.unit_price,
                         order_id: o.id,
                         order_item_id: item.id,
@@ -1142,6 +1146,8 @@ export default function Admin() {
           payments: order?.payments || [],
           customer_phone: order?.customer_phone || (b as any).phone,
           customer_cpf: order?.customer_cpf || (b as any).cpf,
+          voucher_accessed_at: (b as any).voucher_accessed_at || order?.voucher_accessed_at || null,
+          voucher_access_count: (b as any).voucher_access_count || order?.voucher_access_count || 0,
           is_order: !!order
         };
       });

@@ -62,7 +62,14 @@ export default function Consultar() {
     if (!matched || matched._isLocalDemo || String(matched.id || '').startsWith('local_')) return;
     if (trackedVoucherAccessRef.current.has(matched.id)) return;
     trackedVoucherAccessRef.current.add(matched.id);
-    void supabase.rpc('track_voucher_access' as any, { p_order_id: matched.id });
+    (async () => {
+      try {
+        const { error } = await supabase.rpc('track_voucher_access' as any, { p_order_id: matched.id });
+        if (error) console.warn('[Consultar] Erro ao registrar acesso ao voucher:', error);
+      } catch (trackErr) {
+        console.warn('[Consultar] Falha ao registrar acesso ao voucher:', trackErr);
+      }
+    })();
   }, [expandedId, results]);
 
   const { toast } = useToast();

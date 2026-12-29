@@ -3037,9 +3037,11 @@ export function AdminChaleTab({
                 onClick={() => handleOpenVoucherModal(res)}
                 className={cn(
                   "text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-xs cursor-pointer transition-all",
-                  res.last_voucher_sent_at
-                    ? "bg-emerald-50 text-emerald-800 border-2 border-emerald-500 hover:bg-emerald-100 font-black"
-                    : "text-slate-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-slate-200"
+                  res.voucher_accessed_at
+                    ? "bg-sky-50 text-sky-800 border-2 border-sky-500 hover:bg-sky-100 font-black"
+                    : res.last_voucher_sent_at
+                      ? "bg-emerald-50 text-emerald-800 border-2 border-emerald-500 hover:bg-emerald-100 font-black"
+                      : "text-slate-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-slate-200"
                 )}
                 title={
                   res.voucher_accessed_at
@@ -3814,9 +3816,11 @@ export function AdminChaleTab({
                                 onClick={() => handleOpenVoucherModal(res)}
                                 className={cn(
                                   "h-10 rounded-xl font-black flex items-center justify-center gap-1.5 px-2 border-2 shadow-xs",
-                                  res.last_voucher_sent_at
-                                    ? "border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                                    : "border-purple-500 bg-white hover:bg-purple-50 text-slate-900"
+                                  res.voucher_accessed_at
+                                    ? "border-sky-500 bg-sky-50 text-sky-800 hover:bg-sky-100"
+                                    : res.last_voucher_sent_at
+                                      ? "border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                                      : "border-purple-500 bg-white hover:bg-purple-50 text-slate-900"
                                 )}
                                 title={
                                   res.voucher_accessed_at

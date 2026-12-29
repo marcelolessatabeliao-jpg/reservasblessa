@@ -110,7 +110,14 @@ export default function Voucher() {
         const isRealSupabaseOrder = Boolean(data.id && !String(data.id).startsWith('local_') && !data._isLocalDemo);
         if (isRealSupabaseOrder && trackedOrderIdRef.current !== data.id) {
           trackedOrderIdRef.current = data.id;
-          void supabase.rpc('track_voucher_access' as any, { p_order_id: data.id });
+          (async () => {
+            try {
+              const { error } = await supabase.rpc('track_voucher_access' as any, { p_order_id: data.id });
+              if (error) console.warn('[Voucher] Erro ao registrar acesso ao voucher:', error);
+            } catch (trackErr) {
+              console.warn('[Voucher] Falha ao registrar acesso ao voucher:', trackErr);
+            }
+          })();
         }
       }
       setLoading(false);

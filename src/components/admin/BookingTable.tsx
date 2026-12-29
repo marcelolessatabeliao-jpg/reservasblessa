@@ -643,9 +643,11 @@ export function BookingTable({
                                           }}
                             className={cn(
                               "relative border-2 font-black uppercase text-[9px] h-12 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-300",
-                              booking.last_voucher_sent_at 
-                                ? "bg-emerald-50 border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white" 
-                                : "bg-indigo-50 border-indigo-600 text-indigo-700 hover:bg-indigo-600 hover:text-white"
+                              booking.voucher_accessed_at
+                                ? "bg-sky-50 border-sky-600 text-sky-700 hover:bg-sky-600 hover:text-white"
+                                : booking.last_voucher_sent_at
+                                  ? "bg-emerald-50 border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                                  : "bg-indigo-50 border-indigo-600 text-indigo-700 hover:bg-indigo-600 hover:text-white"
                             )}
                           >
                             <FileCheck className="w-3.5 h-3.5" />
@@ -1563,9 +1565,11 @@ export function BookingTable({
                                           }}
                                           className={cn(
                                             "relative shadow-md transition-all duration-300 font-black uppercase text-[9px] md:text-[10px] h-14 md:h-16 rounded-2xl flex flex-col items-center justify-center gap-1 w-full p-0 border-b-4 hover:border-b-0 hover:translate-y-[2px]",
-                                            booking.last_voucher_sent_at 
-                                              ? "bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-600 hover:text-white" 
-                                              : "bg-indigo-100 text-indigo-900 border-indigo-300 hover:bg-indigo-600 hover:text-white"
+                                            booking.voucher_accessed_at
+                                              ? "bg-sky-50 text-sky-900 border-sky-400 hover:bg-sky-600 hover:text-white"
+                                              : booking.last_voucher_sent_at
+                                                ? "bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-600 hover:text-white"
+                                                : "bg-indigo-100 text-indigo-900 border-indigo-300 hover:bg-indigo-600 hover:text-white"
                                           )}
                                         >
                                           <FileCheck className="w-4 h-4 md:w-5 md:h-5" />
