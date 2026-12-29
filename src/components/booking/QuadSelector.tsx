@@ -257,7 +257,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
               ? "bg-amber-400 text-slate-950 ring-2 ring-amber-300/60"
               : "bg-amber-400 text-slate-950"
           )}>
-            {isBlackFridayActive ? '🔥 BLACK FRIDAY TEMPORÁRIA' : '10% OFF Reserva Online'}
+            {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Black Friday').trim().toUpperCase()}` : '10% OFF Reserva Online'}
           </span>
         </div>
 
@@ -510,7 +510,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               <User className="w-3.5 h-3.5 text-amber-400" /> Passeio Individual
                             </div>
                             <span className="text-[9px] font-black px-1.5 py-0.5 rounded uppercase bg-amber-400 text-slate-950">
-                              {isBlackFridayActive ? '🔥 BLACK FRIDAY' : '10% OFF'}
+                              {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Black Friday').trim().toUpperCase()}` : '10% OFF'}
                             </span>
                           </div>
                           <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">1 pessoa por quadriciclo · 40 minutos</span>
@@ -566,7 +566,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               <Users className="w-3.5 h-3.5 text-amber-400" /> Passeio de Dupla
                             </div>
                             <span className="text-[9px] font-black px-1.5 py-0.5 rounded uppercase bg-amber-400 text-slate-950">
-                              {isBlackFridayActive ? '🔥 BLACK FRIDAY' : '10% OFF'}
+                              {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Black Friday').trim().toUpperCase()}` : '10% OFF'}
                             </span>
                           </div>
                           <span className="text-[10.5px] text-emerald-200/90 font-medium mt-0.5 block">Ocupação máxima: 2 pessoas por quadriciclo · 40 minutos</span>
@@ -625,7 +625,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
                               {formatCurrency(slotFinalTotal)}
                             </span>
                             <span className="text-[9px] bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded uppercase">
-                              {isBlackFridayActive ? '🔥 Black Friday aplicado' : '10% OFF aplicado'}
+                              {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Black Friday').trim()} aplicado` : '10% OFF aplicado'}
                             </span>
                           </div>
                         ) : (

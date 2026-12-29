@@ -5116,7 +5116,7 @@ export function AdminChaleTab({
                             : "text-slate-600 hover:text-slate-900"
                         )}
                       >
-                        Black
+                        {(catalogConfig?.quads?.promoName || 'Promo').trim()}
                       </button>
                     </div>
                   </div>
@@ -5157,7 +5157,7 @@ export function AdminChaleTab({
                     <div className="flex items-center justify-between bg-amber-50/70 px-3 py-1.5 rounded-xl border border-amber-200">
                       <div>
                         <span className="text-[11px] font-black text-slate-900 block">
-                          Qtd. de Quadriciclos ({extraQuadPriceMode === 'black' ? 'Black' : 'Original'})
+                          Qtd. de Quadriciclos ({extraQuadPriceMode === 'black' ? ((catalogConfig?.quads?.promoName || 'Promo').trim()) : 'Original'})
                         </span>
                         <span className="text-[10px] font-bold text-slate-600">
                           {extraQuadQty}x {formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black[extraQuadType] : catalogPricingInfo.quadPrices.regular[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}

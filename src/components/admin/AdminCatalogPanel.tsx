@@ -974,46 +974,65 @@ export function AdminCatalogPanel() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={async () => {
-              const nextActive = !draft.quads.blackFridayActive;
-              const nextDraft: CatalogConfig = {
-                ...draft,
-                quads: { ...draft.quads, blackFridayActive: nextActive },
-              };
-              setDraft(nextDraft);
-              setSaving(true);
-              try {
-                await save(nextDraft);
-                toast({
-                  title: nextActive ? 'Black Friday ATIVADA!' : 'Black Friday DESATIVADA!',
-                  description: nextActive
-                    ? 'Valores promocionais de Black Friday já estão ativos no site.'
-                    : 'Os quadriciclos voltaram para os valores regulares (com 10% OFF online).',
-                });
-              } catch (err) {
-                console.error('Erro ao alternar Black Friday:', err);
-                toast({
-                  title: 'Erro ao atualizar Black Friday',
-                  description: 'Tente novamente em alguns segundos.',
-                  variant: 'destructive',
-                });
-              } finally {
-                setSaving(false);
-              }
-            }}
-            className={cn(
-              'px-3.5 py-2 rounded-xl text-[11px] font-black uppercase flex items-center gap-1.5 border transition-all cursor-pointer shrink-0 disabled:opacity-60',
-              draft.quads.blackFridayActive
-                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-sm'
-                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-            )}
-          >
-            <Flame className="w-3.5 h-3.5" />
-            Black Friday: {draft.quads.blackFridayActive ? 'ATIVA' : 'DESATIVADA'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1">
+              <Label className="text-[10px] font-black uppercase text-amber-800 whitespace-nowrap">Nome da Promoção:</Label>
+              <Input
+                value={draft.quads.promoName ?? 'Black Friday'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDraft((prev) => ({
+                    ...prev,
+                    quads: { ...prev.quads, promoName: val },
+                  }));
+                }}
+                placeholder="Ex: Promoção de Férias"
+                className="h-7 w-40 sm:w-48 bg-white border-amber-300 text-xs font-bold px-2"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                const nextActive = !draft.quads.blackFridayActive;
+                const promoLabel = (draft.quads.promoName || 'Promoção').trim();
+                const nextDraft: CatalogConfig = {
+                  ...draft,
+                  quads: { ...draft.quads, blackFridayActive: nextActive, promoName: promoLabel },
+                };
+                setDraft(nextDraft);
+                setSaving(true);
+                try {
+                  await save(nextDraft);
+                  toast({
+                    title: nextActive ? `${promoLabel} ATIVADA!` : `${promoLabel} DESATIVADA!`,
+                    description: nextActive
+                      ? `Valores promocionais (${promoLabel}) já estão ativos no site.`
+                      : 'Os quadriciclos voltaram para os valores regulares (com 10% OFF online).',
+                  });
+                } catch (err) {
+                  console.error('Erro ao alternar promoção de quadriciclos:', err);
+                  toast({
+                    title: 'Erro ao atualizar promoção',
+                    description: 'Tente novamente em alguns segundos.',
+                    variant: 'destructive',
+                  });
+                } finally {
+                  setSaving(false);
+                }
+              }}
+              className={cn(
+                'px-3.5 py-2 rounded-xl text-[11px] font-black uppercase flex items-center gap-1.5 border transition-all cursor-pointer shrink-0 disabled:opacity-60',
+                draft.quads.blackFridayActive
+                  ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-sm'
+                  : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+              )}
+            >
+              <Flame className="w-3.5 h-3.5" />
+              {(draft.quads.promoName || 'Black Friday').trim() || 'Promoção'}: {draft.quads.blackFridayActive ? 'ATIVA' : 'DESATIVADA'}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1125,7 +1144,9 @@ export function AdminCatalogPanel() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[10px] font-bold text-amber-700">Valor Black (R$)</Label>
+                  <Label className="text-[10px] font-bold text-amber-700">
+                    Valor Promo ({(draft.quads.promoName || 'Promoção').trim() || 'Promo'}) (R$)
+                  </Label>
                   <Input
                     type="number"
                     value={mod.promoPrice}

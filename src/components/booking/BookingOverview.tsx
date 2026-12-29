@@ -1183,7 +1183,7 @@ export function BookingOverview({
                         )}
                         {isBlackActive && (
                           <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-black text-[10px] uppercase">
-                            🔥 Black Friday
+                            🔥 {(catalogSnapshot.quads?.promoName || 'Black Friday').trim()}
                           </span>
                         )}
                       </div>

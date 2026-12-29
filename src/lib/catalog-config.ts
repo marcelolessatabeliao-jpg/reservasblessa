@@ -99,6 +99,7 @@ export interface CatalogConfig {
     totalUnits: number;
     maxPeoplePerUnit: number;
     blackFridayActive: boolean;
+    promoName?: string;
     modalities: QuadModalityConfig[];
   };
   chales: ChaleRatesConfig;
@@ -124,6 +125,7 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
     totalUnits: 5,
     maxPeoplePerUnit: 2,
     blackFridayActive: false,
+    promoName: 'Black Friday',
     modalities: [
       {
         id: 'individual',
@@ -248,6 +250,7 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
       totalUnits: Math.max(1, Number(raw.quads?.totalUnits ?? DEFAULT_CATALOG_CONFIG.quads.totalUnits)),
       maxPeoplePerUnit: Math.max(1, Number(raw.quads?.maxPeoplePerUnit ?? DEFAULT_CATALOG_CONFIG.quads.maxPeoplePerUnit)),
       blackFridayActive: raw.quads?.blackFridayActive ?? DEFAULT_CATALOG_CONFIG.quads.blackFridayActive,
+      promoName: typeof raw.quads?.promoName === 'string' && raw.quads.promoName.trim() ? raw.quads.promoName.trim() : DEFAULT_CATALOG_CONFIG.quads.promoName,
       modalities:
         Array.isArray(raw.quads?.modalities) && raw.quads.modalities.length > 0
           ? raw.quads.modalities
