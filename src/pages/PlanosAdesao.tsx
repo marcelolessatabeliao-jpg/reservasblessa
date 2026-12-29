@@ -2593,7 +2593,7 @@ export const PlanosAdesaoSection: React.FC<{ embedded?: boolean }> = ({
                               </ul>
 
                               {/* AVISO DE REAJUSTE 2027 EM VERMELHO (oculto automaticamente em 2027) */}
-                              {!isFree && !is2027PricingActiveNow() && (
+                              {!isFree && !isClub2027PricingActiveNow() && (
                                 <div className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-800 shadow-xs text-left">
                                   <div className="flex items-start gap-2 font-black text-xs leading-snug">
                                     <span className="text-sm shrink-0">⚠️</span>
