@@ -35,6 +35,20 @@ export interface ClubPlanRatesConfig {
   annualDiscountPct: number;
 }
 
+export interface CampingRatesConfig {
+  tentIndividual: number;
+  tentCouple: number;
+  tentExtra: number;
+  motorhomeIndividual: number;
+  motorhomeCouple: number;
+  motorhomeExtra: number;
+  twoNightDiscountPct: number;
+}
+
+export interface AdditionalsRatesConfig {
+  pesca: number;
+}
+
 export interface ChaleRatesConfig {
   activeUnitsCount: number; // 1..12 (habilita Chalés 01..N e bloqueia N+1..12)
   mondayIndividual?: number;
@@ -91,6 +105,8 @@ export interface CatalogConfig {
   kiosks: Record<'maior' | 'menor' | 'familiar', KioskTypeConfig>;
   entries?: EntryRatesConfig;
   clubPlans?: ClubPlanRatesConfig;
+  camping?: CampingRatesConfig;
+  additionals?: AdditionalsRatesConfig;
   customProducts: CustomProductItem[];
   seededEventIds?: string[];
   openAllDaysTemporary?: boolean;
@@ -188,6 +204,18 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
     parceiroMonthly: 25.0,
     annualDiscountPct: 10,
   },
+  camping: {
+    tentIndividual: 115,
+    tentCouple: 190,
+    tentExtra: 95,
+    motorhomeIndividual: 150,
+    motorhomeCouple: 240,
+    motorhomeExtra: 100,
+    twoNightDiscountPct: 10,
+  },
+  additionals: {
+    pesca: 20,
+  },
   customProducts: [],
   seededEventIds: [],
   openAllDaysTemporary: true,
@@ -248,6 +276,18 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
       servidorMonthly: Math.max(0, Number(raw.clubPlans?.servidorMonthly ?? raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.servidorMonthly)),
       parceiroMonthly: Math.max(0, Number(raw.clubPlans?.parceiroMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.parceiroMonthly)),
       annualDiscountPct: Math.max(0, Math.min(50, Number(raw.clubPlans?.annualDiscountPct ?? DEFAULT_CATALOG_CONFIG.clubPlans!.annualDiscountPct))),
+    },
+    camping: {
+      tentIndividual: Math.max(0, Number(raw.camping?.tentIndividual ?? DEFAULT_CATALOG_CONFIG.camping!.tentIndividual)),
+      tentCouple: Math.max(0, Number(raw.camping?.tentCouple ?? DEFAULT_CATALOG_CONFIG.camping!.tentCouple)),
+      tentExtra: Math.max(0, Number(raw.camping?.tentExtra ?? DEFAULT_CATALOG_CONFIG.camping!.tentExtra)),
+      motorhomeIndividual: Math.max(0, Number(raw.camping?.motorhomeIndividual ?? DEFAULT_CATALOG_CONFIG.camping!.motorhomeIndividual)),
+      motorhomeCouple: Math.max(0, Number(raw.camping?.motorhomeCouple ?? DEFAULT_CATALOG_CONFIG.camping!.motorhomeCouple)),
+      motorhomeExtra: Math.max(0, Number(raw.camping?.motorhomeExtra ?? DEFAULT_CATALOG_CONFIG.camping!.motorhomeExtra)),
+      twoNightDiscountPct: Math.max(0, Math.min(50, Number(raw.camping?.twoNightDiscountPct ?? DEFAULT_CATALOG_CONFIG.camping!.twoNightDiscountPct))),
+    },
+    additionals: {
+      pesca: Math.max(0, Number(raw.additionals?.pesca ?? DEFAULT_CATALOG_CONFIG.additionals!.pesca)),
     },
     customProducts: existingProducts,
     seededEventIds: Array.from(new Set(seededIds)),

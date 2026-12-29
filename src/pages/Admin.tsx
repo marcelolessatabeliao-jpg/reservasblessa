@@ -710,6 +710,8 @@ export default function Admin() {
   const [totalQuads, setTotalQuads] = useState<number>(5);
   const [disableFutebolSabao, setDisableFutebolSabao] = useState(false);
   const [disablePesca, setDisablePesca] = useState(false);
+  const [disableChales, setDisableChales] = useState(false);
+  const [disableCamping, setDisableCamping] = useState(false);
   const [parkClosedDates, setParkClosedDates] = useState<string[]>([]);
   const [newParkClosedDate, setNewParkClosedDate] = useState<string>('');
   const [isSavingParkClosedDates, setIsSavingParkClosedDates] = useState(false);
@@ -857,6 +859,10 @@ export default function Admin() {
       
       const pescaBlocked = await getGlobalSetting('disable_pesca', false);
       setDisablePesca(!!pescaBlocked);
+      const chalesBlocked = await getGlobalSetting('disable_chales', false);
+      setDisableChales(!!chalesBlocked);
+      const campingBlocked = await getGlobalSetting('disable_camping', false);
+      setDisableCamping(!!campingBlocked);
       const closedDatesLoaded = await getParkClosedDates();
       if (Array.isArray(closedDatesLoaded)) setParkClosedDates(closedDatesLoaded);
       
@@ -2392,7 +2398,7 @@ export default function Admin() {
               <div className="pt-4 border-t border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Bloquear Horários (8h às 16h):</span>
-                  <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">{totalQuads} Quadriciclos / Horário • Máx. 2 pessoas/quad</span>
+                  <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">{totalQuads} Quadriciclos / Horário</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {QUAD_TIMES.map(t => {
@@ -2511,6 +2517,66 @@ export default function Admin() {
                 </div>
               </>
             )}
+          </div>
+
+          {/* Hospedagem em Chalés */}
+          <div className="bg-white rounded-3xl border-2 border-slate-300 p-6 shadow-lg flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-purple-100 rounded-2xl flex items-center justify-center text-purple-700 border border-purple-200">
+                  <Home className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-black text-slate-800 text-sm uppercase">Hospedagem em Chalés</h4>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Bloqueio geral de chalés no site</p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 mb-6 font-medium leading-relaxed">
+                Desative temporariamente todas as reservas de Chalés no site (para bloqueios por unidade ou data, use a aba <strong>Chalés</strong> ou o calendário acima).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleSetting('disable_chales', !disableChales, setDisableChales)}
+              className={cn(
+                "w-full h-12 rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer",
+                disableChales
+                  ? "bg-red-600 hover:bg-red-700 text-white"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
+              )}
+            >
+              {disableChales ? "🔴 Chalés Indisponíveis (Bloqueado)" : "🟢 Chalés Disponíveis (Ativo)"}
+            </button>
+          </div>
+
+          {/* Área de Camping & Motorhome */}
+          <div className="bg-white rounded-3xl border-2 border-slate-300 p-6 shadow-lg flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-700 border border-emerald-200">
+                  <Tent className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-black text-slate-800 text-sm uppercase">Área de Camping & Motorhome</h4>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Bloqueio geral do camping no site</p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 mb-6 font-medium leading-relaxed">
+                Ao desativar este serviço, os clientes verão o aviso de indisponibilidade na etapa de Camping & Motorhome.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleSetting('disable_camping', !disableCamping, setDisableCamping)}
+              className={cn(
+                "w-full h-12 rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer",
+                disableCamping
+                  ? "bg-red-600 hover:bg-red-700 text-white"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
+              )}
+            >
+              {disableCamping ? "🔴 Camping Indisponível (Bloqueado)" : "🟢 Camping Disponível (Ativo)"}
+            </button>
           </div>
         </div>
       </div>

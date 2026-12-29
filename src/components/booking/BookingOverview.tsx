@@ -511,19 +511,20 @@ export function BookingOverview({
       items.push({ product_id: label, quantity: c.quantity || 1, unit_price: price });
     });
 
+    const catalogSnapshot = getCachedCatalogConfig();
     booking.kiosks.filter(k => k.quantity > 0).forEach(k => {
       const kioskLabel = k.selectedIds && k.selectedIds.length > 0
         ? `Quiosque ${k.selectedIds.sort((a,b)=>a-b).map(id => String(id).padStart(2,'0')).join(', ')}`
         : KIOSK_INFO[k.type].label;
+      const kioskUnitPrice = catalogSnapshot.kiosks?.[k.type]?.price ?? getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price);
       items.push({ 
         product_id: kioskLabel, 
         quantity: k.quantity, 
-        unit_price: getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price),
+        unit_price: kioskUnitPrice,
         metadata: { selectedIds: k.selectedIds || [] }
       });
     });
 
-    const catalogSnapshot = getCachedCatalogConfig();
     const isBlackActive = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
     const indMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'individual');
     const dupMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'dupla');
@@ -544,11 +545,15 @@ export function BookingOverview({
       });
     });
 
-    const catalogCustom = getCachedCatalogConfig().customProducts || [];
+    const catalogCustom = catalogSnapshot.customProducts || [];
     booking.additionals.filter(a => a.quantity > 0).forEach(a => {
       const customProd = catalogCustom.find((p) => p.id === a.type);
       const label = ADDITIONAL_INFO[a.type]?.label || customProd?.name || a.type;
-      const unitPrice = customProd ? Number(customProd.price || 0) : getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type]?.price ?? 0);
+      const unitPrice = customProd
+        ? Number(customProd.price || 0)
+        : a.type === 'pesca'
+          ? (catalogSnapshot.additionals?.pesca ?? getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type]?.price ?? 0))
+          : getPrice(`add_${a.type}`, ADDITIONAL_INFO[a.type]?.price ?? 0);
       items.push({ 
         product_id: label, 
         quantity: a.quantity, 

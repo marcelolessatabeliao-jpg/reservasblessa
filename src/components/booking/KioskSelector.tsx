@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { getBookedKioskIds, getGlobalSetting } from '@/lib/booking-service';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -34,6 +35,7 @@ const KIOSK_MAP = [
 
 export function KioskSelector({ kiosks, onUpdate }: Props) {
   const { getPrice, isLoading } = useServices();
+  const { config: catalogConfig } = useCatalogConfig();
   const [bookedIds, setBookedIds] = useState<number[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [disableKiosks, setDisableKiosks] = useState(false);
@@ -124,9 +126,9 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
     });
   };
 
-  const maiorPrice    = getPrice('kiosk_maior',    KIOSK_INFO.maior.price);
-  const menorPrice    = getPrice('kiosk_menor',    KIOSK_INFO.menor.price);
-  const familiarPrice = getPrice('kiosk_familiar', KIOSK_INFO.familiar.price);
+  const maiorPrice    = catalogConfig.kiosks?.maior?.price ?? getPrice('kiosk_maior',    KIOSK_INFO.maior.price);
+  const menorPrice    = catalogConfig.kiosks?.menor?.price ?? getPrice('kiosk_menor',    KIOSK_INFO.menor.price);
+  const familiarPrice = catalogConfig.kiosks?.familiar?.price ?? getPrice('kiosk_familiar', KIOSK_INFO.familiar.price);
 
   const totalSelected = allSelectedIds.length;
   const totalPrice = allSelectedIds.reduce((sum, id) => {

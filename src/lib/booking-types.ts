@@ -160,21 +160,54 @@ export const MOTORHOME_INDIVIDUAL_PRICE = 150; // Motorhome Park: Individual (1 
 export const MOTORHOME_COUPLE_PRICE = 240; // Motorhome Park: Casal (1 pernoite / 2 dias, já com R$ 10 OFF casal)
 export const MOTORHOME_EXTRA_ADULT_PRICE = 100; // Motorhome Park: Adulto adicional (R$ 50 pernoite + R$ 25 chegada + R$ 25 saída)
 
+export function getCampingRatesConfig() {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.camping) {
+          return {
+            tentIndividual: Number(parsed.camping.tentIndividual ?? CAMPING_PRICE_PER_PERSON),
+            tentCouple: Number(parsed.camping.tentCouple ?? CAMPING_COUPLE_PRICE),
+            tentExtra: Number(parsed.camping.tentExtra ?? CAMPING_EXTRA_ADULT_PRICE),
+            motorhomeIndividual: Number(parsed.camping.motorhomeIndividual ?? MOTORHOME_INDIVIDUAL_PRICE),
+            motorhomeCouple: Number(parsed.camping.motorhomeCouple ?? MOTORHOME_COUPLE_PRICE),
+            motorhomeExtra: Number(parsed.camping.motorhomeExtra ?? MOTORHOME_EXTRA_ADULT_PRICE),
+            twoNightDiscountPct: Number(parsed.camping.twoNightDiscountPct ?? 10),
+          };
+        }
+      }
+    }
+  } catch {}
+  return {
+    tentIndividual: CAMPING_PRICE_PER_PERSON,
+    tentCouple: CAMPING_COUPLE_PRICE,
+    tentExtra: CAMPING_EXTRA_ADULT_PRICE,
+    motorhomeIndividual: MOTORHOME_INDIVIDUAL_PRICE,
+    motorhomeCouple: MOTORHOME_COUPLE_PRICE,
+    motorhomeExtra: MOTORHOME_EXTRA_ADULT_PRICE,
+    twoNightDiscountPct: 10,
+  };
+}
+
 export function calculateCampingOneNightPrice(camping?: CampingBooking | null): number {
   if (!camping) return 0;
   const payingAdults =
     camping.adultsCount !== undefined ? camping.adultsCount : (camping.peopleCount || 0);
   if (payingAdults <= 0) return 0;
 
+  const rates = getCampingRatesConfig();
+
   if (camping.mode === 'motorhome') {
-    if (payingAdults === 1) return MOTORHOME_INDIVIDUAL_PRICE;
-    if (payingAdults === 2) return MOTORHOME_COUPLE_PRICE;
-    return MOTORHOME_COUPLE_PRICE + (payingAdults - 2) * MOTORHOME_EXTRA_ADULT_PRICE;
+    if (payingAdults === 1) return rates.motorhomeIndividual;
+    if (payingAdults === 2) return rates.motorhomeCouple;
+    return rates.motorhomeCouple + (payingAdults - 2) * rates.motorhomeExtra;
   }
 
-  if (payingAdults === 1) return CAMPING_PRICE_PER_PERSON;
-  if (payingAdults === 2) return CAMPING_COUPLE_PRICE;
-  return CAMPING_COUPLE_PRICE + (payingAdults - 2) * CAMPING_EXTRA_ADULT_PRICE;
+  if (payingAdults === 1) return rates.tentIndividual;
+  if (payingAdults === 2) return rates.tentCouple;
+  return rates.tentCouple + (payingAdults - 2) * rates.tentExtra;
 }
 
 export function calculateCampingGrossTotal(camping?: CampingBooking | null): number {
@@ -187,9 +220,10 @@ export function calculateCampingGrossTotal(camping?: CampingBooking | null): num
 export function calculateCampingTotal(camping?: CampingBooking | null): number {
   const gross = calculateCampingGrossTotal(camping);
   if (gross <= 0) return 0;
-  // Pacote de 2 pernoites / 3 dias recebe 10% OFF oficial (230->207, 380->342, 300->270, 480->432)
+  const rates = getCampingRatesConfig();
+  const discountFactor = 1 - Math.max(0, Math.min(50, rates.twoNightDiscountPct)) / 100;
   if (camping?.nights === 2) {
-    return Math.round(gross * 0.90 * 100) / 100;
+    return Math.round(gross * discountFactor * 100) / 100;
   }
   return gross;
 }

@@ -284,7 +284,10 @@ export function useBooking() {
     const quadsDiscount = Math.max(0, Math.round((quadsGrossTotal - quadsNetTotal) * 100) / 100);
     
     // Additionals + Produtos personalizados criados no Painel Admin
-    const addsFallback: Record<string, number> = { pesca: 20, 'futebol-sabao': 10 };
+    const addsFallback: Record<string, number> = {
+      pesca: catalogConfig.additionals?.pesca ?? 20,
+      'futebol-sabao': 10,
+    };
     const customPriceMap: Record<string, number> = {};
     (catalogConfig.customProducts || []).forEach((p) => {
       customPriceMap[p.id] = Number(p.price || 0);

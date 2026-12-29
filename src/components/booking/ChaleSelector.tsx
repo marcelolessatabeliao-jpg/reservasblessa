@@ -135,6 +135,7 @@ function ChaleSelectorInner({
   });
   const [existingReservations, setExistingReservations] = useState<ChaleReservationDetail[]>([]);
   const [isLoadingBooked, setIsLoadingBooked] = useState<boolean>(false);
+  const [disableChales, setDisableChales] = useState<boolean>(false);
   const [isCheckInCalendarOpen, setIsCheckInCalendarOpen] = useState<boolean>(false);
   const [isCheckOutCalendarOpen, setIsCheckOutCalendarOpen] = useState<boolean>(false);
   const [shortcutCategory, setShortcutCategory] = useState<'combos' | 'diarias' | null>(null);
@@ -245,13 +246,15 @@ function ChaleSelectorInner({
     async function loadAvailability() {
       setIsLoadingBooked(true);
       try {
-        const [ids, disabledIds, indeterminateIds, blockedMap, ownersList] = await Promise.all([
+        const [ids, disabledIds, indeterminateIds, blockedMap, ownersList, chalesBlocked] = await Promise.all([
           getBookedChaleIds(formattedDate, formattedOutDate),
           getGlobalSetting('disabled_chale_ids', [7, 8, 9, 10, 11, 12]),
           getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
           getChaleBlockedDatesMap(),
-          fetchHarmoniaOwners()
+          fetchHarmoniaOwners(),
+          getGlobalSetting('disable_chales', false)
         ]);
+        setDisableChales(!!chalesBlocked);
         setBookedChaleIds(ids);
         setHarmoniaOwners(ownersList);
         setMaintenanceChaleIds(
@@ -1047,6 +1050,19 @@ function ChaleSelectorInner({
       syncChaleKids(newMap);
     }
   };
+
+  if (disableChales) {
+    return (
+      <div className="rounded-3xl border-2 border-rose-300 bg-rose-50 p-6 text-center space-y-2 shadow-sm">
+        <p className="text-sm font-black uppercase text-rose-900">
+          🔴 Hospedagem em Chalés temporariamente indisponível
+        </p>
+        <p className="text-xs font-medium text-rose-700">
+          No momento esta modalidade está bloqueada para novas reservas online.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

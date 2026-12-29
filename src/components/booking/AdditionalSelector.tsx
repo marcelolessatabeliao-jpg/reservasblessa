@@ -147,7 +147,11 @@ export function AdditionalSelector({ additionals, onUpdate }: Props) {
           price: customProd?.price ?? 0,
           description: customProd?.description || 'Serviço adicional disponível para reserva.',
         };
-        const basePrice = customProd ? Number(customProd.price || 0) : getPrice(`add_${item.type}`, info.price);
+        const basePrice = customProd
+          ? Number(customProd.price || 0)
+          : item.type === 'pesca'
+            ? (catalogConfig.additionals?.pesca ?? getPrice(`add_${item.type}`, info.price))
+            : getPrice(`add_${item.type}`, info.price);
         const Icon = ICONS[item.type] || (customProd?.category === 'Eventos Especiais' ? CalendarHeart : Sparkles);
         const isDisabled = disabledServices[item.type];
         const isSelected = item.quantity > 0;

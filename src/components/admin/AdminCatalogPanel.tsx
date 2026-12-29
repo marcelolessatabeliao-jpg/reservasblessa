@@ -1367,6 +1367,220 @@ export function AdminCatalogPanel() {
         </div>
       </div>
 
+      {/* 3B. CAMPING, MOTORHOME & PESCA ESPORTIVA — VALORES */}
+      <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+              <Tent className="w-5 h-5" />
+            </span>
+            <div>
+              <h4 className="text-sm font-black uppercase text-slate-900">
+                Camping, Motorhome & Pesca Esportiva — Valores
+              </h4>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Configure as diárias do Camping, Motorhome e a taxa da Pesca Esportiva — tudo sincroniza automaticamente com o site.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 shrink-0">
+            <Label className="text-[10px] font-black uppercase text-emerald-900 whitespace-nowrap">
+              Desc. 2 Pernoites (%):
+            </Label>
+            <Input
+              type="number"
+              min={0}
+              max={50}
+              value={draft.camping?.twoNightDiscountPct ?? 10}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  camping: {
+                    tentIndividual: prev.camping?.tentIndividual ?? 115,
+                    tentCouple: prev.camping?.tentCouple ?? 190,
+                    tentExtra: prev.camping?.tentExtra ?? 95,
+                    motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                    motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                    motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                    twoNightDiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
+                  },
+                }))
+              }
+              className="h-8 w-16 bg-white text-xs font-black text-center"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Barraca Própria */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+            <span className="text-xs font-black uppercase text-slate-900 block">⛺ Camping Barraca Própria</span>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Indiv. (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.tentIndividual ?? 115}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: Number(e.target.value) || 0,
+                        tentCouple: prev.camping?.tentCouple ?? 190,
+                        tentExtra: prev.camping?.tentExtra ?? 95,
+                        motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                        motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                        motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Casal (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.tentCouple ?? 190}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: prev.camping?.tentIndividual ?? 115,
+                        tentCouple: Number(e.target.value) || 0,
+                        tentExtra: prev.camping?.tentExtra ?? 95,
+                        motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                        motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                        motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Adic. (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.tentExtra ?? 95}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: prev.camping?.tentIndividual ?? 115,
+                        tentCouple: prev.camping?.tentCouple ?? 190,
+                        tentExtra: Number(e.target.value) || 0,
+                        motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                        motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                        motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Motorhome / Trailer */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+            <span className="text-xs font-black uppercase text-slate-900 block">🚐 Motorhome / Trailer</span>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Indiv. (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.motorhomeIndividual ?? 150}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: prev.camping?.tentIndividual ?? 115,
+                        tentCouple: prev.camping?.tentCouple ?? 190,
+                        tentExtra: prev.camping?.tentExtra ?? 95,
+                        motorhomeIndividual: Number(e.target.value) || 0,
+                        motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                        motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Casal (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.motorhomeCouple ?? 240}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: prev.camping?.tentIndividual ?? 115,
+                        tentCouple: prev.camping?.tentCouple ?? 190,
+                        tentExtra: prev.camping?.tentExtra ?? 95,
+                        motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                        motorhomeCouple: Number(e.target.value) || 0,
+                        motorhomeExtra: prev.camping?.motorhomeExtra ?? 100,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] font-bold text-slate-600">Adic. (R$)</Label>
+                <Input
+                  type="number"
+                  value={draft.camping?.motorhomeExtra ?? 100}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      camping: {
+                        tentIndividual: prev.camping?.tentIndividual ?? 115,
+                        tentCouple: prev.camping?.tentCouple ?? 190,
+                        tentExtra: prev.camping?.tentExtra ?? 95,
+                        motorhomeIndividual: prev.camping?.motorhomeIndividual ?? 150,
+                        motorhomeCouple: prev.camping?.motorhomeCouple ?? 240,
+                        motorhomeExtra: Number(e.target.value) || 0,
+                        twoNightDiscountPct: prev.camping?.twoNightDiscountPct ?? 10,
+                      },
+                    }))
+                  }
+                  className="h-8 bg-white text-xs font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Pesca Esportiva */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5 flex flex-col justify-between">
+            <span className="text-xs font-black uppercase text-slate-900 block">🎣 Pesca Esportiva (Diversões)</span>
+            <div>
+              <Label className="text-[10px] font-bold text-slate-600">Taxa por pessoa / vara (R$)</Label>
+              <Input
+                type="number"
+                value={draft.additionals?.pesca ?? 20}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    additionals: {
+                      pesca: Math.max(0, Number(e.target.value) || 0),
+                    },
+                  }))
+                }
+                className="h-9 bg-white text-xs font-bold mt-1"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 4. CRIAR NOVOS PRODUTOS / EVENTOS ESPECIAIS */}
       <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">

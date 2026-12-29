@@ -35,8 +35,10 @@ import {
   isOperatingDay,
   isDateAvailableForHospedagem,
   MIN_HOSPEDAGEM_CAMPING_DATE,
-  isTemporaryOpenAllDays
+  isTemporaryOpenAllDays,
+  getCampingRatesConfig
 } from '@/lib/booking-types';
+import { getGlobalSetting } from '@/lib/booking-service';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -138,6 +140,12 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
   };
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [disableCamping, setDisableCamping] = useState(false);
+  const campingRates = getCampingRatesConfig();
+
+  useEffect(() => {
+    getGlobalSetting('disable_camping', false).then((v) => setDisableCamping(!!v));
+  }, []);
   const activeDate = camping.date || visitDate;
   const isDateValid = activeDate ? (isOperatingDay(activeDate) && isDateAvailableForHospedagem(activeDate)) : false;
 
@@ -149,6 +157,19 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
       if (onUpdateVisitDate) onUpdateVisitDate(defaultCampingDate);
     }
   }, []);
+
+  if (disableCamping) {
+    return (
+      <div className="rounded-3xl border-2 border-rose-300 bg-rose-50 p-6 text-center space-y-2 shadow-sm">
+        <p className="text-sm font-black uppercase text-rose-900">
+          🔴 Área de Camping & Motorhome temporariamente indisponível
+        </p>
+        <p className="text-xs font-medium text-rose-700">
+          No momento esta modalidade está bloqueada para novas reservas online.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -667,7 +688,7 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
             <span className="text-base">💰</span>
             <div>
               <strong className="block font-black text-amber-950">Tarifas por modalidade e período</strong>
-              <span>Barraca Própria: R$ 115 (Indiv.), R$ 190 (Casal) e R$ 95 (adic.). Motorhome/Trailer: R$ 150 (Indiv.), R$ 240 (Casal) e R$ 100 (adic.). Pacote de 2 pernoites com 10% OFF.</span>
+              <span>Barraca Própria: R$ {campingRates.tentIndividual} (Indiv.), R$ {campingRates.tentCouple} (Casal) e R$ {campingRates.tentExtra} (adic.). Motorhome/Trailer: R$ {campingRates.motorhomeIndividual} (Indiv.), R$ {campingRates.motorhomeCouple} (Casal) e R$ {campingRates.motorhomeExtra} (adic.). Pacote de 2 pernoites com {campingRates.twoNightDiscountPct}% OFF.</span>
             </div>
           </div>
 
