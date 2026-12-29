@@ -150,22 +150,52 @@ export interface EntryPriceTable {
   onlineHalf: number;
 }
 
+export function getCatalogPricingOverrides() {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          entries: {
+            full: Number(parsed?.entries?.full ?? 60),
+            half: Number(parsed?.entries?.half ?? 30),
+            solidaria: Number(parsed?.entries?.solidaria ?? 30),
+            onlineDiscountPct: Number(parsed?.entries?.onlineDiscountPct ?? 10),
+          },
+          clubPlans: {
+            adultMonthly: Number(parsed?.clubPlans?.adultMonthly ?? 59.9),
+            halfMonthly: Number(parsed?.clubPlans?.halfMonthly ?? 30.0),
+            annualDiscountPct: Number(parsed?.clubPlans?.annualDiscountPct ?? 10),
+          },
+        };
+      }
+    }
+  } catch {}
+  return {
+    entries: { full: 60, half: 30, solidaria: 30, onlineDiscountPct: 10 },
+    clubPlans: { adultMonthly: 59.9, halfMonthly: 30.0, annualDiscountPct: 10 },
+  };
+}
+
 /**
  * Tabela de entradas Day Use conforme a data da visita (ou data atual se não informada):
- * - 2026: Inteira R$ 50,00 | Meia-Entrada / Solidária R$ 25,00
- * - 2027 (a partir de 01/01/2027): Inteira R$ 60,00 | Meia-Entrada / Solidária R$ 30,00
+ * Obedece aos valores configurados no Painel Admin (catalog_config.entries).
  */
 export function getEntryPricesForDate(visitDate?: Date | string | null): EntryPriceTable {
   const is2027 = isDateIn2027OrLater(visitDate);
-  const full = is2027 ? 60 : 50;
-  const half = is2027 ? 30 : 25;
+  const overrides = getCatalogPricingOverrides().entries;
+  const full = is2027 ? overrides.full : 50;
+  const half = is2027 ? overrides.half : 25;
+  const solidaria = is2027 ? overrides.solidaria : 25;
+  const discountFactor = 1 - Math.max(0, Math.min(50, overrides.onlineDiscountPct)) / 100;
   return {
     is2027,
     full,
     half,
-    solidaria: half,
-    onlineFull: Math.round(full * 0.9 * 100) / 100,
-    onlineHalf: Math.round(half * 0.9 * 100) / 100,
+    solidaria,
+    onlineFull: Math.round(full * discountFactor * 100) / 100,
+    onlineHalf: Math.round(half * discountFactor * 100) / 100,
   };
 }
 
@@ -188,14 +218,22 @@ export function getClubPlanPrices(referenceDate?: Date | string | null): ClubPla
   const ds = toDateStr(referenceDate);
   const is2027 = ds ? ds >= CLUB_PRICING_2027_START_DATE : isClub2027PricingActiveNow();
   if (is2027) {
+    const overrides = getCatalogPricingOverrides().clubPlans;
+    const adultMonthly = overrides.adultMonthly;
+    const halfMonthly = overrides.halfMonthly;
+    const annualFactor = 1 - Math.max(0, Math.min(50, overrides.annualDiscountPct)) / 100;
+    const adultAnnualTotal = Number((adultMonthly * 12 * annualFactor).toFixed(2));
+    const adultAnnualInstallment = Number((adultAnnualTotal / 12).toFixed(2));
+    const halfAnnualTotal = Number((halfMonthly * 12 * annualFactor).toFixed(2));
+    const halfAnnualInstallment = Number((halfAnnualTotal / 12).toFixed(2));
     return {
       is2027: true,
-      adultMonthly: 59.9,
-      adultAnnualInstallment: 53.91,
-      adultAnnualTotal: 646.92,
-      halfMonthly: 30.0,
-      halfAnnualInstallment: 27.0,
-      halfAnnualTotal: 324.0,
+      adultMonthly,
+      adultAnnualInstallment,
+      adultAnnualTotal,
+      halfMonthly,
+      halfAnnualInstallment,
+      halfAnnualTotal,
     };
   }
   return {
@@ -246,7 +284,7 @@ export function applyScheduledClubModalityPricing<
   const prices = getClubPlanPrices(referenceDate);
 
   if (prices.is2027) {
-    if (codeUpper === 'ADULTO' && Number(mod.monthlyPrice) === 49.9) {
+    if (codeUpper === 'ADULTO') {
       return {
         ...mod,
         monthlyPrice: prices.adultMonthly,
@@ -254,10 +292,7 @@ export function applyScheduledClubModalityPricing<
         annualInstallment: prices.adultAnnualInstallment,
       };
     }
-    if (
-      (codeUpper === 'ESTUDANTE' || codeUpper === 'PROFESSOR' || codeUpper === 'SERVIDOR') &&
-      Number(mod.monthlyPrice) === 25.0
-    ) {
+    if (codeUpper === 'ESTUDANTE' || codeUpper === 'PROFESSOR' || codeUpper === 'SERVIDOR') {
       return {
         ...mod,
         monthlyPrice: prices.halfMonthly,

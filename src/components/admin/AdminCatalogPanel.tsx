@@ -20,6 +20,8 @@ import {
   Lock,
   Unlock,
   Filter,
+  Ticket,
+  Crown,
 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
@@ -705,6 +707,243 @@ export function AdminCatalogPanel() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* 0B. ENTRADAS DAY USE — VALORES & DESCONTO ONLINE */}
+      <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+              <Ticket className="w-5 h-5" />
+            </span>
+            <div>
+              <h4 className="text-sm font-black uppercase text-slate-900">
+                Entradas Day Use — Valores & Desconto Online
+              </h4>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Valores aplicados automaticamente no site, resumo de reserva, WhatsApp e painel interno.
+              </p>
+            </div>
+          </div>
+          <Badge className="bg-emerald-100 text-emerald-900 border-0 text-[10px] font-black uppercase w-fit">
+            Online ({draft.entries?.onlineDiscountPct ?? 10}% OFF): Inteira{' '}
+            {formatCurrency(
+              Math.round(
+                (draft.entries?.full ?? 60) *
+                  (1 - (draft.entries?.onlineDiscountPct ?? 10) / 100) *
+                  100
+              ) / 100
+            )}{' '}
+            · Meia{' '}
+            {formatCurrency(
+              Math.round(
+                (draft.entries?.half ?? 30) *
+                  (1 - (draft.entries?.onlineDiscountPct ?? 10) / 100) *
+                  100
+              ) / 100
+            )}
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <Label className="text-[10px] font-black uppercase text-slate-600">Inteira (R$)</Label>
+            <Input
+              type="number"
+              value={draft.entries?.full ?? 60}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  entries: {
+                    full: Number(e.target.value) || 0,
+                    half: prev.entries?.half ?? 30,
+                    solidaria: prev.entries?.solidaria ?? 30,
+                    onlineDiscountPct: prev.entries?.onlineDiscountPct ?? 10,
+                  },
+                }))
+              }
+              className="h-9 bg-white text-xs font-bold"
+            />
+          </div>
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <Label className="text-[10px] font-black uppercase text-slate-600">Meia Legal (R$)</Label>
+            <Input
+              type="number"
+              value={draft.entries?.half ?? 30}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  entries: {
+                    full: prev.entries?.full ?? 60,
+                    half: Number(e.target.value) || 0,
+                    solidaria: prev.entries?.solidaria ?? 30,
+                    onlineDiscountPct: prev.entries?.onlineDiscountPct ?? 10,
+                  },
+                }))
+              }
+              className="h-9 bg-white text-xs font-bold"
+            />
+          </div>
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <Label className="text-[10px] font-black uppercase text-slate-600">Solidária (R$)</Label>
+            <Input
+              type="number"
+              value={draft.entries?.solidaria ?? 30}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  entries: {
+                    full: prev.entries?.full ?? 60,
+                    half: prev.entries?.half ?? 30,
+                    solidaria: Number(e.target.value) || 0,
+                    onlineDiscountPct: prev.entries?.onlineDiscountPct ?? 10,
+                  },
+                }))
+              }
+              className="h-9 bg-white text-xs font-bold"
+            />
+          </div>
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <Label className="text-[10px] font-black uppercase text-emerald-800">Desconto Online (%)</Label>
+            <Input
+              type="number"
+              min={0}
+              max={50}
+              value={draft.entries?.onlineDiscountPct ?? 10}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  entries: {
+                    full: prev.entries?.full ?? 60,
+                    half: prev.entries?.half ?? 30,
+                    solidaria: prev.entries?.solidaria ?? 30,
+                    onlineDiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
+                  },
+                }))
+              }
+              className="h-9 bg-white text-xs font-bold"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 0C. PLANOS DE ASSOCIADOS (LESSA CLUB) */}
+      <div className="bg-white rounded-3xl border-2 border-amber-200 p-5 md:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-amber-100 text-amber-800">
+              <Crown className="w-5 h-5" />
+            </span>
+            <div>
+              <h4 className="text-sm font-black uppercase text-slate-900">
+                Planos de Associados (Lessa Club) — Valores Mensais & Anuais
+              </h4>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Controla automaticamente os planos na página de assinatura, simulador, adesão e cobrança Asaas.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {(() => {
+            const adultM = draft.clubPlans?.adultMonthly ?? 59.9;
+            const halfM = draft.clubPlans?.halfMonthly ?? 30.0;
+            const disc = draft.clubPlans?.annualDiscountPct ?? 10;
+            const factor = 1 - disc / 100;
+            const adultAnnual = Number((adultM * 12 * factor).toFixed(2));
+            const halfAnnual = Number((halfM * 12 * factor).toFixed(2));
+            return (
+              <>
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-[10px] font-black uppercase text-slate-700">
+                      Integral / Adulto (R$/mês)
+                    </Label>
+                    <span className="text-[10px] font-bold text-emerald-700">
+                      Anual: {formatCurrency(adultAnnual)}
+                    </span>
+                  </div>
+                  <Input
+                    type="number"
+                    step="0.10"
+                    value={adultM}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        clubPlans: {
+                          adultMonthly: Number(e.target.value) || 0,
+                          halfMonthly: prev.clubPlans?.halfMonthly ?? 30.0,
+                          annualDiscountPct: prev.clubPlans?.annualDiscountPct ?? 10,
+                        },
+                      }))
+                    }
+                    className="h-9 bg-white text-xs font-bold"
+                  />
+                  <span className="text-[10px] text-slate-500 block">
+                    12x {formatCurrency(Number((adultAnnual / 12).toFixed(2)))} no plano anual
+                  </span>
+                </div>
+
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-[10px] font-black uppercase text-slate-700">
+                      Meia-Assinatura (R$/mês)
+                    </Label>
+                    <span className="text-[10px] font-bold text-emerald-700">
+                      Anual: {formatCurrency(halfAnnual)}
+                    </span>
+                  </div>
+                  <Input
+                    type="number"
+                    step="0.10"
+                    value={halfM}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        clubPlans: {
+                          adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
+                          halfMonthly: Number(e.target.value) || 0,
+                          annualDiscountPct: prev.clubPlans?.annualDiscountPct ?? 10,
+                        },
+                      }))
+                    }
+                    className="h-9 bg-white text-xs font-bold"
+                  />
+                  <span className="text-[10px] text-slate-500 block">
+                    Estudante / Prof. / Servidor · 12x {formatCurrency(Number((halfAnnual / 12).toFixed(2)))}
+                  </span>
+                </div>
+
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-amber-800">
+                    Desconto Plano Anual (%)
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={disc}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        clubPlans: {
+                          adultMonthly: prev.clubPlans?.adultMonthly ?? 59.9,
+                          halfMonthly: prev.clubPlans?.halfMonthly ?? 30.0,
+                          annualDiscountPct: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
+                        },
+                      }))
+                    }
+                    className="h-9 bg-white text-xs font-bold"
+                  />
+                  <span className="text-[10px] text-slate-500 block">
+                    Aplicado sobre os 12 meses do plano anual
+                  </span>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
 

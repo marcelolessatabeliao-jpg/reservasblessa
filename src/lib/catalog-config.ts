@@ -18,6 +18,19 @@ export interface KioskTypeConfig {
   description: string;
 }
 
+export interface EntryRatesConfig {
+  full: number;
+  half: number;
+  solidaria: number;
+  onlineDiscountPct: number;
+}
+
+export interface ClubPlanRatesConfig {
+  adultMonthly: number;
+  halfMonthly: number;
+  annualDiscountPct: number;
+}
+
 export interface ChaleRatesConfig {
   activeUnitsCount: number; // 1..12 (habilita Chalés 01..N e bloqueia N+1..12)
   mondayIndividual?: number;
@@ -72,6 +85,8 @@ export interface CatalogConfig {
   };
   chales: ChaleRatesConfig;
   kiosks: Record<'maior' | 'menor' | 'familiar', KioskTypeConfig>;
+  entries?: EntryRatesConfig;
+  clubPlans?: ClubPlanRatesConfig;
   customProducts: CustomProductItem[];
   seededEventIds?: string[];
   openAllDaysTemporary?: boolean;
@@ -154,6 +169,17 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
       description: 'Espaço aconchegante próximo às piscinas para famílias pequenas.',
     },
   },
+  entries: {
+    full: 60,
+    half: 30,
+    solidaria: 30,
+    onlineDiscountPct: 10,
+  },
+  clubPlans: {
+    adultMonthly: 59.9,
+    halfMonthly: 30.0,
+    annualDiscountPct: 10,
+  },
   customProducts: [],
   seededEventIds: [],
   openAllDaysTemporary: true,
@@ -199,6 +225,17 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
       maior: { ...DEFAULT_CATALOG_CONFIG.kiosks.maior, ...(raw.kiosks?.maior || {}) },
       menor: { ...DEFAULT_CATALOG_CONFIG.kiosks.menor, ...(raw.kiosks?.menor || {}) },
       familiar: { ...DEFAULT_CATALOG_CONFIG.kiosks.familiar, ...(raw.kiosks?.familiar || {}) },
+    },
+    entries: {
+      full: Math.max(0, Number(raw.entries?.full ?? DEFAULT_CATALOG_CONFIG.entries!.full)),
+      half: Math.max(0, Number(raw.entries?.half ?? DEFAULT_CATALOG_CONFIG.entries!.half)),
+      solidaria: Math.max(0, Number(raw.entries?.solidaria ?? DEFAULT_CATALOG_CONFIG.entries!.solidaria)),
+      onlineDiscountPct: Math.max(0, Math.min(50, Number(raw.entries?.onlineDiscountPct ?? DEFAULT_CATALOG_CONFIG.entries!.onlineDiscountPct))),
+    },
+    clubPlans: {
+      adultMonthly: Math.max(0, Number(raw.clubPlans?.adultMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.adultMonthly)),
+      halfMonthly: Math.max(0, Number(raw.clubPlans?.halfMonthly ?? DEFAULT_CATALOG_CONFIG.clubPlans!.halfMonthly)),
+      annualDiscountPct: Math.max(0, Math.min(50, Number(raw.clubPlans?.annualDiscountPct ?? DEFAULT_CATALOG_CONFIG.clubPlans!.annualDiscountPct))),
     },
     customProducts: existingProducts,
     seededEventIds: Array.from(new Set(seededIds)),

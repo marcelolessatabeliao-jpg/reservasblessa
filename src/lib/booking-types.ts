@@ -1073,11 +1073,14 @@ export function getPersonPrice(
   const scheduled = getEntryPricesForDate(visitDate);
   const is2027 = isDateIn2027OrLater(visitDate);
   
-  // Meia-entrada (R$ 25 em 2026 | R$ 30 a partir de 01/01/2027): Professor, Servidor, Estudante, Doador de Sangue, Adulto Solidário
-  const isSolidarioValid = !isSolidariaBlocked && (person as any).takeDonation;
-  const hasProfessionalDiscount = person.isTeacher || person.isServer || person.isStudent || (person as any).isBloodDonor || isSolidarioValid;
-  if (hasProfessionalDiscount) {
+  // Meia-entrada / Solidária (obedece valores do Painel Admin em catalog_config.entries)
+  const hasLegalHalf = person.isTeacher || person.isServer || person.isStudent || (person as any).isBloodDonor;
+  if (hasLegalHalf) {
     return is2027 ? scheduled.half : getPrice('entry_half', scheduled.half);
+  }
+  const isSolidarioValid = !isSolidariaBlocked && (person as any).takeDonation;
+  if (isSolidarioValid) {
+    return is2027 ? scheduled.solidaria : getPrice('entry_half', scheduled.solidaria);
   }
 
   // Adulto Normal: R$ 50,00 em 2026 | R$ 60,00 a partir de 01/01/2027

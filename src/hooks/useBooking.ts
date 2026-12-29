@@ -342,8 +342,9 @@ export function useBooking() {
     const campingDiscount = Math.max(0, Math.round((campingGrossTotal - campingTotal) * 100) / 100);
 
     // Demais serviços (entradas, quiosques, adicionais) têm 10% de desconto online; quadriciclos usam Black Friday; camping usa tarifa oficial fechada (com 10% OFF nos pacotes de 2 pernoites)
+    const onlineDiscountRate = Math.max(0, Math.min(50, catalogConfig.entries?.onlineDiscountPct ?? 10)) / 100;
     const nonQuadGross = Math.round((entriesTotal + kiosksTotal + additionalsTotal) * 100) / 100;
-    const nonQuadDiscount = nonQuadGross > 0 ? Math.round(nonQuadGross * 0.10 * 100) / 100 : 0;
+    const nonQuadDiscount = nonQuadGross > 0 ? Math.round(nonQuadGross * onlineDiscountRate * 100) / 100 : 0;
     const otherGross = Math.round((nonQuadGross + quadsGrossTotal + campingGrossTotal) * 100) / 100;
     const otherDiscount = Math.round((nonQuadDiscount + quadsDiscount + campingDiscount) * 100) / 100;
     const chaleSiteNet = chaleGrossTotal > chaleTotal
