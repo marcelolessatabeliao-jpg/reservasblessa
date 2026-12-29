@@ -274,13 +274,7 @@ Agora você pode:
 ✅ Visualizar e pagar suas faturas.
 ✅ Gerenciar todos os dependentes em um único cadastro!
 
-📢 *AVISO IMPORTANTE!*
-
-A partir de *janeiro de 2027*, os planos com pagamento mensal terão reajuste.
-
-💚 *QUER MANTER O VALOR ATUAL?*
-
-Adira ao *PLANO ANUAL, garanta os valores atuais por mais 12 meses e ainda **GANHE 10% DE DESCONTO!* 🎁
+Adira ao *PLANO ANUAL, garanta 1 ano de diversão e ainda **GANHE 10% DE DESCONTO!* 🎁
 
 📲 Entre em contato com nossa equipe e aproveite essa oportunidade!
 
