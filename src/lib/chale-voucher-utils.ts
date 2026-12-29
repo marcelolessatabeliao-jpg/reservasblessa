@@ -1,4 +1,4 @@
-import { CHALE_PACKAGES, CHALE_UNITS } from '@/lib/booking-types';
+import { CHALE_PACKAGES, CHALE_UNITS, isOperatingDay } from '@/lib/booking-types';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
@@ -609,6 +609,7 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
   let cafeDays: string[] = [];
   let dayUseDays: string[] = [];
   let isQuintaIn = false;
+  let isQuintaOperating = true;
 
   if (checkInDateStr) {
     const cleanIn = checkInDateStr.split('T')[0];
@@ -618,16 +619,18 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
     const outDate = new Date(cleanOut + 'T12:00:00');
 
     isQuintaIn = inDate.getDay() === 4;
+    isQuintaOperating = isOperatingDay(inDate);
 
     const cur = new Date(inDate);
     while (cur <= outDate) {
       const dow = cur.getDay(); // 0..6
-      // Café é servido de sexta a domingo nas manhãs da estadia (apenas para manhãs após a noite dormida)
-      if (cur > inDate && (dow === 5 || dow === 6 || dow === 0)) {
+      const operating = isOperatingDay(cur);
+      // Café da manhã nas manhãs após pernoite em dias de funcionamento do balneário
+      if (cur > inDate && operating) {
         cafeDays.push(dayNames[dow]);
       }
-      // Day use é nos dias de funcionamento do parque (sex a dom)
-      if (dow === 5 || dow === 6 || dow === 0) {
+      // Day use incluso em todos os dias de funcionamento do balneário (obedecendo o Painel Admin)
+      if (operating) {
         dayUseDays.push(dayNames[dow]);
       }
       cur.setDate(cur.getDate() + 1);
@@ -639,15 +642,17 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
   dayUseDays = Array.from(new Set(dayUseDays));
 
   const cafeText = cafeDays.length > 0
-    ? `Incluso: ${cafeDays.join(' e ')} (das 7h às 10h)`
-    : 'Servido Sex a Dom (7h às 10h)';
+    ? `Incluso: ${cafeDays.join(', ')} (das 7h às 10h)`
+    : 'Servido nos dias de funcionamento (7h às 10h)';
 
   const dayUseText = dayUseDays.length > 0
-    ? `Incluso: ${dayUseDays.join(' e ')} (9h às 17h)`
-    : 'Disponível nos dias de abertura do parque (Sex a Dom)';
+    ? `Incluso: ${dayUseDays.join(', ')} (9h às 17h)`
+    : 'Disponível nos dias de abertura do parque (9h às 17h)';
 
   const quintaNotice = isQuintaIn
-    ? 'Na quinta-feira a entrada no Balneário só é permitida no horário do check-in (15h). Não há serviço de Day Use na quinta (parque inativo).'
+    ? (isQuintaOperating
+        ? 'Day Use liberado desde as 9h! Check-in e entrega do chalé a partir das 15h.'
+        : 'Na quinta-feira a entrada no Balneário só é permitida no horário do check-in (15h). Não há serviço de Day Use na quinta (parque inativo).')
     : null;
 
   const essentialRules = [
@@ -672,7 +677,9 @@ export function getChaleInclusions(checkInDateStr?: string, checkOutDateStr?: st
     essentialRules.push({
       icon: 'ℹ️',
       title: 'Entrada na Quinta-feira',
-      text: 'Check-in direto no chalé às 15h. Sem Day Use na quinta (parque inativo).'
+      text: isQuintaOperating
+        ? 'Day Use liberado desde as 9h. Check-in no chalé a partir das 15h.'
+        : 'Check-in direto no chalé às 15h. Sem Day Use na quinta (parque inativo).'
     });
   }
 
