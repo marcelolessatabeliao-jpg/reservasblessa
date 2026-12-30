@@ -19865,8 +19865,34 @@ export const AdminClubEcosystem: React.FC<AdminClubEcosystemProps> = ({
                             </div>
                           </div>
 
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Label className="text-xs font-bold text-slate-800">Descrição / Plano:</Label>
+                            <select
+                              value=""
+                              onChange={(e) => {
+                                const code = e.target.value;
+                                if (!code) return;
+                                const mods = (state?.modalities || DEFAULT_CLUB_MODALITIES).filter((m) => !m.deleted);
+                                const chosen = mods.find((m) => m.code === code);
+                                if (chosen) {
+                                  setCarneDescription(`Mensalidade - ${chosen.name}`);
+                                  const price = Number(chosen.monthlyPrice ?? 0);
+                                  if (price > 0) {
+                                    setCarneInstallmentValue(price.toFixed(2));
+                                  }
+                                }
+                              }}
+                              className="w-full h-9 rounded-md border border-slate-300 px-3 text-xs font-semibold bg-white text-slate-800"
+                            >
+                              <option value="">Selecionar um plano para preencher...</option>
+                              {(state?.modalities || DEFAULT_CLUB_MODALITIES)
+                                .filter((m) => !m.deleted && m.code !== 'SEM_PLANO')
+                                .map((m) => (
+                                  <option key={m.code} value={m.code}>
+                                    {m.name} {Number(m.monthlyPrice || 0) > 0 ? `— ${formatCurrency(Number(m.monthlyPrice))}/mês` : ''}
+                                  </option>
+                                ))}
+                            </select>
                             <Input
                               value={carneDescription}
                               onChange={(e) => setCarneDescription(e.target.value)}
