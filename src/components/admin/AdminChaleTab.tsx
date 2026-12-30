@@ -2450,7 +2450,7 @@ export function AdminChaleTab({
     }
   };
 
-  // Gerar Imagem do Voucher via html2canvas (como Day Use)
+  // Gerar Imagem do Voucher via html2canvas (otimizado e instantâneo)
   const handleGenerateVoucherImage = async () => {
     if (!voucherPrintRef.current) return;
     setIsGeneratingVoucherImage(true);
@@ -2459,47 +2459,22 @@ export function AdminChaleTab({
       let activeQr = voucherQrDataUrl;
       if (!activeQr) {
         try {
-          activeQr = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 256);
-          if (activeQr) {
-            setVoucherQrDataUrl(activeQr);
-            await new Promise((r) => setTimeout(r, 80));
-          }
+          activeQr = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 200);
+          if (activeQr) setVoucherQrDataUrl(activeQr);
         } catch (qrErr) {
           console.warn('Falha ao gerar QR Code local do chalé:', qrErr);
         }
       }
 
-      // Garante que a imagem do QR já esteja decodificada antes da captura
-      const liveImgs = Array.from(voucherPrintRef.current.querySelectorAll('img'));
-      await Promise.all(
-        liveImgs.map(async (img) => {
-          if (!img.complete) {
-            await new Promise<void>((resolve) => {
-              const t = setTimeout(resolve, 400);
-              img.onload = () => { clearTimeout(t); resolve(); };
-              img.onerror = () => { clearTimeout(t); resolve(); };
-            });
-          }
-          if (typeof img.decode === 'function') {
-            await Promise.race([
-              img.decode().catch(() => {}),
-              new Promise<void>((r) => setTimeout(r, 300)),
-            ]);
-          }
-        })
-      );
-
-      await new Promise(r => setTimeout(r, 80));
       const canvas = await html2canvas(voucherPrintRef.current, {
         backgroundColor: '#022112',
-        scale: 3,
+        scale: 2,
         useCORS: true,
         allowTaint: true,
         logging: false,
         scrollX: 0,
         scrollY: 0,
         onclone: (clonedDoc) => {
-          // Compensa o deslocamento vertical de baseline do html2canvas nos balões (Chalé XX e PAGO OK ✓)
           clonedDoc.querySelectorAll<HTMLElement>('[data-h2c-pill="chale"]').forEach((el) => {
             el.style.paddingTop = '1px';
             el.style.paddingBottom = '13px';
@@ -2512,61 +2487,32 @@ export function AdminChaleTab({
           });
           if (activeQr) {
             const qrImg = clonedDoc.querySelector<HTMLImageElement>('[data-h2c-qr-img="true"]');
-            if (qrImg) qrImg.src = activeQr;
+            if (qrImg) {
+              qrImg.src = activeQr;
+              qrImg.style.width = '72px';
+              qrImg.style.height = '72px';
+            }
           }
         },
       });
-
-      // Garantia absoluta: desenha o QR Code nítido diretamente no canvas final dentro da caixa branca
-      if (activeQr && voucherPrintRef.current) {
-        const qrBoxEl = voucherPrintRef.current.querySelector<HTMLElement>('[data-h2c-qr-box="true"]');
-        if (qrBoxEl) {
-          const rootRect = voucherPrintRef.current.getBoundingClientRect();
-          const boxRect = qrBoxEl.getBoundingClientRect();
-          if (rootRect.width > 0 && rootRect.height > 0 && boxRect.width > 0 && boxRect.height > 0) {
-            const scaleX = canvas.width / rootRect.width;
-            const scaleY = canvas.height / rootRect.height;
-            const pad = 6;
-            const drawX = Math.round((boxRect.left - rootRect.left + pad) * scaleX);
-            const drawY = Math.round((boxRect.top - rootRect.top + pad) * scaleY);
-            const drawW = Math.round((boxRect.width - pad * 2) * scaleX);
-            const drawH = Math.round((boxRect.height - pad * 2) * scaleY);
-
-            await new Promise<void>((resolve) => {
-              const qrImgObj = new Image();
-              qrImgObj.onload = () => {
-                const ctx = canvas.getContext('2d');
-                if (ctx) {
-                  ctx.imageSmoothingEnabled = false;
-                  ctx.fillStyle = '#ffffff';
-                  ctx.fillRect(drawX, drawY, drawW, drawH);
-                  ctx.drawImage(qrImgObj, drawX, drawY, drawW, drawH);
-                }
-                resolve();
-              };
-              qrImgObj.onerror = () => resolve();
-              qrImgObj.src = activeQr;
-            });
-          }
-        }
-      }
 
       const dataUrl = canvas.toDataURL('image/png');
       setVoucherImageGenerated(dataUrl);
 
       if (voucherRes) {
-        await markVoucherAsSent(voucherRes);
+        void markVoucherAsSent(voucherRes);
       }
 
-      // Copiar para área de transferência
+      // Copiar para área de transferência usando canvas.toBlob direto (sem fetch)
       try {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ]);
-        toast({ title: "✓ Voucher Gerado e Copiado!", description: "Marcado como ENVIADO e copiado para colar no WhatsApp do cliente." });
-      } catch (clipErr) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob && typeof navigator !== 'undefined' && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          toast({ title: "✓ Voucher Gerado e Copiado!", description: "Marcado como ENVIADO e copiado para colar no WhatsApp do cliente." });
+        } else {
+          toast({ title: "✓ Voucher Gerado!", description: "Marcado como ENVIADO. Clique no botão Baixar Imagem para salvar." });
+        }
+      } catch {
         toast({ title: "✓ Voucher Gerado!", description: "Marcado como ENVIADO. Clique no botão Baixar Imagem para salvar." });
       }
     } catch (err: any) {
