@@ -1171,13 +1171,13 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
                       </a>
 
-                      <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full flex-wrap">
-                        <span className="text-xs sm:text-sm shrink-0">📍</span>
-                        <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
-                          Aberto das 9h às 17h • {getOperatingDaysLabel()}
+                      <div className="inline-flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 sm:px-4 py-1.5 rounded-full shadow-xs max-w-full whitespace-nowrap">
+                        <span className="text-xs shrink-0">📍</span>
+                        <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-tight">
+                          {isTemporaryOpenAllDays() ? '9h às 17h • Todos os dias (Seg a Dom)' : `Aberto 9h–17h • ${getOperatingDaysLabel()}`}
                         </span>
                         {isTemporaryOpenAllDays() && (
-                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">
+                          <span className="text-[8.5px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0">
                             Temporário
                           </span>
                         )}
