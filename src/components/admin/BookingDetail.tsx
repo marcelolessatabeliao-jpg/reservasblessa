@@ -884,7 +884,7 @@ export function BookingDetail({ booking, onRemoveItem, onRemoveReceipt, onRefres
                   }
                 } else if (!displayName.toLowerCase().includes(padChale.toLowerCase())) {
                   if (/^chal[ée](?![a-zà-ú])/i.test(displayName)) {
-                    displayName = displayName.replace(/^chal[ée](?![a-zà-ú])/i, padChale);
+                    displayName = displayName.replace(/^chal[ée](\s+\d+)?(?![a-zà-ú])/i, padChale);
                   } else {
                     displayName = `${padChale} — ${displayName}`;
                   }
@@ -929,10 +929,14 @@ export function BookingDetail({ booking, onRemoveItem, onRemoveReceipt, onRefres
                           {(() => {
                              const searchStr = `${item.product_name} ${item.product_id} ${JSON.stringify(item.metadata || {})}`.toUpperCase();
                              const match = searchStr.match(/(\d{1,2}[:H]\d{2})/);
-                             if (match) return match[1].replace('H', ':');
-                             // Tentar buscar no array principal se matchear modelo
                              const qMatch = quads.find((q: any) => (q.quad_type || q.type || '').toUpperCase() === (item.product_id || '').toUpperCase() || (item.product_name || '').toUpperCase().includes((q.quad_type || q.type || '').toUpperCase()));
-                             return qMatch?.time_slot || '';
+                             const timeStr = match ? match[1].replace('H', ':') : (qMatch?.time_slot || '');
+                             const rawDate = itemMeta?.usage_date || itemMeta?.date || qMatch?.reservation_date;
+                             const dateBr = rawDate && /^\d{4}-\d{2}-\d{2}/.test(String(rawDate))
+                               ? `${String(rawDate).slice(8, 10)}/${String(rawDate).slice(5, 7)}`
+                               : '';
+                             if (dateBr && timeStr) return `${dateBr} • ${timeStr}`;
+                             return dateBr || timeStr;
                           })()}
                         </span>
                       )}
