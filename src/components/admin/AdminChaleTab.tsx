@@ -4748,7 +4748,7 @@ export function AdminChaleTab({
             ) : (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs font-black text-slate-900">Selecione o Chalé (01 ao 12):</Label>
+                  <Label className="text-xs font-black text-slate-900">Selecione o Chalé (01 ao 18):</Label>
                   {modalCheckingAvailability && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
                       <Loader2 className="w-3 h-3 animate-spin" /> Verificando disponibilidade...
