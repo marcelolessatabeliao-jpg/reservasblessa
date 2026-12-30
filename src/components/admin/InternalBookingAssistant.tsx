@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getBookedKioskIds, getQuadAvailability, getGlobalSetting } from '@/lib/booking-service';
-import { getQuadDiscount, QUAD_PRICES } from '@/lib/booking-types';
+import { getQuadDiscount, isOperatingDay, QUAD_PRICES } from '@/lib/booking-types';
 import { getEntryPricesForDate, isSolidariaAllowedOnDate } from '@/lib/pricing-schedule';
 import { parseToRODate } from '@/utils/date-utils';
 
@@ -376,7 +376,7 @@ export function InternalBookingAssistant({
                             disabled={(date) => {
                                const today = new Date();
                                today.setHours(0,0,0,0);
-                               return date < today || !isAllowedDay(date);
+                               return date < today || !isOperatingDay(date);
                             }}
                             className="p-3"
                             classNames={{

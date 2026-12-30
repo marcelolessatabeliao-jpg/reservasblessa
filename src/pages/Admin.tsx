@@ -22,7 +22,8 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency, getQuadDiscount, QUAD_PRICES } from '@/lib/booking-types';
+import { formatCurrency, getQuadDiscount, isOperatingDay, QUAD_PRICES } from '@/lib/booking-types';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { parseToRODate, getRONow, getROTodayStr } from '@/utils/date-utils';
 import { BookingTable } from '@/components/admin/BookingTable';
 import { AgendaHeader } from '@/components/admin/AgendaHeader';
@@ -148,11 +149,7 @@ const isHoliday = (date: Date) => {
 };
 
 const isAllowedDay = (date: Date) => {
-  if (isToday(date)) return true;
-  const day = date.getDay();
-  // 0: Dom, 1: Seg, 5: Sex, 6: Sab
-  const isOperating = day === 5 || day === 6 || day === 0 || day === 1;
-  return isOperating || isHoliday(date);
+  return isOperatingDay(date);
 };
 
 const syncKiosksForOrder = async (orderId: string) => {
@@ -497,6 +494,7 @@ export default function Admin() {
   const [isSyncingData, setIsSyncingData] = useState(false);
   const [clubMovementsCount, setClubMovementsCount] = useState(0);
   const [notificationsRefreshTrigger, setNotificationsRefreshTrigger] = useState(0);
+  useCatalogConfig();
 
   useEffect(() => {
     const handler = () => {
