@@ -2241,33 +2241,10 @@ function ChaleSelectorInner({
               : "border-emerald-600"
           )}
         >
-          {/* TOPO: Confirmação da Reserva + Botão para Expandir / Ler Termos */}
-          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-white/15 pb-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className={cn("w-5 h-5 shrink-0", chale.termsAccepted ? "text-emerald-400" : "text-amber-400")} />
-              <span className="text-xs sm:text-sm font-black text-white">
-                Confirmação da reserva
-              </span>
-              {chale.termsAccepted && (
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-black uppercase tracking-wider">
-                  ✓ Aceito
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsTermsExpanded(prev => !prev)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-1.5 rounded-full transition-all cursor-pointer shadow-xs"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              {isTermsExpanded ? 'Ocultar Termos Completos' : 'Ler Termos Completos'}
-            </button>
-          </div>
-
           {/* INFORMAÇÕES SOBRE ALIMENTAÇÃO E BEBIDAS (PRÓXIMO AOS TERMOS) */}
           <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-xs text-emerald-50 leading-relaxed space-y-1.5">
             <p className="font-semibold text-white">
-              O restaurante encerra o atendimento às 17h. Após esse horário, a alimentação pode ser feita via delivery ou saindo para jantar fora.
+              Nosso restaurante funciona até as 17h. Para o jantar, você pode pedir via delivery ou aproveitar para sair e jantar fora.
             </p>
             <ul className="space-y-0.5 text-[11.5px] text-emerald-100 font-medium">
               <li>• Não é servido jantar no local.</li>
@@ -2275,42 +2252,53 @@ function ChaleSelectorInner({
             </ul>
           </div>
 
-          {/* CHECKBOX E DECLARAÇÃO LEGAL (APENAS A LINHA DE ACEITE) */}
-          <label className="flex items-center gap-3 cursor-pointer select-none group py-1">
-            <input
-              type="checkbox"
-              checked={Boolean(chale.termsAccepted)}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                onUpdate({
-                  termsAccepted: checked,
-                  termsAcceptedAt: checked ? new Date().toISOString() : null,
-                  termsVersion: CHALE_TERMS_VERSION
-                });
-              }}
-              className="w-5 h-5 rounded-md border-2 border-amber-400 accent-amber-400 cursor-pointer shrink-0"
-            />
-            <p className="font-bold text-white text-xs sm:text-sm leading-snug group-hover:text-amber-200 transition-colors">
-              Li e aceito os{' '}
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setIsTermsExpanded(prev => !prev);
+          {/* CHECKBOX E DECLARAÇÃO LEGAL + BOTÃO LER TERMOS COMPLETOS AO LADO */}
+          <div className="flex items-center justify-between gap-3 flex-wrap py-1">
+            <label className="flex items-center gap-3 cursor-pointer select-none group flex-1 min-w-[240px]">
+              <input
+                type="checkbox"
+                checked={Boolean(chale.termsAccepted)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  onUpdate({
+                    termsAccepted: checked,
+                    termsAcceptedAt: checked ? new Date().toISOString() : null,
+                    termsVersion: CHALE_TERMS_VERSION
+                  });
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                className="w-5 h-5 rounded-md border-2 border-amber-400 accent-amber-400 cursor-pointer shrink-0"
+              />
+              <p className="font-bold text-white text-xs sm:text-sm leading-snug group-hover:text-amber-200 transition-colors">
+                Li e aceito os{' '}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
                     e.preventDefault();
                     setIsTermsExpanded(prev => !prev);
-                  }
-                }}
-                className="font-black text-amber-300 underline underline-offset-2 hover:text-amber-200 cursor-pointer"
-              >
-                Termos e Condições de Hospedagem do Balneário Lessa
-              </span>
-            </p>
-          </label>
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setIsTermsExpanded(prev => !prev);
+                    }
+                  }}
+                  className="font-black text-amber-300 underline underline-offset-2 hover:text-amber-200 cursor-pointer"
+                >
+                  Termos e Condições de Hospedagem do Balneário Lessa
+                </span>
+              </p>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setIsTermsExpanded(prev => !prev)}
+              className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-1.5 rounded-full transition-all cursor-pointer shadow-xs shrink-0"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              {isTermsExpanded ? 'Ocultar Termos Completos' : 'Ler Termos Completos'}
+            </button>
+          </div>
 
           {/* ABA EXPANSÍVEL: LEIA O TERMO COMPLETO (VISUALIZAÇÃO COMPLETA DIRETO NA PÁGINA) */}
           {isTermsExpanded && (
