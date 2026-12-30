@@ -2243,8 +2243,8 @@ function ChaleSelectorInner({
         >
           {/* INFORMAÇÕES SOBRE ALIMENTAÇÃO E BEBIDAS (PRÓXIMO AOS TERMOS) */}
           <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-xs text-emerald-50 leading-relaxed space-y-1.5">
-            <p className="font-semibold text-white">
-              Nosso restaurante funciona até as 17h. Para o jantar, você pode pedir via delivery ou aproveitar para sair e jantar fora.
+            <p className="font-semibold text-white text-[11.5px] sm:text-xs sm:whitespace-nowrap">
+              Restaurante aberto até as 17h. Para o jantar, peça via delivery ou saia para jantar fora.
             </p>
             <ul className="space-y-0.5 text-[11.5px] text-emerald-100 font-medium">
               <li>• Não é servido jantar no local.</li>
