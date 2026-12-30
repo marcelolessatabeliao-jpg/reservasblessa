@@ -653,6 +653,34 @@ export default function Voucher() {
                     </div>
                   )}
 
+                  {(order.order_items || []).some((item: any) => {
+                    const txt = `${item.product_id || ''} ${item.product_name || ''}`.toLowerCase();
+                    return txt.includes('quiosque') || txt.includes('kiosk');
+                  }) && (
+                    <div className="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 space-y-2.5 shadow-sm">
+                      <div className="flex items-center gap-2 border-b border-amber-200 pb-2">
+                        <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                        <span className="text-[11px] font-black uppercase tracking-wider text-red-900">
+                          Avisos e Proibições dos Quiosques
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div className="bg-red-100/80 border border-red-300 text-red-950 font-black p-2.5 rounded-xl flex items-start gap-2">
+                          <span className="text-red-700 shrink-0">✕</span>
+                          <span>Proibido levar quaisquer tipos de bebidas (adquiridas apenas no local).</span>
+                        </div>
+                        <div className="bg-red-100/80 border border-red-300 text-red-950 font-black p-2.5 rounded-xl flex items-start gap-2">
+                          <span className="text-red-700 shrink-0">✕</span>
+                          <span>Proibido levar ou utilizar quaisquer itens de vidro (permitido apenas plástico e descartáveis).</span>
+                        </div>
+                        <div className="bg-emerald-100/80 border border-emerald-300 text-emerald-950 font-black p-2.5 rounded-xl flex items-start gap-2 sm:col-span-2">
+                          <span className="text-emerald-700 shrink-0">✓</span>
+                          <span>É permitido levar todo tipo de alimento. Carvão por conta do cliente.</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Card 5: Comprovante de Aceite Eletrônico dos Termos de Hospedagem */}
                   <div className="bg-slate-950 text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400/70 space-y-2.5 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/15 pb-2.5">

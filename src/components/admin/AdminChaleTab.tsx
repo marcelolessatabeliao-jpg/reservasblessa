@@ -5591,14 +5591,16 @@ export function AdminChaleTab({
                           </td>
                         </tr>
                       )}
-                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
-                          CPF:
-                        </td>
-                        <td style={{ padding: '5px 0', color: '#fde047', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
-                          {voucherRes.cpf || '123.456.789-00'}
-                        </td>
-                      </tr>
+                      {voucherRes.cpf && !['123.456.789-00', '12345678900', '000.000.000-00', '00000000000'].includes(voucherRes.cpf.trim()) && (
+                        <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                          <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                            CPF:
+                          </td>
+                          <td style={{ padding: '5px 0', color: '#fde047', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                            {voucherRes.cpf}
+                          </td>
+                        </tr>
+                      )}
                       <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
                         <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
                           Telefone / WhatsApp:
@@ -5753,6 +5755,30 @@ export function AdminChaleTab({
                             <div style={{ color: '#fde047' }}>ℹ️ <strong>Check-in &amp; Day Use:</strong> {inclusions.quintaNotice}</div>
                           )}
                         </div>
+
+                        {(voucherRes.extraItems || []).some(ext => {
+                          const txt = (ext.name || '').toLowerCase();
+                          return txt.includes('quiosque') || txt.includes('kiosk');
+                        }) && (
+                          <div
+                            style={{
+                              backgroundColor: 'rgba(127, 29, 29, 0.45)',
+                              borderColor: 'rgba(248, 113, 113, 0.65)',
+                              borderWidth: '1px',
+                              borderStyle: 'solid',
+                              borderRadius: '0.75rem',
+                              padding: '0.625rem'
+                            }}
+                            className="space-y-1 text-[9.5px] leading-tight"
+                          >
+                            <div style={{ color: '#fca5a5' }} className="font-black uppercase tracking-wider text-[9px]">
+                              ⚠️ Avisos e Proibições dos Quiosques:
+                            </div>
+                            <p style={{ color: '#ffffff' }}>✕ <strong>Proibido bebidas:</strong> Proibido levar quaisquer tipos de bebidas (adquiridas apenas no local).</p>
+                            <p style={{ color: '#ffffff' }}>✕ <strong>Proibido vidro:</strong> Proibido levar ou utilizar quaisquer itens de vidro (permitido apenas plástico e descartáveis).</p>
+                            <p style={{ color: '#a7f3d0' }}>✓ <strong>Alimentos &amp; Carvão:</strong> É permitido levar todo tipo de alimento. Carvão por conta do cliente.</p>
+                          </div>
+                        )}
                       </>
                     );
                   })()}

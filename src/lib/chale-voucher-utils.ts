@@ -360,7 +360,7 @@ export function getLocalChaleOrdersForSearch(): any[] {
             confirmation_code: res.confirmationCode || `CHA-0${res.chaleId}`,
             customer_name: res.guestName || 'Hóspede Lessa',
             customer_phone: res.phone || '(69) 99341-2290',
-            customer_cpf: res.cpf || '123.456.789-00',
+            customer_cpf: res.cpf && !['123.456.789-00', '12345678900', '000.000.000-00', '00000000000'].includes(String(res.cpf).trim()) ? res.cpf : '',
             visit_date: res.checkInDate || '2026-11-06',
             total_amount: Number(res.totalPrice || 0),
             payment_method: res.paymentMethod || 'PIX',

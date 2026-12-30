@@ -738,6 +738,26 @@ export function VoucherShareDialog({
                           })()}
                         </tbody>
                       </table>
+
+                      {(booking.order_items || []).some((item: any) => {
+                        const txt = `${item.product_id || ''} ${item.product_name || ''}`.toLowerCase();
+                        return txt.includes('quiosque') || txt.includes('kiosk');
+                      }) && (
+                        <div style={{ marginTop: '14px', backgroundColor: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '12px', padding: '10px 14px', fontSize: '10px', color: '#7f1d1d', lineHeight: '15px' }}>
+                          <div style={{ fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#991b1b', marginBottom: '4px' }}>
+                            ⚠️ AVISOS E PROIBIÇÕES DOS QUIOSQUES
+                          </div>
+                          <div style={{ fontWeight: 700, marginBottom: '2px' }}>
+                            ✕ Proibido levar quaisquer tipos de bebidas (adquiridas apenas no local).
+                          </div>
+                          <div style={{ fontWeight: 700, marginBottom: '2px' }}>
+                            ✕ Proibido levar ou utilizar quaisquer itens de vidro (permitido apenas plástico e descartáveis).
+                          </div>
+                          <div style={{ fontWeight: 700, color: '#065f46' }}>
+                            ✓ É permitido levar todo tipo de alimento. Carvão por conta do cliente.
+                          </div>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 </tbody>
