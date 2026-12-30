@@ -1885,7 +1885,7 @@ function ChaleSelectorInner({
                             👶 Crianças neste Chalé (Filhos):
                           </span>
                           <span className="text-[9.5px] text-emerald-800 font-bold block mt-0.5">
-                            Valores por noite
+                            Valores por noite · Exclusivo para filhos dos hóspedes
                           </span>
                         </div>
 
@@ -2114,19 +2114,16 @@ function ChaleSelectorInner({
           })()}
         </div>
 
-        {/* AVISO IMPORTANTE SOBRE ADICIONAL DE CRIANÇAS */}
-        <div id="chale-guests-section" className="space-y-4 pt-3 border-t border-slate-100">
-          {/* AVISO IMPORTANTE: OCUPANDO TODA A LARGURA (FULL WIDTH) ABAIXO DOS CHALÉS */}
-          <div className="w-full bg-amber-50/90 border-2 border-amber-300 p-3.5 sm:p-4 rounded-2xl flex items-start gap-3 text-xs text-amber-950 leading-relaxed shadow-xs mt-1">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-black block uppercase text-xs text-amber-900 tracking-wider mb-0.5">
-                ⚠️ Importante sobre Adicional de Crianças:
-              </span>
-              <span className="font-bold">
-                O adicional de crianças é exclusivo e permitido apenas para filhos dos hóspedes
-              </span>
-            </div>
+        {/* INFORMAÇÕES SUTIS SOBRE ALIMENTAÇÃO / JANTAR */}
+        <div id="chale-guests-section" className="pt-2 border-t border-slate-100">
+          <div className="w-full bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5 rounded-xl text-[11.5px] text-slate-600 leading-relaxed space-y-1">
+            <p>
+              A partir das 17h o restaurante fecha, para alimentação após esse horário apenas via delivery ou pode sair para jantar fora.
+            </p>
+            <ul className="space-y-0.5 pl-1 text-[11px] text-slate-500">
+              <li>- Não é servido jantar</li>
+              <li>- Não é permitido consumo de bebidas alcoólicas</li>
+            </ul>
           </div>
         </div>
 

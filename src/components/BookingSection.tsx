@@ -9,7 +9,7 @@ import { ChaleSelector } from '@/components/booking/ChaleSelector';
 import { CampingSelector } from '@/components/booking/CampingSelector';
 import { BookingOverview } from '@/components/booking/BookingOverview';
 import { QuadSelector } from '@/components/booking/QuadSelector';
-import { formatCurrency, isOperatingDay, getOperatingDaysLabel } from '@/lib/booking-types';
+import { formatCurrency, isOperatingDay, getOperatingDaysLabel, isTemporaryOpenAllDays } from '@/lib/booking-types';
 import { getParkClosedDates } from '@/lib/booking-service';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -899,20 +899,8 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
 
                 {modalidade === 'hospedagem' && (
                   <div className="space-y-2.5 pt-1">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                          <Crown className="w-4 h-4 text-amber-400" /> Modalidade Hospedagem em Chalés:
-                        </span>
-                        <button
-                          onClick={() => handleRequestSwitch('dayuse')}
-                          className="text-[10px] text-emerald-200/90 hover:text-white flex items-center gap-1 underline underline-offset-2"
-                        >
-                          <RefreshCw className="w-3 h-3" /> Mudar para Day Use
-                        </button>
-                      </div>
-
-                      <div className="w-full sm:w-auto grid grid-cols-4 sm:flex items-center gap-1 sm:gap-2">
+                    <div className="flex items-center justify-center">
+                      <div className="w-full sm:w-auto grid grid-cols-4 sm:flex items-center justify-center gap-1 sm:gap-2">
                         <button
                           onClick={() => setHospedagemTab('chales')}
                           className={cn(
@@ -993,7 +981,9 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="text-[10.5px] sm:text-[11px] leading-tight">
                           <span className="font-black text-white block">Café Incluso</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">Das 7h às 10h (Sex-Dom)</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
+                            Das 7h às 10h ({isTemporaryOpenAllDays() ? 'Todos os dias' : 'Sex-Dom'})
+                          </span>
                         </div>
                       </div>
 
@@ -1001,7 +991,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <Users className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="text-[10.5px] sm:text-[11px] leading-tight">
                           <span className="font-black text-white block">Capacidade</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">Até 2 adultos/chalé</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">2 adultos e 2 crianças</span>
                         </div>
                       </div>
 
@@ -1009,7 +999,9 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="text-[10.5px] sm:text-[11px] leading-tight">
                           <span className="font-black text-white block">Day Use Incluso</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">Sex a Dom até 17h</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
+                            {isTemporaryOpenAllDays() ? 'Todos os dias' : 'Sex a Dom'} até 17h
+                          </span>
                         </div>
                       </div>
                     </div>
