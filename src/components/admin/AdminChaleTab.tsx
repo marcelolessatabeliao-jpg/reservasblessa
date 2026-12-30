@@ -126,7 +126,7 @@ export interface ChaleReservation {
   children: number;
   adultNames?: string[];
   childNames?: { name: string; ageLabel: string; ageGroup?: 'under11' | '12plus' }[];
-  extraItems?: { name: string; quantity: number; price: number; timeSlot?: string }[];
+  extraItems?: { name: string; quantity: number; price: number; timeSlot?: string; usageDate?: string }[];
   grossPrice?: number;
   discountAmount?: number;
   totalPrice: number;
@@ -558,8 +558,28 @@ export function AdminChaleTab({
     id: string;
     type: 'individual' | 'dupla';
     timeSlot: string;
+    usageDate: string;
     quantity: number;
   }[]>([]);
+
+  const stayDaysList = useMemo(() => {
+    if (!formCheckInDate) return [];
+    try {
+      const start = parseISO(formCheckInDate);
+      const end = formCheckOutDate ? parseISO(formCheckOutDate) : start;
+      const totalDays = Math.max(0, Math.min(30, differenceInCalendarDays(end, start)));
+      const list: { value: string; label: string }[] = [];
+      for (let i = 0; i <= totalDays; i++) {
+        const d = addDays(start, i);
+        const val = format(d, 'yyyy-MM-dd');
+        const lbl = format(d, "dd/MM (EEE)", { locale: ptBR });
+        list.push({ value: val, label: lbl });
+      }
+      return list;
+    } catch {
+      return [{ value: formCheckInDate, label: formCheckInDate }];
+    }
+  }, [formCheckInDate, formCheckOutDate]);
   const [extraQuadPriceMode, setExtraQuadPriceMode] = useState<'regular' | 'black'>('regular');
   const [extraPescaQty, setExtraPescaQty] = useState<number>(0);
   const [extraSabaoQty, setExtraSabaoQty] = useState<number>(0);
@@ -959,7 +979,7 @@ export function AdminChaleTab({
           const cOutDate = meta.check_out_date || cInDate;
 
           // Extrair itens adicionais deste mesmo pedido (pesca esportiva, futebol de sabão, quiosques, quadriciclos, etc.)
-          const orderExtraItems: { name: string; quantity: number; price: number; timeSlot?: string }[] = [];
+          const orderExtraItems: { name: string; quantity: number; price: number; timeSlot?: string; usageDate?: string }[] = [];
           items.forEach((otherIt: any) => {
             const otherProd = (otherIt.product_id || otherIt.product_name || '').toLowerCase();
             if (!otherProd.includes('chalé') && !otherProd.includes('chale') && !otherProd.includes('hospedagem')) {
@@ -968,7 +988,8 @@ export function AdminChaleTab({
                 name: otherIt.product_name || otherIt.product_id,
                 quantity: Number(otherIt.quantity || 1),
                 price: Number((otherIt.unit_price ?? 0) * (otherIt.quantity || 1)),
-                timeSlot: oMeta?.time || oMeta?.time_slot
+                timeSlot: oMeta?.time || oMeta?.time_slot,
+                usageDate: oMeta?.usage_date || oMeta?.date || undefined
               });
             }
           });
@@ -1657,7 +1678,7 @@ export function AdminChaleTab({
     // Mapear itens extras existentes na reserva
     let foundKioskType: 'none' | 'familiar' | 'menor' | 'maior' = 'none';
     let foundKioskNum = 1;
-    const foundQuads: { id: string; type: 'individual' | 'dupla'; timeSlot: string; quantity: number }[] = [];
+    const foundQuads: { id: string; type: 'individual' | 'dupla'; timeSlot: string; usageDate: string; quantity: number }[] = [];
     let foundPesca = 0;
     let foundSabao = 0;
 
@@ -1674,6 +1695,7 @@ export function AdminChaleTab({
           id: `quad-edit-${extIdx}-${Date.now()}`,
           type: low.includes('dupla') ? 'dupla' : 'individual',
           timeSlot: ext.timeSlot || '10:00',
+          usageDate: ext.usageDate || reservation.checkInDate,
           quantity: ext.quantity || 1
         });
       } else if (low.includes('pesca')) {
@@ -1710,7 +1732,7 @@ export function AdminChaleTab({
       ageGroup: k.ageGroup
     }));
 
-    const extraItems: { name: string; quantity: number; price: number; timeSlot?: string }[] = [];
+    const extraItems: { name: string; quantity: number; price: number; timeSlot?: string; usageDate?: string }[] = [];
     if (extraKioskType !== 'none') {
       extraItems.push({
         name: `Quiosque ${String(extraKioskNumber).padStart(2, '0')} (${KIOSK_INFO[extraKioskType].label})`,
@@ -1733,7 +1755,8 @@ export function AdminChaleTab({
           name: `Passeio de Quadriciclo (${q.type === 'dupla' ? 'Dupla' : 'Individual'})`,
           quantity: q.quantity,
           price: itemNet,
-          timeSlot: q.timeSlot
+          timeSlot: q.timeSlot,
+          usageDate: q.usageDate || formCheckInDate
         });
       });
     if (extraPescaQty > 0) {
@@ -1872,12 +1895,20 @@ export function AdminChaleTab({
       (res.extraItems || []).forEach(ext => {
         const qty = Math.max(1, Number(ext.quantity || 1));
         const totalExtPrice = Number(ext.price || 0);
+        const extMeta: Record<string, any> = {};
+        if (ext.timeSlot) {
+          extMeta.time_slot = ext.timeSlot;
+          extMeta.time = ext.timeSlot;
+        }
+        if (ext.usageDate) {
+          extMeta.usage_date = ext.usageDate;
+        }
         itemsPayload.push({
           order_id: createdOrderId,
           product_id: ext.name,
           quantity: qty,
           unit_price: Math.round((totalExtPrice / qty) * 100) / 100,
-          metadata: ext.timeSlot ? { time_slot: ext.timeSlot, time: ext.timeSlot } : {}
+          metadata: extMeta
         });
 
         const low = (ext.name || '').toLowerCase();
@@ -1885,7 +1916,7 @@ export function AdminChaleTab({
           quadInserts.push({
             order_id: createdOrderId,
             quad_type: low.includes('dupla') ? 'dupla' : 'individual',
-            reservation_date: res.checkInDate,
+            reservation_date: ext.usageDate || res.checkInDate,
             time_slot: ext.timeSlot || '10:00',
             quantity: qty,
             price: totalExtPrice,
@@ -4657,7 +4688,10 @@ export function AdminChaleTab({
                       {selectedOriginalReservation.extraItems.map((ext, i) => (
                         <div key={i} className="flex items-center justify-between bg-black/20 px-2.5 py-1.5 rounded-lg border border-white/5 text-xs">
                           <span className="font-bold text-white">
-                            • {ext.quantity}x {ext.name}{ext.timeSlot ? ` (Horário: ${ext.timeSlot})` : ''}
+                            • {ext.quantity}x {ext.name}
+                            {(ext.usageDate || ext.timeSlot) && (
+                              <> ({ext.usageDate ? `Dia ${format(parseISO(ext.usageDate), 'dd/MM')}` : ''}{ext.usageDate && ext.timeSlot ? ' • ' : ''}{ext.timeSlot ? `Horário: ${ext.timeSlot}` : ''})</>
+                            )}
                           </span>
                           <span className="font-black text-amber-300">{formatCurrency(ext.price)}</span>
                         </div>
@@ -5207,6 +5241,7 @@ export function AdminChaleTab({
                             id: `quad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                             type: 'individual',
                             timeSlot: '10:00',
+                            usageDate: formCheckInDate || stayDaysList[0]?.value || '',
                             quantity: 1
                           }
                         ]);
@@ -5233,6 +5268,7 @@ export function AdminChaleTab({
                             id: `quad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                             type: 'dupla',
                             timeSlot: '10:00',
+                            usageDate: formCheckInDate || stayDaysList[0]?.value || '',
                             quantity: 1
                           }
                         ]);
@@ -5266,18 +5302,33 @@ export function AdminChaleTab({
                                   setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, type: nextType } : it));
                                   setFormCustomPriceOverride(null);
                                 }}
-                                className="flex-1 h-8 px-2 rounded-lg border border-amber-300 bg-white font-bold text-[11px] text-slate-900"
+                                className="flex-1 min-w-[92px] h-8 px-1.5 rounded-lg border border-amber-300 bg-white font-bold text-[11px] text-slate-900"
                               >
                                 <option value="individual">Individual</option>
                                 <option value="dupla">De Dupla</option>
                               </select>
+                              {stayDaysList.length > 0 && (
+                                <select
+                                  value={qItem.usageDate || formCheckInDate}
+                                  onChange={(e) => {
+                                    const nextDay = e.target.value;
+                                    setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, usageDate: nextDay } : it));
+                                  }}
+                                  title="Dia de uso do quadriciclo"
+                                  className="w-28 h-8 px-1.5 rounded-lg border border-amber-300 bg-white font-bold text-[11px] text-slate-900"
+                                >
+                                  {stayDaysList.map(d => (
+                                    <option key={d.value} value={d.value}>{d.label}</option>
+                                  ))}
+                                </select>
+                              )}
                               <select
                                 value={qItem.timeSlot}
                                 onChange={(e) => {
                                   const nextTime = e.target.value;
                                   setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, timeSlot: nextTime } : it));
                                 }}
-                                className="w-20 h-8 px-1.5 rounded-lg border border-amber-300 bg-white font-black text-[11px] text-slate-950"
+                                className="w-[70px] h-8 px-1 rounded-lg border border-amber-300 bg-white font-black text-[11px] text-slate-950"
                               >
                                 {QUAD_TIMES.map(t => (
                                   <option key={t} value={t}>{t}</option>
@@ -5743,7 +5794,10 @@ export function AdminChaleTab({
                           {voucherRes.extraItems.map((ext, i) => (
                             <tr key={i} style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}>
                               <td style={{ padding: '3px 6px', color: '#fde047', fontSize: '10.5px', fontWeight: 700 }}>
-                                • {ext.quantity}x {ext.name}{ext.timeSlot ? ` (Horário: ${ext.timeSlot})` : ''}
+                                • {ext.quantity}x {ext.name}
+                                {(ext.usageDate || ext.timeSlot) && (
+                                  <> ({ext.usageDate ? `Dia ${format(parseISO(ext.usageDate), 'dd/MM')}` : ''}{ext.usageDate && ext.timeSlot ? ' • ' : ''}{ext.timeSlot ? `Horário: ${ext.timeSlot}` : ''})</>
+                                )}
                               </td>
                               <td style={{ padding: '3px 6px', color: '#ffffff', fontSize: '10.5px', fontWeight: 900, textAlign: 'right', whiteSpace: 'nowrap' }}>
                                 {formatCurrency(ext.price)}
