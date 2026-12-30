@@ -186,12 +186,53 @@ export default function Voucher() {
         const buttonsArea = voucherRef.current.querySelector('.voucher-buttons') as HTMLElement;
         if (buttonsArea) buttonsArea.style.display = 'none';
 
+        let activeQr = qrBase64;
+        if (!activeQr && voucherDisplayCode) {
+          try {
+            activeQr = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${voucherDisplayCode}`, 288);
+            if (activeQr) setQrBase64(activeQr);
+          } catch {}
+        }
+
         const canvas = await html2canvas(voucherRef.current, {
           backgroundColor: '#ffffff',
           scale: 2,
           useCORS: true,
           logging: false,
         });
+
+        // Garantia absoluta: desenha o QR Code nítido diretamente no canvas final
+        if (activeQr && voucherRef.current) {
+          const qrImgEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-img="true"]');
+          const qrBoxEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-box="true"]');
+          const rootRect = voucherRef.current.getBoundingClientRect();
+          const targetRect = qrImgEl?.getBoundingClientRect() || qrBoxEl?.getBoundingClientRect();
+          if (rootRect.width > 0 && rootRect.height > 0 && targetRect && targetRect.width > 0 && targetRect.height > 0) {
+            const scaleX = canvas.width / rootRect.width;
+            const scaleY = canvas.height / rootRect.height;
+            const inset = qrImgEl ? 0 : 12;
+            const drawX = Math.round((targetRect.left - rootRect.left + inset) * scaleX);
+            const drawY = Math.round((targetRect.top - rootRect.top + inset) * scaleY);
+            const drawW = Math.round((targetRect.width - inset * 2) * scaleX);
+            const drawH = Math.round((targetRect.height - inset * 2) * scaleY);
+
+            await new Promise<void>((resolve) => {
+              const imgObj = new Image();
+              imgObj.onload = () => {
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  ctx.imageSmoothingEnabled = false;
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(drawX, drawY, drawW, drawH);
+                  ctx.drawImage(imgObj, drawX, drawY, drawW, drawH);
+                }
+                resolve();
+              };
+              imgObj.onerror = () => resolve();
+              imgObj.src = activeQr;
+            });
+          }
+        }
 
         if (buttonsArea) buttonsArea.style.display = 'flex';
 
@@ -282,8 +323,9 @@ export default function Voucher() {
             <div className="lg:col-span-4 flex flex-col space-y-4">
               {/* QR Code Box */}
               <div className="bg-slate-50 border-2 border-slate-200/80 rounded-3xl p-4 flex flex-col items-center justify-center text-center shadow-sm">
-                <div className="p-2.5 bg-white border-2 border-emerald-950/10 rounded-2xl shadow-sm mb-2.5">
+                <div data-h2c-qr-box="true" className="p-2.5 bg-white border-2 border-emerald-950/10 rounded-2xl shadow-sm mb-2.5">
                   <img
+                    data-h2c-qr-img="true"
                     src={qrBase64 || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://balneariolessa.com.br/voucher/${voucherDisplayCode}`}
                     alt="QR Code"
                     className="w-32 h-32 md:w-36 md:h-36"

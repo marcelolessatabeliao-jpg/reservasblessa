@@ -235,6 +235,46 @@ export function VoucherShareDialog({
             }
           },
         });
+
+        // Garantia absoluta: desenha o QR Code nítido diretamente no canvas final dentro da caixa branca
+        if (!activeQr) {
+          try {
+            const fallbackCode = code || booking?.confirmation_code || booking?.id?.replace(/-/g, '').slice(0, 8).toUpperCase() || 'VOUCHER';
+            activeQr = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${fallbackCode}`, 288);
+          } catch {}
+        }
+        if (activeQr && voucherRef.current) {
+          const qrBoxEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-box="true"]');
+          const qrImgEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-img="true"]');
+          const rootRect = voucherRef.current.getBoundingClientRect();
+          const targetRect = qrImgEl?.getBoundingClientRect() || qrBoxEl?.getBoundingClientRect();
+          if (rootRect.width > 0 && rootRect.height > 0 && targetRect && targetRect.width > 0 && targetRect.height > 0) {
+            const scaleX = canvas.width / rootRect.width;
+            const scaleY = canvas.height / rootRect.height;
+            const inset = qrImgEl ? 0 : 12;
+            const drawX = Math.round((targetRect.left - rootRect.left + inset) * scaleX);
+            const drawY = Math.round((targetRect.top - rootRect.top + inset) * scaleY);
+            const drawW = Math.round((targetRect.width - inset * 2) * scaleX);
+            const drawH = Math.round((targetRect.height - inset * 2) * scaleY);
+
+            await new Promise<void>((resolve) => {
+              const imgObj = new Image();
+              imgObj.onload = () => {
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  ctx.imageSmoothingEnabled = false;
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(drawX, drawY, drawW, drawH);
+                  ctx.drawImage(imgObj, drawX, drawY, drawW, drawH);
+                }
+                resolve();
+              };
+              imgObj.onerror = () => resolve();
+              imgObj.src = activeQr;
+            });
+          }
+        }
+
         const dataUrl = canvas.toDataURL('image/png');
         const blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((b) => {
@@ -474,18 +514,25 @@ export function VoucherShareDialog({
                         }}
                       >
                         <div
+                          data-h2c-qr-box="true"
                           style={{
-                            display: 'inline-block',
+                            display: 'block',
+                            width: '168px',
+                            height: '168px',
+                            margin: '0 auto 12px auto',
                             padding: '10px',
                             backgroundColor: '#ffffff',
                             borderRadius: '16px',
                             border: '2px solid #e2e8f0',
-                            marginBottom: '12px',
+                            boxSizing: 'border-box',
                           }}
                         >
                           {qrBase64 ? (
                             <img
+                              data-h2c-qr-img="true"
                               src={qrBase64}
+                              width={144}
+                              height={144}
                               alt="QR Code"
                               style={{ width: '144px', height: '144px', display: 'block' }}
                             />
