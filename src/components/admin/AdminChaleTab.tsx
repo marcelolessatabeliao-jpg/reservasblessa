@@ -595,7 +595,7 @@ export function AdminChaleTab({
 
   useEffect(() => {
     const code = voucherRes?.confirmationCode || 'CHA-OK';
-    generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 160)
+    generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 256)
       .then(setVoucherQrDataUrl)
       .catch(() => setVoucherQrDataUrl(''));
   }, [voucherRes?.confirmationCode]);
@@ -2434,7 +2434,41 @@ export function AdminChaleTab({
     if (!voucherPrintRef.current) return;
     setIsGeneratingVoucherImage(true);
     try {
-      await new Promise(r => setTimeout(r, 100));
+      const code = voucherRes?.confirmationCode || 'CHA-OK';
+      let activeQr = voucherQrDataUrl;
+      if (!activeQr) {
+        try {
+          activeQr = await generateQrDataUrl(`https://balneariolessa.com.br/voucher/${code}`, 256);
+          if (activeQr) {
+            setVoucherQrDataUrl(activeQr);
+            await new Promise((r) => setTimeout(r, 80));
+          }
+        } catch (qrErr) {
+          console.warn('Falha ao gerar QR Code local do chalé:', qrErr);
+        }
+      }
+
+      // Garante que a imagem do QR já esteja decodificada antes da captura
+      const liveImgs = Array.from(voucherPrintRef.current.querySelectorAll('img'));
+      await Promise.all(
+        liveImgs.map(async (img) => {
+          if (!img.complete) {
+            await new Promise<void>((resolve) => {
+              const t = setTimeout(resolve, 400);
+              img.onload = () => { clearTimeout(t); resolve(); };
+              img.onerror = () => { clearTimeout(t); resolve(); };
+            });
+          }
+          if (typeof img.decode === 'function') {
+            await Promise.race([
+              img.decode().catch(() => {}),
+              new Promise<void>((r) => setTimeout(r, 300)),
+            ]);
+          }
+        })
+      );
+
+      await new Promise(r => setTimeout(r, 80));
       const canvas = await html2canvas(voucherPrintRef.current, {
         backgroundColor: '#022112',
         scale: 3,
@@ -2455,8 +2489,47 @@ export function AdminChaleTab({
             el.style.paddingBottom = '11px';
             el.style.lineHeight = '13px';
           });
+          if (activeQr) {
+            const qrImg = clonedDoc.querySelector<HTMLImageElement>('[data-h2c-qr-img="true"]');
+            if (qrImg) qrImg.src = activeQr;
+          }
         },
       });
+
+      // Garantia absoluta: desenha o QR Code nítido diretamente no canvas final dentro da caixa branca
+      if (activeQr && voucherPrintRef.current) {
+        const qrBoxEl = voucherPrintRef.current.querySelector<HTMLElement>('[data-h2c-qr-box="true"]');
+        if (qrBoxEl) {
+          const rootRect = voucherPrintRef.current.getBoundingClientRect();
+          const boxRect = qrBoxEl.getBoundingClientRect();
+          if (rootRect.width > 0 && rootRect.height > 0 && boxRect.width > 0 && boxRect.height > 0) {
+            const scaleX = canvas.width / rootRect.width;
+            const scaleY = canvas.height / rootRect.height;
+            const pad = 6;
+            const drawX = Math.round((boxRect.left - rootRect.left + pad) * scaleX);
+            const drawY = Math.round((boxRect.top - rootRect.top + pad) * scaleY);
+            const drawW = Math.round((boxRect.width - pad * 2) * scaleX);
+            const drawH = Math.round((boxRect.height - pad * 2) * scaleY);
+
+            await new Promise<void>((resolve) => {
+              const qrImgObj = new Image();
+              qrImgObj.onload = () => {
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  ctx.imageSmoothingEnabled = false;
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(drawX, drawY, drawW, drawH);
+                  ctx.drawImage(qrImgObj, drawX, drawY, drawW, drawH);
+                }
+                resolve();
+              };
+              qrImgObj.onerror = () => resolve();
+              qrImgObj.src = activeQr;
+            });
+          }
+        }
+      }
+
       const dataUrl = canvas.toDataURL('image/png');
       setVoucherImageGenerated(dataUrl);
 
@@ -5722,8 +5795,10 @@ export function AdminChaleTab({
                       </td>
                       <td style={{ verticalAlign: 'middle', textAlign: 'right', width: '92px' }}>
                         <div
+                          data-h2c-qr-box="true"
                           style={{
-                            display: 'inline-block',
+                            display: 'block',
+                            marginLeft: 'auto',
                             backgroundColor: '#ffffff',
                             padding: '6px',
                             borderRadius: '12px',
@@ -5735,7 +5810,10 @@ export function AdminChaleTab({
                         >
                           {voucherQrDataUrl ? (
                             <img
+                              data-h2c-qr-img="true"
                               src={voucherQrDataUrl}
+                              width={72}
+                              height={72}
                               alt="QR Code do Voucher"
                               style={{ width: '72px', height: '72px', display: 'block' }}
                             />
