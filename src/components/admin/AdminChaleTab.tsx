@@ -2118,6 +2118,70 @@ export function AdminChaleTab({
                 .update({ metadata: nextMeta })
                 .eq('id', targetItem.id);
             }
+
+            // Sincronizar itens extras (quadriciclos com dia/horário, quiosques, pesca, etc.) e quad_reservations
+            const nonChaleItemIds = orderItems
+              .filter((it: any) => {
+                const p = String(it.product_id || '').toLowerCase();
+                return !p.includes('chalé') && !p.includes('chale') && !p.includes('hospedagem');
+              })
+              .map((it: any) => it.id);
+
+            if (nonChaleItemIds.length > 0) {
+              await (supabase as any)
+                .from('order_items')
+                .delete()
+                .in('id', nonChaleItemIds);
+            }
+
+            const extraPayloads: any[] = [];
+            const quadInserts: any[] = [];
+            (built.extraItems || []).forEach(ext => {
+              const qty = Math.max(1, Number(ext.quantity || 1));
+              const totalExtPrice = Number(ext.price || 0);
+              const extMeta: Record<string, any> = {};
+              if (ext.timeSlot) {
+                extMeta.time_slot = ext.timeSlot;
+                extMeta.time = ext.timeSlot;
+              }
+              if (ext.usageDate) {
+                extMeta.usage_date = ext.usageDate;
+              }
+              extraPayloads.push({
+                order_id: targetOrderId,
+                product_id: ext.name,
+                quantity: qty,
+                unit_price: Math.round((totalExtPrice / qty) * 100) / 100,
+                metadata: extMeta
+              });
+
+              const low = (ext.name || '').toLowerCase();
+              if (low.includes('quad')) {
+                quadInserts.push({
+                  order_id: targetOrderId,
+                  quad_type: low.includes('dupla') ? 'dupla' : 'individual',
+                  reservation_date: ext.usageDate || built.checkInDate,
+                  time_slot: ext.timeSlot || '10:00',
+                  quantity: qty,
+                  price: totalExtPrice,
+                  customer_name: built.guestName,
+                  notes: `Reserva interna Chalé ${String(built.chaleId).padStart(2, '0')} (${built.confirmationCode || targetOrderId.slice(0, 8).toUpperCase()})`
+                });
+              }
+            });
+
+            if (extraPayloads.length > 0) {
+              await (supabase as any).from('order_items').insert(extraPayloads);
+            }
+
+            await (supabase as any)
+              .from('quad_reservations')
+              .delete()
+              .eq('order_id', targetOrderId);
+
+            if (quadInserts.length > 0) {
+              await (supabase as any).from('quad_reservations').insert(quadInserts);
+            }
           }
         } catch (e) {
           console.error('Erro ao atualizar pedido de chalé:', e);
