@@ -1189,33 +1189,127 @@ export function AdminCatalogPanel() {
               size="sm"
               variant="outline"
               onClick={() =>
-                setDraft((prev) => ({
-                  ...prev,
-                  chales: { ...prev.chales, activeUnitsCount: Math.max(1, prev.chales.activeUnitsCount - 1) },
-                }))
+                setDraft((prev) => {
+                  const nextCount = Math.max(1, prev.chales.activeUnitsCount - 1);
+                  const nextIds = Array.from({ length: nextCount }, (_, i) => i + 1);
+                  return {
+                    ...prev,
+                    chales: { ...prev.chales, activeUnitsCount: nextCount, enabledChaleIds: nextIds },
+                  };
+                })
               }
               className="h-7 w-7 p-0 rounded-lg bg-white"
             >
               <Minus className="w-3 h-3" />
             </Button>
-            <span className="w-7 text-center font-black text-base text-purple-950">{draft.chales.activeUnitsCount}</span>
+            <span className="w-7 text-center font-black text-base text-purple-950">
+              {Array.isArray(draft.chales.enabledChaleIds) ? draft.chales.enabledChaleIds.length : draft.chales.activeUnitsCount}
+            </span>
             <Button
               type="button"
               size="sm"
               variant="outline"
               onClick={() =>
-                setDraft((prev) => ({
-                  ...prev,
-                  chales: { ...prev.chales, activeUnitsCount: Math.min(18, prev.chales.activeUnitsCount + 1) },
-                }))
+                setDraft((prev) => {
+                  const nextCount = Math.min(18, prev.chales.activeUnitsCount + 1);
+                  const nextIds = Array.from({ length: nextCount }, (_, i) => i + 1);
+                  return {
+                    ...prev,
+                    chales: { ...prev.chales, activeUnitsCount: nextCount, enabledChaleIds: nextIds },
+                  };
+                })
               }
               className="h-7 w-7 p-0 rounded-lg bg-white"
             >
               <Plus className="w-3 h-3" />
             </Button>
-            <span className="text-[10px] font-bold text-purple-700">(01 a {String(draft.chales.activeUnitsCount).padStart(2, '0')})</span>
+            <span className="text-[10px] font-bold text-purple-700">
+              ({Array.isArray(draft.chales.enabledChaleIds) ? `${draft.chales.enabledChaleIds.length} ativo(s)` : `01 a ${String(draft.chales.activeUnitsCount).padStart(2, '0')}`})
+            </span>
           </div>
         </div>
+
+        {/* Seleção individual por chalé (01 a 18) */}
+        {(() => {
+          const activeIds = Array.isArray(draft.chales.enabledChaleIds)
+            ? draft.chales.enabledChaleIds
+            : Array.from({ length: draft.chales.activeUnitsCount }, (_, i) => i + 1);
+          const toggleUnit = (id: number) => {
+            setDraft((prev) => {
+              const cur = Array.isArray(prev.chales.enabledChaleIds)
+                ? prev.chales.enabledChaleIds
+                : Array.from({ length: prev.chales.activeUnitsCount }, (_, i) => i + 1);
+              const exists = cur.includes(id);
+              const nextIds = exists
+                ? cur.filter((x) => x !== id)
+                : [...cur, id].sort((a, b) => a - b);
+              return {
+                ...prev,
+                chales: {
+                  ...prev.chales,
+                  enabledChaleIds: nextIds,
+                  activeUnitsCount: nextIds.length,
+                },
+              };
+            });
+          };
+          return (
+            <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase text-slate-800">
+                  Escolha especificamente quais chalés ficam disponíveis para reserva:
+                </span>
+                <span className="text-[10px] font-bold text-slate-500">
+                  Verde = Liberado · Cinza = Bloqueado/Indisponível (clique em Salvar Alterações)
+                </span>
+              </div>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase text-slate-500 mr-1">Alvenaria (01–06):</span>
+                  {[1, 2, 3, 4, 5, 6].map((id) => {
+                    const active = activeIds.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleUnit(id)}
+                        className={cn(
+                          'px-2.5 py-1.5 rounded-lg text-[11px] font-black border transition-all cursor-pointer',
+                          active
+                            ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                            : 'bg-white text-slate-500 border-slate-300 hover:border-slate-400'
+                        )}
+                      >
+                        CH {String(id).padStart(2, '0')}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase text-amber-700 mr-1">Harmonia (07–18):</span>
+                  {[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((id) => {
+                    const active = activeIds.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleUnit(id)}
+                        className={cn(
+                          'px-2.5 py-1.5 rounded-lg text-[11px] font-black border transition-all cursor-pointer',
+                          active
+                            ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                            : 'bg-white text-slate-500 border-slate-300 hover:border-slate-400'
+                        )}
+                      >
+                        CH {String(id).padStart(2, '0')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-bold text-slate-500">

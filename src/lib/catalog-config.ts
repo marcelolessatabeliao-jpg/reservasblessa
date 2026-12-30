@@ -50,7 +50,8 @@ export interface AdditionalsRatesConfig {
 }
 
 export interface ChaleRatesConfig {
-  activeUnitsCount: number; // 1..12 (habilita Chalés 01..N e bloqueia N+1..12)
+  activeUnitsCount: number; // 1..18 (habilita Chalés 01..N e bloqueia N+1..18)
+  enabledChaleIds?: number[]; // Lista explícita de chalés liberados (01..18) para seleção individual
   mondayIndividual?: number;
   mondayCasal?: number;
   tuesdayIndividual?: number;
@@ -358,9 +359,14 @@ export async function saveCatalogConfig(next: CatalogConfig): Promise<CatalogCon
   await updateGlobalSetting('total_quads', normalized.quads.totalUnits);
   await saveParkClosedDates(normalized.blockedDates || []);
 
+  const enabledSet = Array.isArray(normalized.chales.enabledChaleIds)
+    ? new Set(normalized.chales.enabledChaleIds.map(Number).filter((n) => n >= 1 && n <= 18))
+    : null;
   const disabledChaleIds: number[] = [];
-  for (let id = normalized.chales.activeUnitsCount + 1; id <= 18; id += 1) {
-    disabledChaleIds.push(id);
+  for (let id = 1; id <= 18; id += 1) {
+    if (enabledSet ? !enabledSet.has(id) : id > normalized.chales.activeUnitsCount) {
+      disabledChaleIds.push(id);
+    }
   }
   await updateGlobalSetting('disabled_chale_ids', disabledChaleIds);
 
