@@ -548,7 +548,7 @@ export function BookingDetail({ booking, onRemoveItem, onRemoveReceipt, onRefres
                           <div key={unit.chaleId} className="space-y-1">
                             {isMultiUnit && (
                               <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-black/25 px-2.5 py-1 rounded-md border border-white/10 flex items-center justify-between">
-                                <span>🏡 Chalé {String(unit.chaleId).padStart(2, '0')} — {unit.occupancyType === 'individual' ? 'Individual (1 Adulto)' : 'Casal (2 Adultos)'}</span>
+                                <span>🏡 {formatChaleIdsLabel([unit.chaleId])} — {unit.occupancyType === 'individual' ? 'Individual (1 Adulto)' : 'Casal (2 Adultos)'}</span>
                                 <span>{unit.adults} ad.{unit.children > 0 ? ` + ${unit.children} cri.` : ''}</span>
                               </div>
                             )}

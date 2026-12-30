@@ -69,11 +69,11 @@ export function formatChaleModelLabel(chaleIds: number[]): string {
 export function formatChaleIdsLabel(chaleIds: number[], compact = false): string {
   const clean = Array.from(new Set((chaleIds || []).map(Number).filter((n) => Number.isFinite(n) && n > 0)));
   if (clean.length === 0) return 'Chalé 01';
-  const padded = clean.map((id) => String(id).padStart(2, '0'));
-  if (padded.length === 1) return `Chalé ${padded[0]}`;
-  if (compact) return `Chalés ${padded.join(', ')}`;
-  if (padded.length === 2) return `Chalés ${padded[0]} e ${padded[1]}`;
-  return `Chalés ${padded.slice(0, -1).join(', ')} e ${padded[padded.length - 1]}`;
+  const formatted = clean.map((id) => `${String(id).padStart(2, '0')}${id >= 7 ? ' Harmonia' : ''}`);
+  if (formatted.length === 1) return `Chalé ${formatted[0]}`;
+  if (compact) return `Chalés ${formatted.join(', ')}`;
+  if (formatted.length === 2) return `Chalés ${formatted[0]} e ${formatted[1]}`;
+  return `Chalés ${formatted.slice(0, -1).join(', ')} e ${formatted[formatted.length - 1]}`;
 }
 
 export function splitChaleUnitsFromMetadata(rawMeta: any, fallbackGuestName?: string): ChaleUnitGuestSplit[] {

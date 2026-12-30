@@ -683,7 +683,9 @@ function ChaleSelectorInner({
         return ho.customName.trim();
       }
     }
-    return `Chalé ${String(unitId).padStart(2, '0')}`;
+    return unitId >= 7
+      ? `Chalé ${String(unitId).padStart(2, '0')} Harmonia`
+      : `Chalé ${String(unitId).padStart(2, '0')}`;
   };
 
   // Toggle de seleção de múltiplos chalés
