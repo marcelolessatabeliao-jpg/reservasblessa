@@ -572,6 +572,24 @@ export function VoucherShareDialog({
                           📍 VER NO GOOGLE MAPS
                         </div>
                       </div>
+
+                      <div
+                        style={{
+                          marginTop: '12px',
+                          backgroundColor: '#ecfdf5',
+                          borderRadius: '14px',
+                          padding: '10px 12px',
+                          border: '1px solid #a7f3d0',
+                          textAlign: 'center',
+                        }}
+                      >
+                        <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#065f46', textTransform: 'uppercase', letterSpacing: '0.4px', lineHeight: '13px', marginBottom: '3px' }}>
+                          🔎 CONSULTAR RESERVA ONLINE
+                        </div>
+                        <div style={{ fontSize: '9.5px', color: '#043d1f', fontWeight: 800, lineHeight: '13px', wordBreak: 'break-all' }}>
+                          www.balneariolessa.com.br/consultar
+                        </div>
+                      </div>
                     </td>
 
                     {/* Right Column */}

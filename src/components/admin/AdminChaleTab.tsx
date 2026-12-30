@@ -5854,8 +5854,11 @@ export function AdminChaleTab({
                   </tbody>
                 </table>
 
-                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', color: '#a7f3d0', paddingTop: '8px', textAlign: 'center', fontSize: '9.5px', fontWeight: 600, lineHeight: '13px' }}>
-                  Apresente este voucher na portaria do Balneário Lessa.
+                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', color: '#a7f3d0', paddingTop: '8px', textAlign: 'center', fontSize: '9.5px', fontWeight: 600, lineHeight: '14px' }}>
+                  <div>Apresente este voucher na portaria do Balneário Lessa.</div>
+                  <div style={{ color: '#fde047', fontWeight: 800, marginTop: '3px', fontSize: '9px' }}>
+                    🔎 Consulte sua reserva online: www.balneariolessa.com.br/consultar
+                  </div>
                 </div>
               </div>
 

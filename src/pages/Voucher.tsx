@@ -863,6 +863,18 @@ export default function Voucher() {
                   </div>
                 </>
               )}
+
+              <div className="pt-3 border-t border-slate-200/80 text-center text-[11px] font-bold text-slate-600">
+                🔎 Consulte sua reserva online a qualquer momento em:{' '}
+                <a
+                  href="https://www.balneariolessa.com.br/consultar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-800 underline font-black"
+                >
+                  www.balneariolessa.com.br/consultar
+                </a>
+              </div>
             </div>
           </div>
 
