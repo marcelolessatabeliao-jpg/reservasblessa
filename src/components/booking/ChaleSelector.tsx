@@ -1202,34 +1202,6 @@ function ChaleSelectorInner({
                       locale={ptBR}
                     />
                   </div>
-
-                  <div className="bg-emerald-950 text-white p-2.5 sm:p-3 border-t border-emerald-800/80 space-y-2 text-[10px] font-bold">
-                    <div className="flex items-start gap-1.5 text-emerald-300">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">
-                        {isTemporaryOpenAllDays() ? 'Entradas: Todos os dias (Segunda a Domingo)' : 'Entradas: Quinta, Sexta, Sábado e Domingo'}
-                      </span>
-                    </div>
-                    <div className="flex items-start gap-1.5 text-amber-300">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">Check-in às 15h · Check-out às 12h</span>
-                    </div>
-                    <div className="flex items-start gap-1.5 text-rose-300">
-                      <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">24-25/12 (Natal) e 31/12-01/01 (Ano Novo): Fechado</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleResetDates();
-                        setIsCheckInCalendarOpen(false);
-                      }}
-                      className="w-full mt-1 py-1.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" /> Limpar / Redefinir Datas
-                    </button>
-                  </div>
                 </PopoverContent>
               </Popover>
             </div>
@@ -1309,28 +1281,6 @@ function ChaleSelectorInner({
                       className="p-1 pointer-events-auto"
                       locale={ptBR}
                     />
-                  </div>
-
-                  <div className="bg-emerald-950 text-white p-2.5 sm:p-3 border-t border-emerald-800/80 space-y-2 text-[10px] font-bold">
-                    <div className="flex items-start gap-1.5 text-emerald-300">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">Apenas dias deste final de semana (Sex, Sáb, Dom e Seg)</span>
-                    </div>
-                    <div className="flex items-start gap-1.5 text-amber-300">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-0.5" />
-                      <span className="leading-tight">Check-out às 12h (Segunda: parque fechado, saída até 12h; Domingo: parque até 17h)</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleResetDates();
-                        setIsCheckOutCalendarOpen(false);
-                      }}
-                      className="w-full mt-1 py-1.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" /> Limpar / Redefinir Datas
-                    </button>
                   </div>
                 </PopoverContent>
               </Popover>
