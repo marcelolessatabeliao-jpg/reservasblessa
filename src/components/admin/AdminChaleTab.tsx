@@ -5430,7 +5430,7 @@ export function AdminChaleTab({
 
           {voucherRes && (
             <div className="space-y-4 py-2">
-              {/* CARTÃO DO VOUCHER PRONTO PARA CAPTURA POR HTML2CANVAS */}
+              {/* CARTÃO DO VOUCHER PRONTO PARA CAPTURA POR HTML2CANVAS (100% inline styles + table layout para não quebrar no html2canvas) */}
               <div
                 ref={voucherPrintRef}
                 style={{
@@ -5439,24 +5439,25 @@ export function AdminChaleTab({
                   color: '#ffffff',
                   fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                   border: '4px solid #f59e0b',
-                  borderRadius: '2rem',
-                  padding: '1.5rem',
+                  borderRadius: '24px',
+                  padding: '20px',
                   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
                   width: '100%',
                   maxWidth: '420px',
                   margin: '0 auto',
-                  boxSizing: 'border-box'
+                  boxSizing: 'border-box',
+                  position: 'relative',
+                  overflow: 'hidden'
                 }}
-                className="space-y-4 relative overflow-hidden text-white"
               >
                 {/* Cabeçalho */}
-                <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.2)', paddingBottom: '0.75rem', textAlign: 'center' }} className="space-y-1.5">
-                  <span style={{ color: '#f59e0b' }} className="text-[10px] font-black uppercase tracking-widest block">
+                <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.2)', paddingBottom: '12px', marginBottom: '14px', textAlign: 'center' }}>
+                  <div style={{ color: '#f59e0b', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1.5px', lineHeight: '14px', marginBottom: '4px' }}>
                     🌿 Balneário Lessa • Hospedagem
-                  </span>
-                  <h3 style={{ color: '#ffffff' }} className="font-sans font-black text-xl tracking-tight">
+                  </div>
+                  <div style={{ color: '#ffffff', fontSize: '20px', fontWeight: 900, letterSpacing: '-0.02em', lineHeight: '24px', marginBottom: '8px' }}>
                     VOUCHER DE HOSPEDAGEM
-                  </h3>
+                  </div>
                   <div
                     data-h2c-pill="chale"
                     style={{
@@ -5479,63 +5480,93 @@ export function AdminChaleTab({
                     Chalé {String(voucherRes.chaleId).padStart(2, '0')}
                   </div>
                   {(voucherRes.chaletsCount || 1) > 1 && Array.isArray(voucherRes.allChaleIds) && voucherRes.allChaleIds.length > 1 && (
-                    <div style={{ color: '#fde047' }} className="text-[10px] font-bold pt-0.5">
+                    <div style={{ color: '#fde047', fontSize: '10px', fontWeight: 700, marginTop: '6px', lineHeight: '14px' }}>
                       Reserva Conjunta ({voucherRes.chaletsCount} unid.): {formatChaleIdsLabel(voucherRes.allChaleIds)}
                     </div>
                   )}
                 </div>
 
                 {/* Dados da Estadia */}
-                <div 
-                  style={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)', 
-                    borderColor: 'rgba(255, 255, 255, 0.15)',
-                    borderWidth: '1px',
-                    borderStyle: 'solid',
-                    borderRadius: '1rem',
-                    padding: '0.875rem'
-                  }} 
-                  className="space-y-2 text-xs"
+                <div
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    marginBottom: '14px',
+                    fontSize: '11.5px',
+                    lineHeight: '16px'
+                  }}
                 >
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between gap-2">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">
-                      {(voucherRes.chaletsCount || 1) > 1 ? `Titular do Chalé ${String(voucherRes.chaleId).padStart(2, '0')}:` : 'Titular:'}
-                    </span>
-                    <span style={{ color: '#ffffff' }} className="font-black text-right">{voucherRes.guestName}</span>
-                  </div>
-                  {(voucherRes.chaletsCount || 1) > 1 && voucherRes.orderHolderName && voucherRes.orderHolderName !== voucherRes.guestName && (
-                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between gap-2">
-                      <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">Reservado por:</span>
-                      <span style={{ color: '#ffffff' }} className="font-bold text-right">{voucherRes.orderHolderName}</span>
-                    </div>
-                  )}
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">CPF:</span>
-                    <span style={{ color: '#fde047' }} className="font-black">{voucherRes.cpf || '123.456.789-00'}</span>
-                  </div>
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">Telefone / WhatsApp:</span>
-                    <span style={{ color: '#ffffff' }} className="font-bold">{voucherRes.phone}</span>
-                  </div>
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">Check-in (Entrada):</span>
-                    <span style={{ color: '#ffffff' }} className="font-black">{voucherRes.checkInDate} às {voucherRes.checkInTime || '15:00'}</span>
-                  </div>
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">Check-out (Saída):</span>
-                    <span style={{ color: '#fde047' }} className="font-black">{voucherRes.checkOutDate} às {voucherRes.checkOutTime || '12:00'}</span>
-                  </div>
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="flex justify-between">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px]">Pacote & Modalidade:</span>
-                    <span style={{ color: '#f59e0b' }} className="font-black text-right">
-                      {voucherRes.packageTitle} ({voucherRes.occupancyType === 'individual' ? 'Individual' : 'Casal'})
-                    </span>
-                  </div>
-                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="space-y-1">
-                    <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px] block">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                    <tbody>
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top', width: '42%' }}>
+                          {(voucherRes.chaletsCount || 1) > 1 ? `Titular do Chalé ${String(voucherRes.chaleId).padStart(2, '0')}:` : 'Titular:'}
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#ffffff', fontWeight: 900, textAlign: 'right', verticalAlign: 'top', wordBreak: 'break-word' }}>
+                          {voucherRes.guestName}
+                        </td>
+                      </tr>
+                      {(voucherRes.chaletsCount || 1) > 1 && voucherRes.orderHolderName && voucherRes.orderHolderName !== voucherRes.guestName && (
+                        <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                          <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                            Reservado por:
+                          </td>
+                          <td style={{ padding: '5px 0', color: '#ffffff', fontWeight: 700, textAlign: 'right', verticalAlign: 'top', wordBreak: 'break-word' }}>
+                            {voucherRes.orderHolderName}
+                          </td>
+                        </tr>
+                      )}
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                          CPF:
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#fde047', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                          {voucherRes.cpf || '123.456.789-00'}
+                        </td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                          Telefone / WhatsApp:
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#ffffff', fontWeight: 700, textAlign: 'right', verticalAlign: 'top' }}>
+                          {voucherRes.phone}
+                        </td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                          Check-in (Entrada):
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#ffffff', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                          {voucherRes.checkInDate} às {voucherRes.checkInTime || '15:00'}
+                        </td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                          Check-out (Saída):
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#fde047', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                          {voucherRes.checkOutDate} às {voucherRes.checkOutTime || '12:00'}
+                        </td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <td style={{ padding: '5px 6px 5px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', verticalAlign: 'top' }}>
+                          Pacote &amp; Modalidade:
+                        </td>
+                        <td style={{ padding: '5px 0', color: '#f59e0b', fontWeight: 900, textAlign: 'right', verticalAlign: 'top', wordBreak: 'break-word' }}>
+                          {voucherRes.packageTitle} ({voucherRes.occupancyType === 'individual' ? 'Individual' : 'Casal'})
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Hóspedes */}
+                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '7px', paddingBottom: '7px' }}>
+                    <div style={{ color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', marginBottom: '4px' }}>
                       Hóspedes ({voucherRes.adults} Adulto{voucherRes.adults > 1 ? 's' : ''}{voucherRes.children > 0 ? ` + ${voucherRes.children} Criança(s)` : ''}):
-                    </span>
-                    <div className="text-[11px] font-bold space-y-1 pl-1">
+                    </div>
+                    <div style={{ fontSize: '11px', fontWeight: 700, paddingLeft: '4px', lineHeight: '16px' }}>
                       {(() => {
                         const adultList = (voucherRes.adultNames && voucherRes.adultNames.length > 0)
                           ? voucherRes.adultNames
@@ -5545,17 +5576,17 @@ export function AdminChaleTab({
 
                         return (
                           <>
-                            <div className="flex items-center gap-1.5">
-                              <span style={{ color: '#fde047' }} className="font-black">👤 Titular:</span>
-                              <span style={{ color: '#ffffff' }} className="font-bold">{titular}</span>
+                            <div style={{ marginBottom: '2px' }}>
+                              <span style={{ color: '#fde047', fontWeight: 900 }}>👤 Titular: </span>
+                              <span style={{ color: '#ffffff', fontWeight: 700 }}>{titular}</span>
                             </div>
                             {voucherRes.occupancyType === 'casal' && (
-                              <div className="flex items-center gap-1.5">
-                                <span style={{ color: '#fde047' }} className="font-black">👤 Acompanhante:</span>
+                              <div style={{ marginBottom: '2px' }}>
+                                <span style={{ color: '#fde047', fontWeight: 900 }}>👤 Acompanhante: </span>
                                 {companion && !companion.toLowerCase().includes('acompanhante') ? (
-                                  <span style={{ color: '#ffffff' }} className="font-bold">{companion}</span>
+                                  <span style={{ color: '#ffffff', fontWeight: 700 }}>{companion}</span>
                                 ) : (
-                                  <span style={{ color: '#fde047' }} className="font-bold italic">⚠️ Pendente de Identificação (Obrigatório no Check-in)</span>
+                                  <span style={{ color: '#fde047', fontWeight: 700, fontStyle: 'italic' }}>⚠️ Pendente de Identificação (Obrigatório no Check-in)</span>
                                 )}
                               </div>
                             )}
@@ -5564,67 +5595,89 @@ export function AdminChaleTab({
                       })()}
                       {(voucherRes.childNames && voucherRes.childNames.length > 0) ? (
                         voucherRes.childNames.map((c, i) => (
-                          <div key={i} style={{ color: '#fde047' }}>👶 {c.name} ({c.ageLabel})</div>
+                          <div key={i} style={{ color: '#fde047', marginBottom: '2px' }}>👶 {c.name} ({c.ageLabel})</div>
                         ))
                       ) : voucherRes.children > 0 ? (
-                        <div style={{ color: '#fde047' }}>👶 {voucherRes.children}x Criança adicional (Filho(a) do Hóspede)</div>
+                        <div style={{ color: '#fde047', marginBottom: '2px' }}>👶 {voucherRes.children}x Criança adicional (Filho(a) do Hóspede)</div>
                       ) : null}
                     </div>
                   </div>
+
+                  {/* Extras */}
                   {voucherRes.extraItems && voucherRes.extraItems.length > 0 ? (
-                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="space-y-1">
-                      <span style={{ color: '#a7f3d0' }} className="font-bold uppercase text-[10px] block">
-                        Serviços & Itens Extras Inclusos:
-                      </span>
-                      <div className="text-[11px] font-bold space-y-0.5 pl-1">
-                        {voucherRes.extraItems.map((ext, i) => (
-                          <div key={i} style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', color: '#fde047' }} className="flex justify-between items-center px-2 py-0.5 rounded">
-                            <span>• {ext.quantity}x {ext.name}{ext.timeSlot ? ` (Horário: ${ext.timeSlot})` : ''}</span>
-                            <span style={{ color: '#ffffff' }} className="font-black">{formatCurrency(ext.price)}</span>
-                          </div>
-                        ))}
+                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '7px', paddingBottom: '7px' }}>
+                      <div style={{ color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', marginBottom: '4px' }}>
+                        Serviços &amp; Itens Extras Inclusos:
                       </div>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <tbody>
+                          {voucherRes.extraItems.map((ext, i) => (
+                            <tr key={i} style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}>
+                              <td style={{ padding: '3px 6px', color: '#fde047', fontSize: '10.5px', fontWeight: 700 }}>
+                                • {ext.quantity}x {ext.name}{ext.timeSlot ? ` (Horário: ${ext.timeSlot})` : ''}
+                              </td>
+                              <td style={{ padding: '3px 6px', color: '#ffffff', fontSize: '10.5px', fontWeight: 900, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                {formatCurrency(ext.price)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   ) : (
-                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem', color: '#6ee7b7' }} className="text-[10px] italic">
+                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '6px', paddingBottom: '6px', color: '#6ee7b7', fontSize: '10px', fontStyle: 'italic' }}>
                       ✓ Apenas Hospedagem e Day Use inclusos (sem serviços adicionais extras contratados).
                     </div>
                   )}
+
+                  {/* Café, Day Use e Regras */}
                   {(() => {
                     const inclusions = getChaleInclusions(voucherRes.checkInDate, voucherRes.checkOutDate);
                     return (
                       <>
-                        <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '0.375rem' }} className="space-y-1">
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span style={{ color: '#a7f3d0' }} className="font-bold uppercase">☕ Café da Manhã:</span>
-                            <span style={{ color: '#6ee7b7' }} className="font-black text-right">{inclusions.cafeText}</span>
-                          </div>
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span style={{ color: '#a7f3d0' }} className="font-bold uppercase">🏊 Day Use Balneário:</span>
-                            <span style={{ color: '#6ee7b7' }} className="font-black text-right">{inclusions.dayUseText}</span>
-                          </div>
+                        <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '6px', paddingBottom: '6px' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                            <tbody>
+                              <tr>
+                                <td style={{ padding: '2px 6px 2px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                                  ☕ Café da Manhã:
+                                </td>
+                                <td style={{ padding: '2px 0', color: '#6ee7b7', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                                  {inclusions.cafeText}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ padding: '2px 6px 2px 0', color: '#a7f3d0', fontWeight: 700, textTransform: 'uppercase', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                                  🏊 Day Use Balneário:
+                                </td>
+                                <td style={{ padding: '2px 0', color: '#6ee7b7', fontWeight: 900, textAlign: 'right', verticalAlign: 'top' }}>
+                                  {inclusions.dayUseText}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
                         </div>
 
                         {/* Regras Essenciais da Hospedagem */}
-                        <div 
-                          style={{ 
-                            backgroundColor: 'rgba(0, 0, 0, 0.35)', 
-                            borderColor: 'rgba(245, 158, 11, 0.45)',
-                            borderWidth: '1px',
-                            borderStyle: 'solid',
-                            borderRadius: '0.75rem',
-                            padding: '0.625rem'
-                          }} 
-                          className="space-y-1 text-[9.5px] leading-tight"
+                        <div
+                          style={{
+                            backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                            border: '1px solid rgba(245, 158, 11, 0.45)',
+                            borderRadius: '10px',
+                            padding: '9px 10px',
+                            marginTop: '8px',
+                            fontSize: '9.5px',
+                            lineHeight: '13.5px'
+                          }}
                         >
-                          <div style={{ color: '#f59e0b' }} className="font-black uppercase tracking-wider text-[9px]">
+                          <div style={{ color: '#f59e0b', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '9px', marginBottom: '5px' }}>
                             ⚠️ Regras Essenciais da Estadia:
                           </div>
-                          <p style={{ color: '#ffffff' }}>🚫 <strong>Bebidas alcoólicas:</strong> Totalmente proibida a entrada e consumo no local.</p>
-                          <p style={{ color: '#ffffff' }}>🍽️ <strong>Alimentação:</strong> Restaurante/bar com vendas até as 17h (sem alimentação após as 17h).</p>
-                          <p style={{ color: '#ffffff' }}>🛖 <strong>Churrasco:</strong> Permitido trazer alimentos prontos. Quiosques liberados para churrasco exclusivamente das 17h às 8h da manhã. O uso no Day Use (9h às 17h) é cobrado à parte.</p>
+                          <div style={{ color: '#ffffff', marginBottom: '4px' }}>🚫 <strong>Bebidas alcoólicas:</strong> Totalmente proibida a entrada e consumo no local.</div>
+                          <div style={{ color: '#ffffff', marginBottom: '4px' }}>🍽️ <strong>Alimentação:</strong> Restaurante/bar com vendas até as 17h (sem alimentação após as 17h).</div>
+                          <div style={{ color: '#ffffff', marginBottom: inclusions.quintaNotice ? '4px' : '0' }}>🛖 <strong>Churrasco:</strong> Permitido trazer alimentos prontos. Quiosques liberados para churrasco exclusivamente das 17h às 8h da manhã. O uso no Day Use (9h às 17h) é cobrado à parte.</div>
                           {inclusions.quintaNotice && (
-                            <p style={{ color: '#fde047' }}>ℹ️ <strong>Check-in &amp; Day Use:</strong> {inclusions.quintaNotice}</p>
+                            <div style={{ color: '#fde047' }}>ℹ️ <strong>Check-in &amp; Day Use:</strong> {inclusions.quintaNotice}</div>
                           )}
                         </div>
                       </>
@@ -5632,53 +5685,72 @@ export function AdminChaleTab({
                   })()}
                 </div>
 
-                {/* QR Code e Status */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="space-y-1">
-                    <span style={{ color: '#a7f3d0' }} className="text-[10px] uppercase font-bold block">Status Pagamento:</span>
-                    <div
-                      data-h2c-pill="status"
-                      style={{
-                        display: 'inline-block',
-                        backgroundColor: voucherRes.status === 'paid' ? '#10b981' : '#f59e0b',
-                        color: '#02170c',
-                        textAlign: 'center',
-                        lineHeight: '13px',
-                        padding: '6px 14px',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontWeight: 900,
-                        letterSpacing: '0.02em',
-                        whiteSpace: 'nowrap',
-                        verticalAlign: 'middle',
-                        boxSizing: 'border-box'
-                      }}
-                    >
-                      {voucherRes.status === 'paid' ? 'PAGO OK ✓' : 'A PAGAR'}
-                    </div>
-                    <span style={{ color: '#ffffff', lineHeight: '1.3' }} className="text-[12px] font-black block pt-1">
-                      {(voucherRes.chaletsCount || 1) > 1
-                        ? `Total Pedido (${voucherRes.chaletsCount} chalés): ${formatCurrency(voucherRes.totalPrice)}`
-                        : `Total: ${formatCurrency(voucherRes.totalPrice)}`}
-                    </span>
-                  </div>
+                {/* QR Code e Status (layout em tabela para manter lado a lado e sem barra branca no html2canvas) */}
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ verticalAlign: 'middle', paddingRight: '10px', textAlign: 'left' }}>
+                        <div style={{ color: '#a7f3d0', fontSize: '10px', textTransform: 'uppercase', fontWeight: 700, marginBottom: '5px', lineHeight: '12px' }}>
+                          Status Pagamento:
+                        </div>
+                        <div
+                          data-h2c-pill="status"
+                          style={{
+                            display: 'inline-block',
+                            backgroundColor: voucherRes.status === 'paid' ? '#10b981' : '#f59e0b',
+                            color: '#02170c',
+                            textAlign: 'center',
+                            lineHeight: '13px',
+                            padding: '6px 14px',
+                            borderRadius: '8px',
+                            fontSize: '11px',
+                            fontWeight: 900,
+                            letterSpacing: '0.02em',
+                            whiteSpace: 'nowrap',
+                            verticalAlign: 'middle',
+                            boxSizing: 'border-box',
+                            marginBottom: '6px'
+                          }}
+                        >
+                          {voucherRes.status === 'paid' ? 'PAGO OK ✓' : 'A PAGAR'}
+                        </div>
+                        <div style={{ color: '#ffffff', fontSize: '13px', fontWeight: 900, lineHeight: '17px' }}>
+                          {(voucherRes.chaletsCount || 1) > 1
+                            ? `Total Pedido (${voucherRes.chaletsCount} chalés): ${formatCurrency(voucherRes.totalPrice)}`
+                            : `Total: ${formatCurrency(voucherRes.totalPrice)}`}
+                        </div>
+                      </td>
+                      <td style={{ verticalAlign: 'middle', textAlign: 'right', width: '92px' }}>
+                        <div
+                          style={{
+                            display: 'inline-block',
+                            backgroundColor: '#ffffff',
+                            padding: '6px',
+                            borderRadius: '12px',
+                            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.25)',
+                            width: '84px',
+                            height: '84px',
+                            boxSizing: 'border-box'
+                          }}
+                        >
+                          {voucherQrDataUrl ? (
+                            <img
+                              src={voucherQrDataUrl}
+                              alt="QR Code do Voucher"
+                              style={{ width: '72px', height: '72px', display: 'block' }}
+                            />
+                          ) : (
+                            <div style={{ width: '72px', height: '72px', lineHeight: '72px', textAlign: 'center', fontSize: '10px', fontFamily: 'monospace', fontWeight: 900, color: '#064e3b' }}>
+                              {voucherRes.confirmationCode || 'CHA-OK'}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
 
-                  <div style={{ backgroundColor: '#ffffff', padding: '6px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
-                    {voucherQrDataUrl ? (
-                      <img 
-                        src={voucherQrDataUrl}
-                        alt="QR Code do Voucher"
-                        className="w-16 h-16"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 flex items-center justify-center text-[10px] font-mono font-black text-emerald-900">
-                        {voucherRes.confirmationCode || 'CHA-OK'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', color: '#a7f3d0', paddingTop: '4px' }} className="text-center text-[9px] font-medium">
+                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', color: '#a7f3d0', paddingTop: '8px', textAlign: 'center', fontSize: '9.5px', fontWeight: 600, lineHeight: '13px' }}>
                   Apresente este voucher na portaria do Balneário Lessa.
                 </div>
               </div>
