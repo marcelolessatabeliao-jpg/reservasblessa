@@ -1717,6 +1717,25 @@ export default function Admin() {
   const updateBookingStatus = async (bookingId: string, status: string, isOrder?: boolean) => {
     setUpdatingId(bookingId);
     try {
+      if (isOrder && ['paid', 'confirmed', 'checked-in', 'pending', 'waiting_local'].includes(status)) {
+        const { resolveChaleConflictBeforeActivate } = await import('@/lib/booking-service');
+        const conflictCheck = await resolveChaleConflictBeforeActivate(bookingId);
+        if (!conflictCheck.ok) {
+          toast({
+            title: '⚠️ Chalé indisponível para reativação',
+            description: conflictCheck.error || 'Já existe outra reserva paga ocupando este chalé na mesma data.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        if (conflictCheck.reallocated && conflictCheck.details) {
+          toast({
+            title: '🔄 Chalé realocado automaticamente',
+            description: `O chalé original já estava ocupado e a reserva foi movida para unidade livre (${conflictCheck.details}).`,
+          });
+        }
+      }
+
       const table = isOrder ? 'orders' : 'bookings';
       const { error } = await supabase.from(table).update({ status }).eq('id', bookingId);
       if (error) throw error;

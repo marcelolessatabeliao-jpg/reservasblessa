@@ -89,7 +89,7 @@ export async function resolveChalePaymentConflict(
       supabaseAdmin
         .from('orders')
         .select('id, status, visit_date, updated_at, order_items(id, product_id, product_name, metadata)')
-        .in('status', ['paid', 'confirmed']),
+        .in('status', ['paid', 'confirmed', 'checked-in']),
     ]);
 
     const settingsMap = new Map<string, any>();
@@ -201,10 +201,27 @@ export async function resolveChalePaymentConflict(
       }
 
       if (itemChanged) {
+        const nextChaleKids = { ...(meta.chale_kids || {}) };
+        const nextChaleOcc = { ...(meta.chale_occupancies || {}) };
+        for (const m of movedFrom) {
+          const fromK = String(m.from);
+          const toK = String(m.to);
+          if (fromK in nextChaleKids) {
+            nextChaleKids[toK] = nextChaleKids[fromK];
+            delete nextChaleKids[fromK];
+          }
+          if (fromK in nextChaleOcc) {
+            nextChaleOcc[toK] = nextChaleOcc[fromK];
+            delete nextChaleOcc[fromK];
+          }
+        }
+
         const updatedMeta: Record<string, any> = {
           ...meta,
           chale_id: nextUnitIds[0],
           chale_ids: nextUnitIds,
+          chale_kids: nextChaleKids,
+          chale_occupancies: nextChaleOcc,
           reallocated_from: movedFrom,
           reallocated_at: new Date().toISOString(),
         };
@@ -216,24 +233,31 @@ export async function resolveChalePaymentConflict(
           });
         }
 
-        let updatedName = String(item.product_name || '');
-        for (const m of movedFrom) {
-          const fromPad = String(m.from).padStart(2, '0');
-          const toPad = String(m.to).padStart(2, '0');
-          updatedName = updatedName.replace(
-            new RegExp(`Chal[eé]\\s*0?${m.from}\\b`, 'gi'),
-            `Chalé ${toPad}`
-          );
-          if (updatedName === item.product_name) {
-            updatedName = updatedName.replace(fromPad, toPad);
+        const replaceChaleLabel = (raw: string) => {
+          let res = raw;
+          for (const m of movedFrom) {
+            const fromPad = String(m.from).padStart(2, '0');
+            const toPad = String(m.to).padStart(2, '0');
+            res = res.replace(
+              new RegExp(`Chal[eé]\\s*0?${m.from}\\b`, 'gi'),
+              `Chalé ${toPad}`
+            );
+            if (res === raw) {
+              res = res.replace(fromPad, toPad);
+            }
           }
-        }
+          return res;
+        };
+
+        const updatedName = item.product_name ? replaceChaleLabel(String(item.product_name)) : item.product_name;
+        const updatedProductId = item.product_id ? replaceChaleLabel(String(item.product_id)) : item.product_id;
 
         await supabaseAdmin
           .from('order_items')
           .update({
             metadata: updatedMeta,
-            product_name: updatedName || item.product_name,
+            product_name: updatedName,
+            product_id: updatedProductId,
           })
           .eq('id', item.id);
       }

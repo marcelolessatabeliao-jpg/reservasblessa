@@ -945,3 +945,146 @@ export async function rescheduleReservation(
     };
   }
 }
+
+/**
+ * Antes de reativar ou marcar como paga uma reserva de chalé no Painel Admin,
+ * verifica se o chalé original ainda está livre. Se já estiver ocupado por outro hóspede,
+ * realoca automaticamente para um chalé disponível equivalente ou bloqueia se não houver vaga.
+ */
+export async function resolveChaleConflictBeforeActivate(orderId: string): Promise<{
+  ok: boolean;
+  reallocated: boolean;
+  details?: string;
+  error?: string;
+}> {
+  if (!orderId) return { ok: true, reallocated: false };
+  try {
+    const { data: orderRow, error: orderErr } = await (supabase as any)
+      .from('orders')
+      .select('id, visit_date, notes, order_items(id, product_id, product_name, metadata)')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (orderErr || !orderRow || !Array.isArray(orderRow.order_items)) {
+      return { ok: true, reallocated: false };
+    }
+
+    const chaleItems = orderRow.order_items.filter((item: any) => {
+      const txt = `${item.product_name || ''} ${item.product_id || ''}`.toLowerCase();
+      const meta = typeof item.metadata === 'string' ? (() => { try { return JSON.parse(item.metadata); } catch { return {}; } })() : (item.metadata || {});
+      return txt.includes('chal') || Boolean(meta.chale_id) || (Array.isArray(meta.chale_ids) && meta.chale_ids.length > 0);
+    });
+
+    if (chaleItems.length === 0) return { ok: true, reallocated: false };
+
+    const ALVENARIA = [1, 2, 3, 4, 5, 6];
+    const HARMONIA = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+    const logs: string[] = [];
+    let anyReallocated = false;
+
+    for (const item of chaleItems) {
+      const meta = typeof item.metadata === 'string' ? (() => { try { return JSON.parse(item.metadata); } catch { return {}; } })() : (item.metadata || {});
+      const unitIds: number[] = Array.isArray(meta.chale_ids) && meta.chale_ids.length > 0
+        ? meta.chale_ids.map(Number).filter((n: number) => !isNaN(n) && n > 0)
+        : (meta.chale_id ? [Number(meta.chale_id)] : []);
+
+      const checkIn = String(meta.check_in_date || orderRow.visit_date || '').split('T')[0];
+      const checkOut = String(meta.check_out_date || checkIn).split('T')[0];
+      if (!checkIn || unitIds.length === 0) continue;
+
+      const bookedIds = await getBookedChaleIds(checkIn, checkOut, orderId);
+      const nextUnitIds: number[] = [];
+      const movedFrom: Array<{ from: number; to: number }> = [];
+      let itemChanged = false;
+
+      for (const uid of unitIds) {
+        if (!bookedIds.includes(uid) && !nextUnitIds.includes(uid)) {
+          nextUnitIds.push(uid);
+          continue;
+        }
+        const pool = uid <= 6 ? ALVENARIA : HARMONIA;
+        const orderedCandidates = [
+          ...pool.filter((c) => c > uid),
+          ...pool.filter((c) => c < uid),
+        ];
+        const nextFree = orderedCandidates.find(
+          (c) => !bookedIds.includes(c) && !nextUnitIds.includes(c)
+        );
+        if (!nextFree) {
+          return {
+            ok: false,
+            reallocated: false,
+            error: `O Chalé ${String(uid).padStart(2, '0')} já está ocupado neste período e não há outro chalé livre equivalente para realocar.`,
+          };
+        }
+        nextUnitIds.push(nextFree);
+        bookedIds.push(nextFree);
+        movedFrom.push({ from: uid, to: nextFree });
+        itemChanged = true;
+        anyReallocated = true;
+        logs.push(`Chalé ${String(uid).padStart(2, '0')} → Chalé ${String(nextFree).padStart(2, '0')}`);
+      }
+
+      if (itemChanged) {
+        const nextChaleKids = { ...(meta.chale_kids || {}) };
+        const nextChaleOcc = { ...(meta.chale_occupancies || {}) };
+        for (const m of movedFrom) {
+          const fromK = String(m.from);
+          const toK = String(m.to);
+          if (fromK in nextChaleKids) {
+            nextChaleKids[toK] = nextChaleKids[fromK];
+            delete nextChaleKids[fromK];
+          }
+          if (fromK in nextChaleOcc) {
+            nextChaleOcc[toK] = nextChaleOcc[fromK];
+            delete nextChaleOcc[fromK];
+          }
+        }
+
+        const updatedMeta: Record<string, any> = {
+          ...meta,
+          chale_id: nextUnitIds[0],
+          chale_ids: nextUnitIds,
+          chale_kids: nextChaleKids,
+          chale_occupancies: nextChaleOcc,
+          reallocated_from: movedFrom,
+          reallocated_at: new Date().toISOString(),
+        };
+
+        const replaceChaleLabel = (raw: string) => {
+          let res = raw;
+          for (const m of movedFrom) {
+            res = res.replace(new RegExp(`Chal[eé]\\s*0?${m.from}\\b`, 'gi'), `Chalé ${String(m.to).padStart(2, '0')}`);
+          }
+          return res;
+        };
+
+        const { error: updErr } = await (supabase.from('order_items') as any)
+          .update({
+            metadata: updatedMeta,
+            product_id: item.product_id ? replaceChaleLabel(String(item.product_id)) : item.product_id,
+            product_name: item.product_name ? replaceChaleLabel(String(item.product_name)) : item.product_name,
+          })
+          .eq('id', item.id);
+        if (updErr) throw updErr;
+      }
+    }
+
+    if (anyReallocated && logs.length > 0) {
+      const noteLine = `[AUTO-REALOCAÇÃO ${new Date().toISOString().slice(0, 16).replace('T', ' ')}]: ${logs.join('; ')}`;
+      const nextNotes = orderRow.notes ? `${orderRow.notes}\n${noteLine}` : noteLine;
+      await (supabase.from('orders') as any)
+        .update({ notes: nextNotes, updated_at: new Date().toISOString() })
+        .eq('id', orderId);
+    }
+
+    return { ok: true, reallocated: anyReallocated, details: logs.join('; ') };
+  } catch (err: any) {
+    console.error('[BookingService] Erro ao validar conflito de chalé:', err);
+    return {
+      ok: false,
+      reallocated: false,
+      error: err?.message || 'Erro ao verificar disponibilidade de chalé antes de reativar.',
+    };
+  }
+}

@@ -2246,6 +2246,27 @@ export function AdminChaleTab({
       await onStatusChange(targetOrderId, nextStatus, true);
     } else {
       try {
+        if (nextStatus === 'paid') {
+          const { resolveChaleConflictBeforeActivate } = await import('@/lib/booking-service');
+          const conflictCheck = await resolveChaleConflictBeforeActivate(targetOrderId);
+          if (!conflictCheck.ok) {
+            setLocalReservations(prev => prev.map(r => (
+              r.id === res.id || (res.orderId && r.orderId === res.orderId) ? { ...r, status: res.status } : r
+            )));
+            toast({
+              title: '⚠️ Chalé indisponível para reativação',
+              description: conflictCheck.error || 'Já existe outra reserva paga ocupando este chalé.',
+              variant: 'destructive',
+            });
+            return;
+          }
+          if (conflictCheck.reallocated && conflictCheck.details) {
+            toast({
+              title: '🔄 Chalé realocado automaticamente',
+              description: conflictCheck.details,
+            });
+          }
+        }
         await supabase.from('orders').update({ status: nextStatus }).eq('id', targetOrderId);
       } catch (e) {}
     }
