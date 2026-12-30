@@ -1177,7 +1177,7 @@ export function AdminCatalogPanel() {
             <div>
               <h4 className="text-sm font-black uppercase text-slate-900">Chalés — Quantidade Ativa & Valores das Diárias</h4>
               <p className="text-[11px] text-slate-500 font-medium">
-                Controla quantos chalés (01 a 12) estão liberados para reserva e os preços base por dia da semana.
+                Controla quantos chalés (01 a 18) estão liberados para reserva e os preços base por dia da semana.
               </p>
             </div>
           </div>
@@ -1206,7 +1206,7 @@ export function AdminCatalogPanel() {
               onClick={() =>
                 setDraft((prev) => ({
                   ...prev,
-                  chales: { ...prev.chales, activeUnitsCount: Math.min(12, prev.chales.activeUnitsCount + 1) },
+                  chales: { ...prev.chales, activeUnitsCount: Math.min(18, prev.chales.activeUnitsCount + 1) },
                 }))
               }
               className="h-7 w-7 p-0 rounded-lg bg-white"

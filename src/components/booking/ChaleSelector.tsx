@@ -248,7 +248,7 @@ function ChaleSelectorInner({
       try {
         const [ids, disabledIds, indeterminateIds, blockedMap, ownersList, chalesBlocked] = await Promise.all([
           getBookedChaleIds(formattedDate, formattedOutDate),
-          getGlobalSetting('disabled_chale_ids', [7, 8, 9, 10, 11, 12]),
+          getGlobalSetting('disabled_chale_ids', [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]),
           getGlobalSetting('indeterminate_occupied_chale_ids', [6]),
           getChaleBlockedDatesMap(),
           fetchHarmoniaOwners(),
@@ -260,7 +260,7 @@ function ChaleSelectorInner({
         setMaintenanceChaleIds(
           Array.isArray(disabledIds)
             ? disabledIds.map(Number).filter((n) => !isNaN(n))
-            : [7, 8, 9, 10, 11, 12]
+            : [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         );
         setIndeterminateOccupiedIds(
           Array.isArray(indeterminateIds)
@@ -690,7 +690,15 @@ function ChaleSelectorInner({
   // Toggle de seleção de múltiplos chalés
   const handleToggleUnitSelection = (unitId: number, isOccupied: boolean, isMaintenance: boolean = false) => {
     const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
-    const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
+    const isAdminEnabledHarmonia =
+      unitId >= 7 &&
+      unitId <= 18 &&
+      !maintenanceChaleIds.includes(unitId) &&
+      !disabledChaleIds.includes(unitId) &&
+      harmoniaOwner?.status !== 'OWNED';
+    const isHarmoniaOpen =
+      (harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals) ||
+      isAdminEnabledHarmonia;
     const unitLabel = getUnitDisplayName(unitId);
     if (unitId >= 7 && unitId <= 18 && !isHarmoniaOpen) {
       toast({
@@ -821,19 +829,29 @@ function ChaleSelectorInner({
 
   // Status de ocupação para cada chalé
   const getUnitStatus = (unitId: number) => {
-    if (unitId >= 7 && unitId <= 18) {
-      const harmoniaOwner = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId));
-      const isHarmoniaOpen = harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals;
-      if (!isHarmoniaOpen) {
-        return {
-          isOccupied: true,
-          isMaintenance: true,
-          isHarmoniaUnavailable: true,
-          badge: 'Indisponível',
-          subtext: harmoniaOwner?.status === 'OWNED' ? 'Uso pessoal' : 'Coleção Fundadores',
-          color: 'bg-slate-600 text-white border-slate-500'
-        };
-      }
+    const harmoniaOwner = unitId >= 7 && unitId <= 18
+      ? harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId))
+      : undefined;
+    const isAdminEnabledHarmonia =
+      unitId >= 7 &&
+      unitId <= 18 &&
+      !maintenanceChaleIds.includes(unitId) &&
+      !disabledChaleIds.includes(unitId) &&
+      harmoniaOwner?.status !== 'OWNED';
+    const isHarmoniaOpen =
+      unitId >= 7 &&
+      unitId <= 18 &&
+      ((harmoniaOwner?.status === 'OWNED' && Boolean(harmoniaOwner.allowThirdPartyRentals)) || isAdminEnabledHarmonia);
+
+    if (unitId >= 7 && unitId <= 18 && !isHarmoniaOpen) {
+      return {
+        isOccupied: true,
+        isMaintenance: true,
+        isHarmoniaUnavailable: true,
+        badge: 'Indisponível',
+        subtext: harmoniaOwner?.status === 'OWNED' ? 'Uso pessoal' : 'Coleção Fundadores',
+        color: 'bg-slate-600 text-white border-slate-500'
+      };
     }
     if (indeterminateOccupiedIds.includes(unitId)) {
       return {
@@ -845,10 +863,6 @@ function ChaleSelectorInner({
         color: 'bg-red-600 text-white border-red-700'
       };
     }
-    const isHarmoniaOpen =
-      unitId >= 7 &&
-      unitId <= 18 &&
-      Boolean(harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(unitId) && o.status === 'OWNED' && o.allowThirdPartyRentals));
     const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);

@@ -545,8 +545,8 @@ export async function getBookedChaleIds(
   outDate?: string | null,
   excludeOrderId?: string | null
 ): Promise<number[]> {
-  // Chalés indisponíveis por padrão (Chalés 07-12 Coleção Fundadores / Harmonia indisponíveis; Chalé 06 tem ocupação indeterminada)
-  const defaultUnavailable = [7, 8, 9, 10, 11, 12];
+  // Chalés indisponíveis por padrão (Chalés 07-18 Coleção Fundadores / Harmonia indisponíveis até serem liberados no Painel Admin; Chalé 06 tem ocupação indeterminada)
+  const defaultUnavailable = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
   
   try {
     const [customDisabled, indeterminateOccupied, blockedDatesMap, harmoniaOwnersRaw] = await Promise.all([

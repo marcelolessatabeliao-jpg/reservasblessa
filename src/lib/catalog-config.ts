@@ -359,7 +359,7 @@ export async function saveCatalogConfig(next: CatalogConfig): Promise<CatalogCon
   await saveParkClosedDates(normalized.blockedDates || []);
 
   const disabledChaleIds: number[] = [];
-  for (let id = normalized.chales.activeUnitsCount + 1; id <= 12; id += 1) {
+  for (let id = normalized.chales.activeUnitsCount + 1; id <= 18; id += 1) {
     disabledChaleIds.push(id);
   }
   await updateGlobalSetting('disabled_chale_ids', disabledChaleIds);

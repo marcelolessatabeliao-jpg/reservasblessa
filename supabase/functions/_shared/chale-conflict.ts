@@ -137,7 +137,10 @@ export async function resolveChalePaymentConflict(
 
     const isUnitFree = (candidateId: number, checkIn: string, checkOut: string): boolean => {
       if (disabledIds.has(candidateId) || indeterminateIds.has(candidateId)) return false;
-      if (candidateId >= 7 && !rentableHarmoniaIds.has(candidateId)) return false;
+      const ownedEntry = harmoniaOwners.find(
+        (o: any) => (Number(o.chaleId) >= 1 && Number(o.chaleId) <= 12 ? Number(o.chaleId) + 6 : Number(o.chaleId)) === candidateId
+      );
+      if (candidateId >= 7 && ownedEntry?.status === 'OWNED' && !rentableHarmoniaIds.has(candidateId)) return false;
 
       const blockedDates = Array.isArray(blockedDatesMap[String(candidateId)]) ? blockedDatesMap[String(candidateId)] : [];
       const nights = enumerateStayNights(checkIn, checkOut);
