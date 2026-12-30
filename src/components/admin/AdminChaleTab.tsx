@@ -4847,6 +4847,7 @@ export function AdminChaleTab({
                         <CalendarUI
                           mode="single"
                           selected={formCheckInDate ? new Date(`${formCheckInDate}T12:00:00`) : undefined}
+                          defaultMonth={formCheckInDate ? new Date(`${formCheckInDate}T12:00:00`) : undefined}
                           onSelect={(d) => d && handleModalSelectCheckIn(d)}
                           disabled={(d) => !isChaleCheckInDay(d)}
                           locale={ptBR}
@@ -4879,8 +4880,15 @@ export function AdminChaleTab({
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-2 bg-white rounded-2xl border-2 border-amber-500 shadow-xl" align="end">
                         <CalendarUI
+                          key={`modal-out-${formCheckInDate}`}
                           mode="single"
                           selected={formCheckOutDate ? new Date(`${formCheckOutDate}T12:00:00`) : undefined}
+                          defaultMonth={
+                            formCheckOutDate
+                              ? new Date(`${formCheckOutDate}T12:00:00`)
+                              : (formCheckInDate ? addDays(new Date(`${formCheckInDate}T12:00:00`), 1) : undefined)
+                          }
+                          fromDate={formCheckInDate ? addDays(new Date(`${formCheckInDate}T12:00:00`), 1) : undefined}
                           onSelect={(d) => d && handleModalSelectCheckOut(d)}
                           disabled={(d) => !isChaleCheckOutDay(d)}
                           locale={ptBR}

@@ -1186,6 +1186,7 @@ function ChaleSelectorInner({
                     <CalendarUI
                       mode="single"
                       selected={checkInActive}
+                      defaultMonth={checkInActive}
                       onSelect={(d) => {
                         if (d) handleSelectCheckInDate(d);
                       }}
@@ -1282,8 +1283,11 @@ function ChaleSelectorInner({
 
                   <div className="p-2 bg-white text-slate-900 flex justify-center">
                     <CalendarUI
+                      key={`chale-out-${format(checkInActive, 'yyyy-MM-dd')}`}
                       mode="single"
                       selected={checkOutActive}
+                      defaultMonth={checkOutActive || addDays(checkInActive, 1)}
+                      fromDate={addDays(checkInActive, 1)}
                       onSelect={(d) => {
                         if (d) handleSelectCheckOutDate(d);
                       }}
