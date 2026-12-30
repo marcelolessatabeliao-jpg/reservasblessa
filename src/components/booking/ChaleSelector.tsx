@@ -2114,18 +2114,7 @@ function ChaleSelectorInner({
           })()}
         </div>
 
-        {/* INFORMAÇÕES SUTIS SOBRE ALIMENTAÇÃO / JANTAR */}
-        <div id="chale-guests-section" className="pt-2 border-t border-slate-100">
-          <div className="w-full bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5 rounded-xl text-[11.5px] text-slate-600 leading-relaxed space-y-1">
-            <p>
-              A partir das 17h o restaurante fecha, para alimentação após esse horário apenas via delivery ou pode sair para jantar fora.
-            </p>
-            <ul className="space-y-0.5 pl-1 text-[11px] text-slate-500">
-              <li>- Não é servido jantar</li>
-              <li>- Não é permitido consumo de bebidas alcoólicas</li>
-            </ul>
-          </div>
-        </div>
+        <div id="chale-guests-section" className="hidden" />
 
         {/* ROW 5: RESUMO DA HOSPEDAGEM SELECIONADA (DETALHADO COM MODALIDADE E ADICIONAIS) */}
         <div className="bg-gradient-to-br from-emerald-950 via-[#032817] to-slate-950 text-white rounded-2xl p-4 sm:p-5 border-2 border-emerald-600 shadow-lg">
@@ -2273,6 +2262,17 @@ function ChaleSelectorInner({
               <FileText className="w-3.5 h-3.5" />
               {isTermsExpanded ? 'Ocultar Termos Completos' : 'Ler Termos Completos'}
             </button>
+          </div>
+
+          {/* INFORMAÇÕES SOBRE ALIMENTAÇÃO E BEBIDAS (PRÓXIMO AOS TERMOS) */}
+          <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-xs text-emerald-50 leading-relaxed space-y-1.5">
+            <p className="font-semibold text-white">
+              O restaurante encerra o atendimento às 17h. Após esse horário, a alimentação pode ser feita via delivery ou saindo para jantar fora.
+            </p>
+            <ul className="space-y-0.5 text-[11.5px] text-emerald-100 font-medium">
+              <li>• Não é servido jantar no local.</li>
+              <li>• Não é permitida a entrada ou o consumo de bebidas alcoólicas no Balneário.</li>
+            </ul>
           </div>
 
           {/* CHECKBOX E DECLARAÇÃO LEGAL (APENAS A LINHA DE ACEITE) */}
