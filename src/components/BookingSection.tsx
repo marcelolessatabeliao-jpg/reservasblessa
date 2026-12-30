@@ -969,44 +969,44 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
+                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3 py-2 rounded-2xl border border-emerald-700/50 min-w-0">
                         <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                        <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white block">Entrada: 15h</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">Saída: às 12h</span>
+                        <div className="text-[10.5px] sm:text-[11px] leading-tight min-w-0">
+                          <span className="font-black text-white block whitespace-nowrap">Entrada: 15h</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px] block whitespace-nowrap">Saída: às 12h</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
+                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3 py-2 rounded-2xl border border-emerald-700/50 min-w-0">
                         <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
-                        <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white block">Café da Manhã</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
-                            7h às 10h (manhãs após pernoite)
+                        <div className="text-[10.5px] sm:text-[11px] leading-tight min-w-0">
+                          <span className="font-black text-white block whitespace-nowrap">Café da Manhã</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px] block whitespace-nowrap">
+                            7h às 10h (após pernoite)
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
+                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3 py-2 rounded-2xl border border-emerald-700/50 min-w-0">
                         <Users className="w-4 h-4 text-amber-400 shrink-0" />
-                        <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white block">Capacidade</span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">2 adultos e 2 crianças</span>
+                        <div className="text-[10.5px] sm:text-[11px] leading-tight min-w-0">
+                          <span className="font-black text-white block whitespace-nowrap">Capacidade</span>
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px] block whitespace-nowrap">2 adultos e 2 crianças</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
+                      <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3 py-2 rounded-2xl border border-emerald-700/50 min-w-0">
                         <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                        <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white flex items-center gap-1.5 flex-wrap">
+                        <div className="text-[10.5px] sm:text-[11px] leading-tight min-w-0">
+                          <span className="font-black text-white flex items-center gap-1 whitespace-nowrap">
                             <span>Day Use Incluso</span>
                             {isTemporaryOpenAllDays() && (
-                              <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none">
+                              <span className="text-[7.5px] font-black uppercase px-1 py-0.5 rounded bg-amber-400 text-slate-950 leading-none shrink-0">
                                 Temporário
                               </span>
                             )}
                           </span>
-                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
+                          <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px] block whitespace-nowrap">
                             {isTemporaryOpenAllDays() ? 'Todos os dias' : 'Sex a Dom'} até 17h
                           </span>
                         </div>
