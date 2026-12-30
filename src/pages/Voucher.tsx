@@ -199,40 +199,13 @@ export default function Voucher() {
           scale: 2,
           useCORS: true,
           logging: false,
+          onclone: (clonedDoc) => {
+            if (activeQr) {
+              const qrImg = clonedDoc.querySelector<HTMLImageElement>('[data-h2c-qr-img="true"]');
+              if (qrImg) qrImg.src = activeQr;
+            }
+          },
         });
-
-        // Garantia absoluta: desenha o QR Code nítido diretamente no canvas final
-        if (activeQr && voucherRef.current) {
-          const qrImgEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-img="true"]');
-          const qrBoxEl = voucherRef.current.querySelector<HTMLElement>('[data-h2c-qr-box="true"]');
-          const rootRect = voucherRef.current.getBoundingClientRect();
-          const targetRect = qrImgEl?.getBoundingClientRect() || qrBoxEl?.getBoundingClientRect();
-          if (rootRect.width > 0 && rootRect.height > 0 && targetRect && targetRect.width > 0 && targetRect.height > 0) {
-            const scaleX = canvas.width / rootRect.width;
-            const scaleY = canvas.height / rootRect.height;
-            const inset = qrImgEl ? 0 : 12;
-            const drawX = Math.round((targetRect.left - rootRect.left + inset) * scaleX);
-            const drawY = Math.round((targetRect.top - rootRect.top + inset) * scaleY);
-            const drawW = Math.round((targetRect.width - inset * 2) * scaleX);
-            const drawH = Math.round((targetRect.height - inset * 2) * scaleY);
-
-            await new Promise<void>((resolve) => {
-              const imgObj = new Image();
-              imgObj.onload = () => {
-                const ctx = canvas.getContext('2d');
-                if (ctx) {
-                  ctx.imageSmoothingEnabled = false;
-                  ctx.fillStyle = '#ffffff';
-                  ctx.fillRect(drawX, drawY, drawW, drawH);
-                  ctx.drawImage(imgObj, drawX, drawY, drawW, drawH);
-                }
-                resolve();
-              };
-              imgObj.onerror = () => resolve();
-              imgObj.src = activeQr;
-            });
-          }
-        }
 
         if (buttonsArea) buttonsArea.style.display = 'flex';
 
