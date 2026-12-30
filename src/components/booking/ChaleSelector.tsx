@@ -359,21 +359,20 @@ function ChaleSelectorInner({
   // Remover automaticamente chalés selecionados que foram bloqueados para manutenção, datas específicas ou reservados
   useEffect(() => {
     if (selectedChaleUnits.length === 0) return;
+    const isHarmoniaAllowed = (id: number) => {
+      if (id < 7 || id > 18) return true;
+      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
+      if (ho?.status === 'OWNED') return Boolean(ho.allowThirdPartyRentals);
+      return !maintenanceChaleIds.includes(id) && !disabledChaleIds.includes(id);
+    };
     const blockedSet = new Set([
       ...bookedChaleIds,
-      ...maintenanceChaleIds.filter((id) => {
-        const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
-        return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
-      }),
+      ...maintenanceChaleIds.filter((id) => !(id >= 7 && isHarmoniaAllowed(id))),
       ...indeterminateOccupiedIds,
-      ...disabledChaleIds.filter((id) => {
-        const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
-        return !(ho?.status === 'OWNED' && ho.allowThirdPartyRentals);
-      }),
+      ...disabledChaleIds.filter((id) => !(id >= 7 && isHarmoniaAllowed(id))),
     ]);
     for (let hid = 7; hid <= 18; hid++) {
-      const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(hid));
-      if (!(ho?.status === 'OWNED' && ho.allowThirdPartyRentals)) {
+      if (!isHarmoniaAllowed(hid)) {
         blockedSet.add(hid);
       }
     }
