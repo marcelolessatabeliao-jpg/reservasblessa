@@ -980,9 +980,9 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
                         <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white block">Café Incluso</span>
+                          <span className="font-black text-white block">Café da Manhã</span>
                           <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
-                            Das 7h às 10h ({isTemporaryOpenAllDays() ? 'Todos os dias' : 'Sex-Dom'})
+                            7h às 10h (manhãs após pernoite)
                           </span>
                         </div>
                       </div>
@@ -998,7 +998,14 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       <div className="flex items-center gap-2 bg-emerald-900/50 backdrop-blur-md px-2.5 sm:px-3.5 py-2 rounded-2xl border border-emerald-700/50">
                         <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="text-[10.5px] sm:text-[11px] leading-tight">
-                          <span className="font-black text-white block">Day Use Incluso</span>
+                          <span className="font-black text-white flex items-center gap-1.5 flex-wrap">
+                            <span>Day Use Incluso</span>
+                            {isTemporaryOpenAllDays() && (
+                              <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none">
+                                Temporário
+                              </span>
+                            )}
+                          </span>
                           <span className="text-emerald-200/80 text-[9.5px] sm:text-[10px]">
                             {isTemporaryOpenAllDays() ? 'Todos os dias' : 'Sex a Dom'} até 17h
                           </span>
@@ -1164,11 +1171,16 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
                       </a>
 
-                      <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full">
+                      <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2 rounded-full shadow-xs max-w-full flex-wrap">
                         <span className="text-xs sm:text-sm shrink-0">📍</span>
                         <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-wide text-center">
                           Aberto das 9h às 17h • {getOperatingDaysLabel()}
                         </span>
+                        {isTemporaryOpenAllDays() && (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">
+                            Temporário
+                          </span>
+                        )}
                       </div>
                     </div>
                   </motion.div>
