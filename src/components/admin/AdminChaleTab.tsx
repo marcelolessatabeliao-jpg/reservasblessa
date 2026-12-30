@@ -554,9 +554,12 @@ export function AdminChaleTab({
   // Adição de Serviços Extras na Reserva Interna
   const [extraKioskType, setExtraKioskType] = useState<'none' | 'familiar' | 'menor' | 'maior'>('none');
   const [extraKioskNumber, setExtraKioskNumber] = useState<number>(1);
-  const [extraQuadType, setExtraQuadType] = useState<'none' | 'individual' | 'dupla'>('none');
-  const [extraQuadTime, setExtraQuadTime] = useState<string>('10:00');
-  const [extraQuadQty, setExtraQuadQty] = useState<number>(1);
+  const [extraQuads, setExtraQuads] = useState<{
+    id: string;
+    type: 'individual' | 'dupla';
+    timeSlot: string;
+    quantity: number;
+  }[]>([]);
   const [extraQuadPriceMode, setExtraQuadPriceMode] = useState<'regular' | 'black'>('regular');
   const [extraPescaQty, setExtraPescaQty] = useState<number>(0);
   const [extraSabaoQty, setExtraSabaoQty] = useState<number>(0);
@@ -757,7 +760,10 @@ export function AdminChaleTab({
     const activeQuadTable = extraQuadPriceMode === 'black'
       ? catalogPricingInfo.quadPrices.black
       : catalogPricingInfo.quadPrices.regular;
-    const quadGross = extraQuadType !== 'none' ? activeQuadTable[extraQuadType] * extraQuadQty : 0;
+    const quadGross = extraQuads.reduce(
+      (sum, q) => sum + (activeQuadTable[q.type] || 0) * (q.quantity || 0),
+      0
+    );
     const quadNet = extraQuadPriceMode === 'black'
       ? quadGross
       : Math.round(quadGross * discountFactor * 100) / 100;
@@ -803,8 +809,7 @@ export function AdminChaleTab({
     formCustomPriceOverride,
     modalStayPricing.nightsCount,
     extraKioskType,
-    extraQuadType,
-    extraQuadQty,
+    extraQuads,
     extraQuadPriceMode,
     extraPescaQty,
     extraSabaoQty,
@@ -1607,9 +1612,7 @@ export function AdminChaleTab({
     setFormCustomPriceOverride(null);
     setExtraKioskType('none');
     setExtraKioskNumber(1);
-    setExtraQuadType('none');
-    setExtraQuadTime('10:00');
-    setExtraQuadQty(1);
+    setExtraQuads([]);
     setExtraQuadPriceMode(catalogConfig?.quads?.blackFridayActive ? 'black' : 'regular');
     setExtraPescaQty(0);
     setExtraSabaoQty(0);
@@ -1654,13 +1657,11 @@ export function AdminChaleTab({
     // Mapear itens extras existentes na reserva
     let foundKioskType: 'none' | 'familiar' | 'menor' | 'maior' = 'none';
     let foundKioskNum = 1;
-    let foundQuadType: 'none' | 'individual' | 'dupla' = 'none';
-    let foundQuadTime = '10:00';
-    let foundQuadQty = 1;
+    const foundQuads: { id: string; type: 'individual' | 'dupla'; timeSlot: string; quantity: number }[] = [];
     let foundPesca = 0;
     let foundSabao = 0;
 
-    (reservation.extraItems || []).forEach(ext => {
+    (reservation.extraItems || []).forEach((ext, extIdx) => {
       const low = (ext.name || '').toLowerCase();
       if (low.includes('quiosque')) {
         if (low.includes('maior')) foundKioskType = 'maior';
@@ -1669,9 +1670,12 @@ export function AdminChaleTab({
         const numMatch = ext.name.match(/\d+/);
         if (numMatch) foundKioskNum = Number(numMatch[0]);
       } else if (low.includes('quad')) {
-        foundQuadType = low.includes('dupla') ? 'dupla' : 'individual';
-        foundQuadQty = ext.quantity || 1;
-        if (ext.timeSlot) foundQuadTime = ext.timeSlot;
+        foundQuads.push({
+          id: `quad-edit-${extIdx}-${Date.now()}`,
+          type: low.includes('dupla') ? 'dupla' : 'individual',
+          timeSlot: ext.timeSlot || '10:00',
+          quantity: ext.quantity || 1
+        });
       } else if (low.includes('pesca')) {
         foundPesca += ext.quantity || 1;
       } else if (low.includes('futebol') || low.includes('sabao') || low.includes('sabão')) {
@@ -1681,9 +1685,7 @@ export function AdminChaleTab({
 
     setExtraKioskType(foundKioskType);
     setExtraKioskNumber(foundKioskNum);
-    setExtraQuadType(foundQuadType);
-    setExtraQuadTime(foundQuadTime);
-    setExtraQuadQty(foundQuadQty);
+    setExtraQuads(foundQuads);
     setExtraQuadPriceMode('regular');
     setExtraPescaQty(foundPesca);
     setExtraSabaoQty(foundSabao);
@@ -1716,14 +1718,24 @@ export function AdminChaleTab({
         price: modalPricingBreakdown.kioskNet
       });
     }
-    if (extraQuadType !== 'none') {
-      extraItems.push({
-        name: `Passeio de Quadriciclo (${extraQuadType === 'dupla' ? 'Dupla' : 'Individual'})`,
-        quantity: extraQuadQty,
-        price: modalPricingBreakdown.quadNet,
-        timeSlot: extraQuadTime
+    const activeQuadTable = extraQuadPriceMode === 'black'
+      ? catalogPricingInfo.quadPrices.black
+      : catalogPricingInfo.quadPrices.regular;
+    const discountFactor = formApplySiteDiscount ? catalogPricingInfo.comboFactor : 1.0;
+    extraQuads
+      .filter(q => q.quantity > 0)
+      .forEach(q => {
+        const itemGross = (activeQuadTable[q.type] || 0) * q.quantity;
+        const itemNet = extraQuadPriceMode === 'black'
+          ? itemGross
+          : Math.round(itemGross * discountFactor * 100) / 100;
+        extraItems.push({
+          name: `Passeio de Quadriciclo (${q.type === 'dupla' ? 'Dupla' : 'Individual'})`,
+          quantity: q.quantity,
+          price: itemNet,
+          timeSlot: q.timeSlot
+        });
       });
-    }
     if (extraPescaQty > 0) {
       extraItems.push({
         name: 'Pesca Esportiva',
@@ -5183,76 +5195,143 @@ export function AdminChaleTab({
                       </button>
                     </div>
                   </div>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={extraQuadType}
-                      onChange={(e) => {
-                        const nextType = e.target.value as 'none' | 'individual' | 'dupla';
-                        setExtraQuadType(nextType);
-                        if (nextType !== 'none' && extraQuadQty < 1) {
-                          setExtraQuadQty(1);
-                        }
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setExtraQuads(prev => [
+                          ...prev,
+                          {
+                            id: `quad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                            type: 'individual',
+                            timeSlot: '10:00',
+                            quantity: 1
+                          }
+                        ]);
                         setFormCustomPriceOverride(null);
                       }}
-                      className="flex-1 h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-xs text-slate-900"
+                      className="h-9 px-2 rounded-xl border-slate-300 bg-slate-50 hover:bg-amber-50 hover:border-amber-400 font-bold text-[11px] text-slate-900 justify-between"
                     >
-                      <option value="none">Nenhum Quadriciclo</option>
-                      <option value="individual">
-                        Individual ({formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.individual : catalogPricingInfo.quadPrices.regular.individual)})
-                      </option>
-                      <option value="dupla">
-                        De Dupla ({formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.dupla : catalogPricingInfo.quadPrices.regular.dupla)})
-                      </option>
-                    </select>
-                    {extraQuadType !== 'none' && (
-                      <select
-                        value={extraQuadTime}
-                        onChange={(e) => setExtraQuadTime(e.target.value)}
-                        className="w-24 h-9 px-2 rounded-xl border border-amber-400 bg-amber-50 font-black text-xs text-slate-950"
-                      >
-                        {QUAD_TIMES.map(t => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                    )}
+                      <span className="flex items-center gap-1">
+                        <Plus className="w-3 h-3 text-emerald-700" /> Individual
+                      </span>
+                      <span className="text-[10px] font-black text-emerald-800">
+                        {formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.individual : catalogPricingInfo.quadPrices.regular.individual)}
+                      </span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setExtraQuads(prev => [
+                          ...prev,
+                          {
+                            id: `quad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                            type: 'dupla',
+                            timeSlot: '10:00',
+                            quantity: 1
+                          }
+                        ]);
+                        setFormCustomPriceOverride(null);
+                      }}
+                      className="h-9 px-2 rounded-xl border-slate-300 bg-slate-50 hover:bg-amber-50 hover:border-amber-400 font-bold text-[11px] text-slate-900 justify-between"
+                    >
+                      <span className="flex items-center gap-1">
+                        <Plus className="w-3 h-3 text-emerald-700" /> De Dupla
+                      </span>
+                      <span className="text-[10px] font-black text-emerald-800">
+                        {formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black.dupla : catalogPricingInfo.quadPrices.regular.dupla)}
+                      </span>
+                    </Button>
                   </div>
-                  {extraQuadType !== 'none' && (
-                    <div className="flex items-center justify-between bg-amber-50/70 px-3 py-1.5 rounded-xl border border-amber-200">
-                      <div>
-                        <span className="text-[11px] font-black text-slate-900 block">
-                          Qtd. de Quadriciclos ({extraQuadPriceMode === 'black' ? ((catalogConfig?.quads?.promoName || 'Promo').trim()) : 'Original'})
-                        </span>
-                        <span className="text-[10px] font-bold text-slate-600">
-                          {extraQuadQty}x {formatCurrency(extraQuadPriceMode === 'black' ? catalogPricingInfo.quadPrices.black[extraQuadType] : catalogPricingInfo.quadPrices.regular[extraQuadType])} = {formatCurrency(modalPricingBreakdown.quadGross)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setExtraQuadQty(q => Math.max(1, q - 1));
-                            setFormCustomPriceOverride(null);
-                          }}
-                          className="h-7 w-7 p-0 rounded-lg bg-white"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </Button>
-                        <span className="w-6 text-center font-black text-xs text-slate-950">{extraQuadQty}</span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setExtraQuadQty(q => Math.min(20, q + 1));
-                            setFormCustomPriceOverride(null);
-                          }}
-                          className="h-7 w-7 p-0 rounded-lg bg-white"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </Button>
-                      </div>
+
+                  {extraQuads.length > 0 && (
+                    <div className="space-y-1.5">
+                      {extraQuads.map((qItem) => {
+                        const unitPrice = extraQuadPriceMode === 'black'
+                          ? catalogPricingInfo.quadPrices.black[qItem.type]
+                          : catalogPricingInfo.quadPrices.regular[qItem.type];
+                        const lineTotal = unitPrice * qItem.quantity;
+                        return (
+                          <div key={qItem.id} className="bg-amber-50/70 px-2.5 py-2 rounded-xl border border-amber-200 space-y-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                value={qItem.type}
+                                onChange={(e) => {
+                                  const nextType = e.target.value as 'individual' | 'dupla';
+                                  setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, type: nextType } : it));
+                                  setFormCustomPriceOverride(null);
+                                }}
+                                className="flex-1 h-8 px-2 rounded-lg border border-amber-300 bg-white font-bold text-[11px] text-slate-900"
+                              >
+                                <option value="individual">Individual</option>
+                                <option value="dupla">De Dupla</option>
+                              </select>
+                              <select
+                                value={qItem.timeSlot}
+                                onChange={(e) => {
+                                  const nextTime = e.target.value;
+                                  setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, timeSlot: nextTime } : it));
+                                }}
+                                className="w-20 h-8 px-1.5 rounded-lg border border-amber-300 bg-white font-black text-[11px] text-slate-950"
+                              >
+                                {QUAD_TIMES.map(t => (
+                                  <option key={t} value={t}>{t}</option>
+                                ))}
+                              </select>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setExtraQuads(prev => prev.filter(it => it.id !== qItem.id));
+                                  setFormCustomPriceOverride(null);
+                                }}
+                                title="Remover modalidade"
+                                className="h-8 w-8 p-0 rounded-lg text-rose-600 hover:bg-rose-100 hover:text-rose-700"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold text-slate-700">
+                                {qItem.quantity}x {formatCurrency(unitPrice)} = <strong className="text-slate-950">{formatCurrency(lineTotal)}</strong>
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, quantity: Math.max(1, it.quantity - 1) } : it));
+                                    setFormCustomPriceOverride(null);
+                                  }}
+                                  className="h-6 w-6 p-0 rounded-md bg-white"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </Button>
+                                <span className="w-5 text-center font-black text-xs text-slate-950">{qItem.quantity}</span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setExtraQuads(prev => prev.map(it => it.id === qItem.id ? { ...it, quantity: Math.min(20, it.quantity + 1) } : it));
+                                    setFormCustomPriceOverride(null);
+                                  }}
+                                  className="h-6 w-6 p-0 rounded-md bg-white"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
