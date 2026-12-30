@@ -472,7 +472,8 @@ export function VoucherShareDialog({
                 <tbody>
                   <tr>
                     {/* Left Column */}
-                    <td style={{ width: '275px', padding: '28px 16px 28px 36px', verticalAlign: 'top' }}>
+                    <td style={{ width: '268px', padding: 0, verticalAlign: 'top' }}>
+                      <div style={{ padding: '24px 12px 24px 28px', boxSizing: 'border-box', width: '100%' }}>
                       <div
                         style={{
                           backgroundColor: '#f8fafc',
@@ -559,15 +560,17 @@ export function VoucherShareDialog({
                           www.balneariolessa.com.br/consultar
                         </div>
                       </div>
+                      </div>
                     </td>
 
                     {/* Right Column */}
-                    <td style={{ width: '525px', padding: '28px 36px 28px 16px', verticalAlign: 'top' }}>
+                    <td style={{ width: '528px', padding: 0, verticalAlign: 'top' }}>
+                      <div style={{ padding: '24px 28px 24px 12px', boxSizing: 'border-box', width: '100%' }}>
                       {/* Top 4 Stats Cards em tabela fixa */}
                       <table
                         cellPadding={0}
-                        cellSpacing={8}
-                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: '-8px -8px 0 -8px' }}
+                        cellSpacing={6}
+                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: 0, boxSizing: 'border-box' }}
                       >
                         <tbody>
                           <tr>
@@ -643,8 +646,8 @@ export function VoucherShareDialog({
                       {/* Grid 2 colunas em tabela para os itens */}
                       <table
                         cellPadding={0}
-                        cellSpacing={8}
-                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: '0 -8px' }}
+                        cellSpacing={6}
+                        style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', margin: 0, boxSizing: 'border-box' }}
                       >
                         <tbody>
                           {(() => {
@@ -730,7 +733,7 @@ export function VoucherShareDialog({
                         const txt = `${item.product_id || ''} ${item.product_name || ''}`.toLowerCase();
                         return txt.includes('quiosque') || txt.includes('kiosk');
                       }) && (
-                        <div style={{ marginTop: '14px', backgroundColor: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '12px', padding: '10px 14px', fontSize: '10px', color: '#7f1d1d', lineHeight: '15px' }}>
+                        <div style={{ marginTop: '14px', backgroundColor: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '12px', padding: '10px 14px', fontSize: '10px', color: '#7f1d1d', lineHeight: '15px', boxSizing: 'border-box', width: '100%', wordWrap: 'break-word', overflowWrap: 'break-word' }}>
                           <div style={{ fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#991b1b', marginBottom: '4px' }}>
                             ⚠️ AVISOS E PROIBIÇÕES DOS QUIOSQUES
                           </div>
@@ -745,6 +748,7 @@ export function VoucherShareDialog({
                           </div>
                         </div>
                       )}
+                      </div>
                     </td>
                   </tr>
                 </tbody>
