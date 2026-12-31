@@ -752,8 +752,7 @@ function ChaleSelectorInner({
     const isAdminEnabledHarmonia =
       unitId >= 7 &&
       unitId <= 18 &&
-      !maintenanceChaleIds.includes(unitId) &&
-      !disabledChaleIds.includes(unitId) &&
+      catalogEnabledChaleIds.includes(unitId) &&
       harmoniaOwner?.status !== 'OWNED';
     const isHarmoniaOpen =
       (harmoniaOwner?.status === 'OWNED' && harmoniaOwner.allowThirdPartyRentals) ||
