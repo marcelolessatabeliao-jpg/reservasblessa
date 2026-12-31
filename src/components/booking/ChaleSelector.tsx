@@ -2051,7 +2051,7 @@ function ChaleSelectorInner({
                   }}
                   className="font-black text-amber-300 underline underline-offset-2 hover:text-amber-200 cursor-pointer"
                 >
-                  Termos e Condições de Hospedagem do Balneário Lessa
+                  Termos e Condições de Hospedagem
                 </span>
               </p>
             </label>
