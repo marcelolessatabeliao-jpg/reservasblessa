@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getCachedCatalogConfig } from '@/lib/catalog-config';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, isQuadPromoDate, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { getClubPlanPrices, getEntryPricesForDate, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
@@ -533,7 +533,9 @@ export function BookingOverview({
       });
     });
 
-    const isBlackActive = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    const isPromoEnabled = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    const quadOrderDate = booking.entry.visitDate || booking.chale?.checkInDate || null;
+    const isBlackActive = isQuadPromoDate(quadOrderDate, isPromoEnabled);
     const indMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'individual');
     const dupMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'dupla');
     booking.quads.filter(q => q.quantity > 0).forEach(q => {
@@ -1154,7 +1156,9 @@ export function BookingOverview({
             <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
               {booking.quads.filter(q => q.quantity > 0).map((q, idx) => {
                 const catalogSnapshot = getCachedCatalogConfig();
-                const isBlackActive = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+                const isPromoEnabled = catalogSnapshot.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+                const quadViewDate = booking.entry.visitDate || booking.chale?.checkInDate || null;
+                const isBlackActive = isQuadPromoDate(quadViewDate, isPromoEnabled);
                 const indMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'individual');
                 const dupMod = catalogSnapshot.quads?.modalities?.find((m) => m.id === 'dupla');
                 const isDup = q.type === 'dupla' || q.type === 'adulto-crianca';

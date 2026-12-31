@@ -4,7 +4,7 @@ import {
   ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal,
   KIOSK_INFO, ADDITIONAL_INFO,
   QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES,
-  getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
+  isQuadPromoDate, getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
 } from '@/lib/booking-types';
 import { useServices } from '@/hooks/useServices';
 import { useCatalogConfig } from '@/hooks/useCatalogConfig';
@@ -253,8 +253,10 @@ export function useBooking() {
     };
     const kiosksTotal = booking.kiosks.reduce((sum, k) => sum + k.quantity * (kiosksFallback[k.type] ?? getPrice(`kiosk_${k.type}`, 75)), 0);
     
-    // Quads: respeita tabela dinâmica do catálogo (Black Friday ativa/desativada + valores editáveis)
-    const isBlackActive = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    // Quads: Seg-Sex (exceto feriados) = promocional; Sáb/Dom/Feriados = valor normal sem promoção
+    const isPromoEnabled = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+    const quadTargetDate = booking.entry.visitDate || booking.chale?.checkInDate || null;
+    const isBlackActive = isQuadPromoDate(quadTargetDate, isPromoEnabled);
     const indMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'individual');
     const dupMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'dupla');
     const dynamicQuadRegular: Record<string, number> = {
@@ -279,7 +281,7 @@ export function useBooking() {
         return sum + q.quantity * (dynamicQuadPromo[q.type] ?? 95);
       }
       const base = dynamicQuadRegular[q.type] ?? 130;
-      return sum + q.quantity * base * 0.90;
+      return sum + q.quantity * base;
     }, 0);
     const quadsDiscount = Math.max(0, Math.round((quadsGrossTotal - quadsNetTotal) * 100) / 100);
     

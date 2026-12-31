@@ -634,12 +634,20 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
     }
   } catch {}
 
+  // Nos dias que forem feriados, a diária usa sempre o valor mais caro (ex: R$ 370 Individual / R$ 470 Casal)
+  const allNightRates = Object.values(dynamicRates);
+  const holidayRate = {
+    individual: Math.max(370, ...allNightRates.map((r) => r.individual)),
+    casal: Math.max(470, ...allNightRates.map((r) => r.casal)),
+  };
+
   while (current < end && nightsCount < 10) {
     const day = current.getDay();
-    if (day === 0 || current.getDay() === 6) {
+    const isHolidayNight = isHolidayDate(current);
+    if (day === 0 || day === 6 || isHolidayNight) {
       hasSunday = true;
     }
-    const rate = dynamicRates[day] || { individual: 340, casal: 390 };
+    const rate = isHolidayNight ? holidayRate : (dynamicRates[day] || { individual: 340, casal: 390 });
     totalIndividualGross += rate.individual;
     totalCasalGross += rate.casal;
     nightsCount++;
@@ -743,11 +751,13 @@ export function getHarmoniaUnitPriceOverride(
       const cur = new Date(start);
       cur.setDate(start.getDate() + i);
       const day = cur.getDay();
-      const baseDayRate =
-        day === 4 ? cfg.thursday :
-        day === 5 ? cfg.friday :
-        day === 6 ? cfg.saturday :
-        cfg.sunday;
+      const maxHarmoniaRate = Math.max(cfg.thursday || 0, cfg.friday || 0, cfg.saturday || 0, cfg.sunday || 0);
+      const baseDayRate = isHolidayDate(cur)
+        ? (maxHarmoniaRate || cfg.saturday || 470)
+        : day === 4 ? cfg.thursday :
+          day === 5 ? cfg.friday :
+          day === 6 ? cfg.saturday :
+          cfg.sunday;
       sum += Math.max(0, (baseDayRate || 340) - diff);
     }
     return nightsCount >= 2 ? Math.round(sum * 0.9) : sum;
@@ -1013,11 +1023,27 @@ export const ADDITIONAL_INFO: Record<AdditionalService, { label: string; price: 
   },
 };
 
+/**
+ * Regra oficial de tarifa promocional nos Quadriciclos:
+ * - Segunda a Sexta (dias 1..5), EXCETO feriados -> valores promocionais (se a promoção estiver ativa)
+ * - Sábado (6), Domingo (0) e Feriados -> valores normais sem promoção
+ */
+export function isQuadPromoDate(
+  date: Date | string | null | undefined,
+  isPromoEnabled: boolean = QUAD_BLACK_FRIDAY_ACTIVE
+): boolean {
+  if (!isPromoEnabled) return false;
+  if (!date) return false;
+  if (isHolidayDate(date)) return false;
+  const d = parseToRODate(date);
+  const day = d.getDay(); // 0=Dom, 1=Seg..5=Sex, 6=Sab
+  return day >= 1 && day <= 5;
+}
+
 export function getQuadDiscount(date: Date | string | null, isBlackFridayActive: boolean = QUAD_BLACK_FRIDAY_ACTIVE): number {
-  // Durante a Black Friday o valor já é promocional fechado
-  if (isBlackFridayActive) return 0;
-  // Para os quadriciclos não terá 20% de desconto, apenas 10% fixo
-  return 0.10;
+  // Segunda a Sexta (exceto feriados) usa o valor promocional fechado;
+  // Sábados, Domingos e Feriados usam o valor normal sem promoção (0% de desconto).
+  return 0;
 }
 
 export const HOLIDAY_STRINGS_2026 = [
@@ -1330,6 +1356,8 @@ export function isChaleCheckInDay(date: Date | string): boolean {
   const ds = formatDateYMD(d);
   const rules = getOperatingRulesConfig();
   if (rules.openedDates.includes(ds)) return true;
+  // Feriados sempre liberados para hospedagem (ex: feriado na quinta -> quinta para sexta), exceto bloqueio explícito
+  if (isHolidayDate(d) && !isParkClosedDate(d)) return true;
   if (rules.allowedWeekdays.length === 7) return true;
   const day = d.getDay();
   // Permite check-in nos dias da semana liberados (e quinta-feira no modo padrão de fim de semana)
@@ -1344,6 +1372,12 @@ export function isChaleCheckOutDay(date: Date | string): boolean {
   const ds = formatDateYMD(d);
   const rules = getOperatingRulesConfig();
   if (rules.openedDates.includes(ds)) return true;
+  // Libera check-out no próprio feriado ou no dia seguinte a um feriado (ex: quinta feriado -> saída na sexta; terça feriado -> saída na quarta)
+  const prevDay = new Date(d);
+  prevDay.setDate(prevDay.getDate() - 1);
+  if ((isHolidayDate(d) && !isParkClosedDate(d)) || (isHolidayDate(prevDay) && !isParkClosedDate(prevDay))) {
+    return true;
+  }
   if (rules.allowedWeekdays.length === 7) return true;
   const day = d.getDay();
   // Permite check-out nos dias da semana liberados (e segunda-feira quando domingo está liberado)

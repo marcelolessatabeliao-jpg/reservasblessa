@@ -446,6 +446,14 @@ function ChaleSelectorInner({
       return maxOut;
     }
     const day = inDate.getDay(); // 4=Qui, 5=Sex, 6=Sáb, 0=Dom
+    if (day >= 1 && day <= 3) {
+      let maxOut = addDays(inDate, 1);
+      while (isHolidayDate(maxOut)) {
+        maxOut = addDays(maxOut, 1);
+      }
+      maxOut.setHours(23, 59, 59, 999);
+      return maxOut;
+    }
     let daysToMonday = 1;
     if (day === 4) daysToMonday = 4;
     else if (day === 5) daysToMonday = 3;

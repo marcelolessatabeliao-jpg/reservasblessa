@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { QuadItem, QUAD_LABELS, QUAD_TIMES, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, getQuadDiscount, formatCurrency, QuadTime } from '@/lib/booking-types';
+import { QuadItem, QUAD_LABELS, QUAD_TIMES, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, isQuadPromoDate, getQuadDiscount, formatCurrency, QuadTime } from '@/lib/booking-types';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -202,7 +202,8 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
     }
   };
 
-  const isBlackFridayActive = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+  const isPromoEnabled = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
+  const isBlackFridayActive = isQuadPromoDate(checkDate, isPromoEnabled);
   const indMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'individual');
   const dupMod = catalogConfig.quads?.modalities?.find((m) => m.id === 'dupla');
   const regularIndPrice = indMod?.regularPrice ?? QUAD_REGULAR_PRICES.individual;
@@ -257,7 +258,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
               ? "bg-amber-400 text-slate-950 ring-2 ring-amber-300/60"
               : "bg-amber-400 text-slate-950"
           )}>
-            {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Black Friday').trim().toUpperCase()}` : '10% OFF Reserva Online'}
+            {isBlackFridayActive ? `🔥 ${(catalogConfig.quads?.promoName || 'Valor Promocional').trim().toUpperCase()} • SEG A SEX` : 'VALOR NORMAL • SÁB, DOM E FERIADOS'}
           </span>
         </div>
 
@@ -280,7 +281,7 @@ export function QuadSelector({ quads, selectedDate, onUpdate, onSetQuads }: Prop
               </span>
             ) : (
               <span className="text-amber-300 font-bold text-[11px] min-[380px]:text-xs tracking-tight sm:tracking-normal whitespace-nowrap">
-                Individual: <strong>{formatCurrency(indFinalPrice)}</strong> • De Dupla: <strong>{formatCurrency(dupFinalPrice)}</strong> (10% OFF)
+                Individual: <strong>{formatCurrency(indFinalPrice)}</strong> • De Dupla: <strong>{formatCurrency(dupFinalPrice)}</strong>
               </span>
             )}
           </div>

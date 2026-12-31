@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getBookedKioskIds, getQuadAvailability, getGlobalSetting } from '@/lib/booking-service';
-import { getQuadDiscount, isOperatingDay, QUAD_PRICES } from '@/lib/booking-types';
+import { getQuadDiscount, isOperatingDay, isQuadPromoDate, QUAD_PRICES } from '@/lib/booking-types';
 import { getEntryPricesForDate, isSolidariaAllowedOnDate } from '@/lib/pricing-schedule';
 import { parseToRODate } from '@/utils/date-utils';
 
@@ -273,7 +273,7 @@ export function InternalBookingAssistant({
 
     const quadIndivMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'individual');
     const quadDuplaMod = catalogConfig?.quads?.modalities?.find(m => m.id === 'dupla');
-    const isQuadBlack = Boolean(catalogConfig?.quads?.blackFridayActive);
+    const isQuadBlack = isQuadPromoDate(qDate, Boolean(catalogConfig?.quads?.blackFridayActive));
     const dynamicQuadPrices: Record<string, number> = {
       individual: Number(isQuadBlack ? (quadIndivMod?.promoPrice ?? 95) : (quadIndivMod?.regularPrice ?? QUAD_PRICES.individual)),
       dupla: Number(isQuadBlack ? (quadDuplaMod?.promoPrice ?? 145) : (quadDuplaMod?.regularPrice ?? QUAD_PRICES.dupla)),

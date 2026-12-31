@@ -74,6 +74,7 @@ import {
   getChaleKidNightRates,
   isChaleCheckInDay,
   isChaleCheckOutDay,
+  isQuadPromoDate,
   QUAD_TIMES,
   KIOSK_INFO,
   QUAD_PRICES,
@@ -784,9 +785,8 @@ export function AdminChaleTab({
       (sum, q) => sum + (activeQuadTable[q.type] || 0) * (q.quantity || 0),
       0
     );
-    const quadNet = extraQuadPriceMode === 'black'
-      ? quadGross
-      : Math.round(quadGross * discountFactor * 100) / 100;
+    // Quadriciclo em modo normal (Sáb/Dom/Feriado) usa o valor cheio sem promoção/desconto
+    const quadNet = quadGross;
 
     const pescaGross = extraPescaQty * catalogPricingInfo.pescaPrice;
     const pescaNet = Math.round(pescaGross * discountFactor * 100) / 100;
@@ -1634,7 +1634,7 @@ export function AdminChaleTab({
     setExtraKioskType('none');
     setExtraKioskNumber(1);
     setExtraQuads([]);
-    setExtraQuadPriceMode(catalogConfig?.quads?.blackFridayActive ? 'black' : 'regular');
+    setExtraQuadPriceMode(isQuadPromoDate(inDateStr, Boolean(catalogConfig?.quads?.blackFridayActive)) ? 'black' : 'regular');
     setExtraPescaQty(0);
     setExtraSabaoQty(0);
     setFormPaymentMethod('PIX');
@@ -1748,9 +1748,7 @@ export function AdminChaleTab({
       .filter(q => q.quantity > 0)
       .forEach(q => {
         const itemGross = (activeQuadTable[q.type] || 0) * q.quantity;
-        const itemNet = extraQuadPriceMode === 'black'
-          ? itemGross
-          : Math.round(itemGross * discountFactor * 100) / 100;
+        const itemNet = itemGross;
         extraItems.push({
           name: `Passeio de Quadriciclo (${q.type === 'dupla' ? 'Dupla' : 'Individual'})`,
           quantity: q.quantity,
