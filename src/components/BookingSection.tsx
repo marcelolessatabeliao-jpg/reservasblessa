@@ -1244,7 +1244,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                             </div>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />
-                              <span>Café da manhã: sexta a domingo, das 7h às 10h.</span>
+                              <span>Café da manhã: das 7h às 10h.</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-amber-400 shrink-0" />
