@@ -110,11 +110,11 @@ export interface ChaleBooking {
 }
 
 export type CampingMode = 'barraca' | 'motorhome';
-export type CampingNights = 1 | 2;
+export type CampingNights = number;
 
 export interface CampingBooking {
   mode?: CampingMode; // 'barraca' (Barraca Própria) ou 'motorhome' (Motorhome Park)
-  nights?: CampingNights; // 1 = 1 pernoite / 2 dias | 2 = 2 pernoites / 3 dias (10% OFF)
+  nights?: CampingNights; // 1 = 1 pernoite / 2 dias | 2+ = 2 ou mais pernoites (10% OFF)
   peopleCount: number; // total de campistas
   adultsCount?: number; // pagantes a partir de 12 anos
   childrenCount?: number; // crianças 0 a 11 anos (grátis)
@@ -123,6 +123,7 @@ export interface CampingBooking {
   childNames?: string[]; // nomes das crianças até 11 anos
   seniorNames?: string[]; // nomes dos idosos 60+
   date: Date | null;
+  checkOutDate?: Date | null;
   notes?: string;
 }
 
@@ -216,7 +217,7 @@ export function calculateCampingOneNightPrice(camping?: CampingBooking | null): 
 export function calculateCampingGrossTotal(camping?: CampingBooking | null): number {
   const oneNight = calculateCampingOneNightPrice(camping);
   if (oneNight <= 0) return 0;
-  const nights = camping?.nights === 2 ? 2 : 1;
+  const nights = Math.max(1, Math.min(10, Math.round(Number(camping?.nights) || 1)));
   return oneNight * nights;
 }
 
@@ -225,7 +226,8 @@ export function calculateCampingTotal(camping?: CampingBooking | null): number {
   if (gross <= 0) return 0;
   const rates = getCampingRatesConfig();
   const discountFactor = 1 - Math.max(0, Math.min(50, rates.twoNightDiscountPct)) / 100;
-  if (camping?.nights === 2) {
+  const nights = Math.max(1, Math.min(10, Math.round(Number(camping?.nights) || 1)));
+  if (nights >= 2) {
     return Math.round(gross * discountFactor * 100) / 100;
   }
   return gross;

@@ -78,8 +78,8 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   } = useBooking();
   const { toast } = useToast();
 
-  // Etapa principal: 'data' -> 'escolha_modalidade' -> 'servicos' -> 'resumo'
-  const [currentStep, setCurrentStep] = useState<'data' | 'escolha_modalidade' | 'servicos' | 'resumo'>('data');
+  // Etapa principal: 'escolha_modalidade' (Tela Inicial) -> 'servicos' -> 'resumo'
+  const [currentStep, setCurrentStep] = useState<'escolha_modalidade' | 'servicos' | 'resumo'>('escolha_modalidade');
   const [modalidade, setModalidade] = useState<MainModalidade>('dayuse');
   
   // Sub-abas ativas dentro de cada modalidade
@@ -97,7 +97,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
 
   // Notificar página pai quando o processo de reserva estiver em andamento (ocultando conteúdo extra abaixo)
   useEffect(() => {
-    onBookingActiveChange?.(currentStep !== 'data');
+    onBookingActiveChange?.(currentStep !== 'escolha_modalidade');
   }, [currentStep, onBookingActiveChange]);
 
   // Modal de troca de modalidade para evitar confusão
@@ -402,6 +402,16 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
   };
 
   const validateDayUseEntries = (): boolean => {
+    if (!booking.entry.visitDate) {
+      toast({
+        title: 'Escolha a Data da Visita',
+        description:
+          'Selecione o dia da sua visita no calendário acima antes de avançar para Quiosques, Quadriciclos ou Pagamento.',
+        variant: 'destructive',
+      });
+      scrollToContentTop();
+      return false;
+    }
     const totalEntries =
       (booking.entry.adults?.length || 0) + (booking.entry.children?.length || 0);
     if (totalEntries <= 0) {
@@ -473,8 +483,22 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
       return false;
     }
     if (!booking.entry.visitDate) {
-      setCurrentStep('data');
-      return false;
+      if (modalidade === 'hospedagem' && booking.chale.checkInDate) {
+        updateEntry({ visitDate: booking.chale.checkInDate });
+      } else if (modalidade === 'camping' && booking.camping.date) {
+        updateEntry({ visitDate: booking.camping.date });
+      } else {
+        toast({
+          title: 'Escolha a Data da Visita',
+          description: 'Selecione a data desejada antes de avançar para o resumo.',
+          variant: 'destructive',
+        });
+        if (modalidade === 'dayuse') setDayUseTab('entradas');
+        else if (modalidade === 'hospedagem') setHospedagemTab('chales');
+        else setCampingTab('camping');
+        setCurrentStep('servicos');
+        return false;
+      }
     }
     setCurrentStep('resumo');
     return true;
@@ -682,32 +706,20 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
             </div>
           </div>
 
-          {/* BARRA SUPERIOR DE FLUXO COM O DESIGN PREMIUM VERDE ESCURO E DOURADO */}
+          {/* BARRA SUPERIOR DE FLUXO (EXIBIDA APENAS APÓS ESCOLHER A MODALIDADE) */}
+          {currentStep !== 'escolha_modalidade' && (
           <div className="mb-4 bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 text-white px-3.5 py-2.5 sm:px-5 sm:py-3 rounded-2xl sm:rounded-3xl border-2 border-amber-400 shadow-xl space-y-2 relative overflow-hidden">
             {/* Brilho suave dourado */}
             <div className="absolute -top-16 -right-16 w-56 h-56 bg-amber-400/10 blur-3xl rounded-full pointer-events-none" />
 
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-              {/* Etapa 1: Data */}
               <button
-                onClick={() => setCurrentStep('data')}
-                className={cn(
-                  "flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
-                  currentStep === 'data'
-                    ? "bg-amber-400 text-emerald-950 shadow-md scale-100"
-                    : "bg-white/10 text-white border border-white/20 hover:bg-white/20"
-                )}
+                type="button"
+                onClick={() => setCurrentStep('escolha_modalidade')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 hover:bg-white/20 transition-all cursor-pointer"
               >
-                <Calendar className="w-4 h-4" />
-                <span>1. Data da Visita</span>
-                {booking.entry.visitDate && (
-                  <span className={cn(
-                    "text-[10px] px-2 py-0.5 rounded-full font-bold",
-                    currentStep === 'data' ? "bg-emerald-950 text-amber-300" : "bg-amber-400 text-emerald-950"
-                  )}>
-                    {format(booking.entry.visitDate, 'dd/MM')}
-                  </span>
-                )}
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Modalidades</span>
               </button>
 
               {/* Seletor Exclusivo das 3 Modalidades: DAY USE, HOSPEDAGEM (CHALÉS) E CAMPING */}
@@ -716,7 +728,6 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                   {/* 1. BOTÃO DAY USE */}
                   <button
                     type="button"
-                    disabled={!booking.entry.visitDate}
                     onClick={() => {
                       if (modalidade !== 'dayuse' && currentStep === 'servicos') {
                         handleRequestSwitch('dayuse');
@@ -725,8 +736,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       }
                     }}
                     className={cn(
-                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap",
-                      !booking.entry.visitDate && "opacity-40 cursor-not-allowed",
+                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap cursor-pointer",
                       currentStep === 'servicos' && modalidade === 'dayuse'
                         ? "bg-emerald-600 text-white shadow-md border border-emerald-400"
                         : (currentStep === 'servicos'
@@ -747,7 +757,6 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                   {/* 2. BOTÃO HOSPEDAGEM (CHALÉS) */}
                   <button
                     type="button"
-                    disabled={!booking.entry.visitDate}
                     onClick={() => {
                       if (modalidade !== 'hospedagem' && currentStep === 'servicos') {
                         handleRequestSwitch('hospedagem');
@@ -756,8 +765,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       }
                     }}
                     className={cn(
-                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap",
-                      !booking.entry.visitDate && "opacity-40 cursor-not-allowed",
+                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap cursor-pointer",
                       currentStep === 'servicos' && modalidade === 'hospedagem'
                         ? "bg-amber-400 text-emerald-950 shadow-md font-black"
                         : (currentStep === 'servicos'
@@ -779,7 +787,6 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                   {/* 3. BOTÃO CAMPING */}
                   <button
                     type="button"
-                    disabled={!booking.entry.visitDate}
                     onClick={() => {
                       if (modalidade !== 'camping' && currentStep === 'servicos') {
                         handleRequestSwitch('camping');
@@ -788,8 +795,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       }
                     }}
                     className={cn(
-                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap",
-                      !booking.entry.visitDate && "opacity-40 cursor-not-allowed",
+                      "flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider transition-all whitespace-nowrap cursor-pointer",
                       currentStep === 'servicos' && modalidade === 'camping'
                         ? "bg-emerald-500 text-white shadow-md font-black border border-emerald-300"
                         : (currentStep === 'servicos'
@@ -807,16 +813,6 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                     )}
                   </button>
                 </div>
-
-                {/* Opção abaixo das modalidades para alternar */}
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep('escolha_modalidade')}
-                  className="text-[10.5px] font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 underline underline-offset-2 transition-all cursor-pointer mt-0.5"
-                >
-                  <RefreshCw className="w-3 h-3 text-amber-400" />
-                  mude aqui a modalidade
-                </button>
               </div>
             </div>
 
@@ -1091,10 +1087,11 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
               </div>
             )}
           </div>
+          )}
 
           {/* CONTEÚDO PRINCIPAL DAS ETAPAS */}
           <div id="reservas-content" className="scroll-mt-24 sm:scroll-mt-28 bg-transparent sm:bg-white rounded-none sm:rounded-[2.5rem] p-0 sm:p-10 min-h-[400px]">
-            {isSelectedDateBlocked ? (
+            {isSelectedDateBlocked && currentStep !== 'escolha_modalidade' ? (
               <div className="flex flex-col items-center justify-center p-12 text-center bg-white sm:bg-transparent rounded-[2.5rem] space-y-6">
                 <AlertTriangle className="h-20 w-20 text-red-500 opacity-80" />
                 <h3 className="text-3xl font-black text-emerald-950">Data Indisponível</h3>
@@ -1118,75 +1115,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
               </div>
             ) : (
               <AnimatePresence mode="wait">
-                {/* 1. DATA DA VISITA E CONTATO */}
-                {currentStep === 'data' && (
-                  <motion.div
-                    key="data"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="space-y-6"
-                  >
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="p-3 bg-emerald-100 text-emerald-800 rounded-2xl">
-                        <Calendar className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <h3 className="font-gliker text-2xl text-emerald-950">1. Data da Visita</h3>
-                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                          Escolha o dia da sua visita no balneário
-                        </p>
-                      </div>
-                    </div>
-
-                    <EntrySelector
-                      entry={booking.entry}
-                      onUpdateEntry={updateEntry}
-                      onRemoveAdult={removeAdult}
-                      onUpdateAdult={updateAdult}
-                      onRemoveChild={removeChild}
-                      onUpdateChild={updateChild}
-                      hideMainInfo={false}
-                      onlyMainInfo={true}
-                      hideTitle={true}
-                      blockedDates={blockedDates}
-                      primaryAction={
-                        <Button 
-                          size="lg"
-                          disabled={!booking.entry.visitDate}
-                          onClick={() => setCurrentStep('escolha_modalidade')}
-                          className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white font-bold h-16 px-10 rounded-2xl shadow-xl shadow-primary/20 text-lg group"
-                        >
-                          Continue com a sua reserva <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                        </Button>
-                      }
-                    />
-
-                    <div className="pt-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4">
-                      <a
-                        href="#video-balneario"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-950 hover:bg-emerald-900 text-amber-300 border border-amber-400/50 text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap max-w-full"
-                      >
-                        <PlayCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
-                      </a>
-
-                      <div className="inline-flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 sm:px-4 py-1.5 rounded-full shadow-xs max-w-full whitespace-nowrap">
-                        <span className="text-xs shrink-0">📍</span>
-                        <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-tight">
-                          {isTemporaryOpenAllDays() ? '9h às 17h • Todos os dias (Seg a Dom)' : `Aberto 9h–17h • ${getOperatingDaysLabel()}`}
-                        </span>
-                        {isTemporaryOpenAllDays() && (
-                          <span className="text-[8.5px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0">
-                            Temporário
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* 2. ESCOLHA DAS 3 MODALIDADES PRINCIPAIS (DAY USE, HOSPEDAGEM EM CHALÉS, ÁREA DE CAMPING) */}
+                {/* 1. TELA PRINCIPAL: ESCOLHA DAS 3 MODALIDADES (DAY USE, HOSPEDAGEM EM CHALÉS, ÁREA DE CAMPING) */}
                 {currentStep === 'escolha_modalidade' && (
                   <motion.div
                     key="escolha_modalidade"
@@ -1200,7 +1129,7 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                         O que você deseja reservar?
                       </h3>
                       <p className="text-xs sm:text-sm font-bold text-emerald-800 uppercase tracking-wider">
-                        Data Selecionada: {booking.entry.visitDate ? format(booking.entry.visitDate, "dd 'de' MMMM (EEEE)", { locale: ptBR }) : ''}
+                        Escolha a modalidade abaixo para selecionar as datas e montar sua reserva
                       </p>
                     </div>
 
@@ -1396,14 +1325,26 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       </div>
                     </div>
 
-                    <div className="flex justify-center pt-2">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setCurrentStep('data')}
-                        className="font-bold text-muted-foreground hover:text-emerald-900"
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-2">
+                      <a
+                        href="#video-balneario"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-950 hover:bg-emerald-900 text-amber-300 border border-amber-400/50 text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap max-w-full"
                       >
-                        <ArrowLeft className="w-4 h-4 mr-2" /> Mudar Data da Visita
-                      </Button>
+                        <PlayCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span className="truncate">Conheça o Balneário e todas as atrações em 1 vídeo</span>
+                      </a>
+
+                      <div className="inline-flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 sm:px-4 py-1.5 rounded-full shadow-xs max-w-full whitespace-nowrap">
+                        <span className="text-xs shrink-0">📍</span>
+                        <span className="text-emerald-950 font-black text-[10px] sm:text-xs uppercase tracking-tight">
+                          {isTemporaryOpenAllDays() ? '9h às 17h • Todos os dias (Seg a Dom)' : `Aberto 9h–17h • ${getOperatingDaysLabel()}`}
+                        </span>
+                        {isTemporaryOpenAllDays() && (
+                          <span className="text-[8.5px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0">
+                            Temporário
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 )}
@@ -1432,10 +1373,11 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                               onUpdateAdult={updateAdult}
                               onRemoveChild={removeChild}
                               onUpdateChild={updateChild}
-                              hideMainInfo={true}
+                              hideMainInfo={false}
                               onlyMainInfo={false}
                               hideTitle={true}
                               blockedDates={blockedDates}
+                              primaryAction={<span className="hidden" />}
                             />
 
                             {renderStepNavigation('bottom')}
@@ -1565,6 +1507,8 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                             <CampingSelector
                               camping={booking.camping}
                               onUpdate={updateCamping}
+                              visitDate={booking.entry.visitDate}
+                              onUpdateVisitDate={(date) => updateEntry({ visitDate: date })}
                             />
 
                             {renderStepNavigation('bottom')}
@@ -1646,7 +1590,12 @@ export function BookingSection({ onBookingActiveChange }: { onBookingActiveChang
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setCurrentStep('data')}
+                        onClick={() => {
+                          if (modalidade === 'dayuse') setDayUseTab('entradas');
+                          else if (modalidade === 'hospedagem') setHospedagemTab('chales');
+                          else setCampingTab('camping');
+                          setCurrentStep('servicos');
+                        }}
                         className="font-bold text-xs bg-white/10 text-white border-white/30 hover:bg-amber-400 hover:text-slate-950 hover:border-amber-400 rounded-xl transition-all"
                       >
                         <Calendar className="w-3.5 h-3.5 mr-1 text-amber-300" /> Mudar Data

@@ -655,6 +655,9 @@ export function BookingOverview({
         unit_price: totalCampingVal,
         metadata: {
           mode: booking.camping.mode || 'barraca',
+          nights: Math.max(1, Math.round(Number(booking.camping.nights) || 1)),
+          check_in_date: booking.camping.date ? format(new Date(booking.camping.date), 'yyyy-MM-dd') : (booking.entry.visitDate ? format(new Date(booking.entry.visitDate), 'yyyy-MM-dd') : null),
+          check_out_date: booking.camping.checkOutDate ? format(new Date(booking.camping.checkOutDate), 'yyyy-MM-dd') : null,
           total_people: booking.camping.peopleCount,
           adults: payingAdults,
           children: booking.camping.childrenCount || 0,
@@ -1436,6 +1439,11 @@ export function BookingOverview({
                         </div>
                       );
                     })()}
+                    {booking.camping.date && booking.camping.checkOutDate && (
+                      <span className="text-[11px] text-emerald-800 font-bold block mt-1">
+                        📅 Entrada: {format(new Date(booking.camping.date), 'dd/MM/yyyy')} (9h) → Saída: {format(new Date(booking.camping.checkOutDate), 'dd/MM/yyyy')} (17h)
+                      </span>
+                    )}
                     <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
                       ☀️ Day use do dia seguinte incluso · ☕ Café da manhã não incluso
                     </span>
@@ -1451,16 +1459,18 @@ export function BookingOverview({
                 </div>
                 <div className="flex justify-between font-black text-emerald-950 pt-2.5 mt-2 border-t border-emerald-200 text-sm items-center">
                   <span>
-                    Subtotal {isMotorhome ? 'Motorhome Park' : 'Camping'} ({booking.camping.nights === 2 ? '2 pernoites / 3 dias · 10% OFF' : '1 pernoite / 2 dias'})
+                    Subtotal {isMotorhome ? 'Motorhome Park' : 'Camping'} ({(Number(booking.camping.nights) || 1) >= 2 ? `${Number(booking.camping.nights)} pernoites / ${Number(booking.camping.nights) + 1} dias · 10% OFF` : '1 pernoite / 2 dias'})
                   </span>
                   <div className="text-right flex items-center gap-2">
-                    {booking.camping.nights === 2 && calculateCampingGrossTotal(booking.camping) > totalCamping && (
+                    {(Number(booking.camping.nights) || 1) >= 2 && calculateCampingGrossTotal(booking.camping) > totalCamping && (
                       <span className="text-xs text-slate-400 line-through font-bold">
                         {formatCurrency(calculateCampingGrossTotal(booking.camping))}
                       </span>
                     )}
                     <span className="text-emerald-900 font-black">{formatCurrency(totalCamping)}</span>
-                    <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-1.5 py-0.5 rounded border border-amber-300">10% OFF</span>
+                    {(Number(booking.camping.nights) || 1) >= 2 && (
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-1.5 py-0.5 rounded border border-amber-300">10% OFF</span>
+                    )}
                   </div>
                 </div>
               </div>

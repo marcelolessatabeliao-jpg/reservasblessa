@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { 
@@ -10,6 +10,7 @@ import {
   ShieldAlert, 
   Crown, 
   Calendar, 
+  CalendarDays,
   Clock, 
   Coffee, 
   Sun, 
@@ -33,17 +34,23 @@ import {
   calculateCampingGrossTotal,
   formatCurrency, 
   isOperatingDay,
+  isHolidayDate,
+  isChaleCheckInDay,
+  isChaleCheckOutDay,
+  isChaleChristmasBlockedDate,
+  isParkClosedDate,
   isDateAvailableForHospedagem,
   MIN_HOSPEDAGEM_CAMPING_DATE,
   isTemporaryOpenAllDays,
   getCampingRatesConfig
 } from '@/lib/booking-types';
-import { getGlobalSetting } from '@/lib/booking-service';
+import { getGlobalSetting, isChaleBlockedForRange, CHALE_OFFICIAL_BLOCKED_DATES } from '@/lib/booking-service';
+import { toast } from '@/hooks/use-toast';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface Props {
@@ -55,7 +62,7 @@ interface Props {
 
 export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDate }: Props) {
   const mode: CampingMode = camping.mode || 'barraca';
-  const nights: CampingNights = camping.nights === 2 ? 2 : 1;
+  const nights: CampingNights = Math.max(1, Math.min(10, Math.round(Number(camping.nights) || 1)));
 
   // Pagantes (a partir de 12 anos)
   const adultsCount = camping.adultsCount !== undefined ? camping.adultsCount : (camping.peopleCount || 0);
@@ -91,7 +98,26 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
   };
 
   const handleSelectNights = (nextNights: CampingNights) => {
-    onUpdate({ mode, nights: nextNights });
+    const baseIn = new Date(checkInActive);
+    baseIn.setHours(9, 0, 0, 0);
+    let nextOut = addDays(baseIn, nextNights);
+    nextOut.setHours(17, 0, 0, 0);
+    const maxOut = new Date(maxWeekendOutDate);
+    if (nextOut > maxOut) {
+      nextOut = new Date(maxOut);
+      nextOut.setHours(17, 0, 0, 0);
+    }
+    const effectiveNights = Math.max(
+      1,
+      Math.round((new Date(nextOut.getFullYear(), nextOut.getMonth(), nextOut.getDate()).getTime() - new Date(baseIn.getFullYear(), baseIn.getMonth(), baseIn.getDate()).getTime()) / (1000 * 60 * 60 * 24))
+    );
+    onUpdate({
+      mode,
+      date: baseIn,
+      checkOutDate: nextOut,
+      nights: effectiveNights,
+    });
+    if (onUpdateVisitDate) onUpdateVisitDate(baseIn);
   };
 
   const handleUpdateAdults = (val: number) => {
@@ -139,24 +165,205 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
     onUpdate({ [group]: targetArr });
   };
 
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isCheckInCalendarOpen, setIsCheckInCalendarOpen] = useState(false);
+  const [isCheckOutCalendarOpen, setIsCheckOutCalendarOpen] = useState(false);
   const [disableCamping, setDisableCamping] = useState(false);
   const campingRates = getCampingRatesConfig();
 
   useEffect(() => {
     getGlobalSetting('disable_camping', false).then((v) => setDisableCamping(!!v));
   }, []);
-  const activeDate = camping.date || visitDate;
-  const isDateValid = activeDate ? (isOperatingDay(activeDate) && isDateAvailableForHospedagem(activeDate)) : false;
 
-  // Garante que o camping inicie em data válida a partir de 19/11/2026
-  useEffect(() => {
-    if (!activeDate || new Date(activeDate) < new Date('2026-11-19T00:00:00')) {
-      const defaultCampingDate = new Date('2026-11-20T12:00:00');
-      onUpdate({ date: defaultCampingDate });
-      if (onUpdateVisitDate) onUpdateVisitDate(defaultCampingDate);
+  // MOTOR CLONADO DA HOSPEDAGEM (Data âncora, referência Qui..Seg, regras de entrada/saída, feriados e bloqueios)
+  const anchorDate = useMemo(() => {
+    const minHosp = new Date('2026-11-19T00:00:00');
+    let candidate = camping.date || visitDate || new Date();
+    if (new Date(candidate) < minHosp) {
+      candidate = minHosp;
     }
-  }, []);
+    return candidate;
+  }, [camping.date, visitDate]);
+
+  const { refThursday, refFriday, refSaturday, refSunday, refMonday } = useMemo(() => {
+    const anchor = new Date(anchorDate);
+    const day = anchor.getDay();
+    let thursday = new Date(anchor);
+    if (day === 4) {
+      // já é quinta
+    } else if (day === 5) {
+      thursday = addDays(anchor, -1);
+    } else if (day === 6) {
+      thursday = addDays(anchor, -2);
+    } else if (day === 0) {
+      thursday = addDays(anchor, -3);
+    } else if (day === 1) {
+      thursday = addDays(anchor, -4);
+    } else {
+      const diff = (4 - day + 7) % 7;
+      thursday = addDays(anchor, diff);
+    }
+    thursday.setHours(9, 0, 0, 0);
+
+    const friday = addDays(thursday, 1);
+    friday.setHours(9, 0, 0, 0);
+
+    const saturday = addDays(thursday, 2);
+    saturday.setHours(9, 0, 0, 0);
+
+    const sunday = addDays(thursday, 3);
+    sunday.setHours(17, 0, 0, 0);
+
+    const monday = addDays(thursday, 4);
+    monday.setHours(17, 0, 0, 0);
+
+    return {
+      refThursday: thursday,
+      refFriday: friday,
+      refSaturday: saturday,
+      refSunday: sunday,
+      refMonday: monday,
+    };
+  }, [anchorDate]);
+
+  // Garante datas válidas de entrada/saída a partir de 19/11/2026 e fora dos bloqueios oficiais (Natal/Ano Novo)
+  useEffect(() => {
+    const minHosp = new Date('2026-11-19T00:00:00');
+    const isBeforeMin = camping.date && new Date(camping.date) < minHosp;
+    const isCurrentBlocked = Boolean(
+      (camping.date && (isChaleChristmasBlockedDate(camping.date) || isParkClosedDate(camping.date))) ||
+      (camping.date && camping.checkOutDate && isChaleBlockedForRange(
+        CHALE_OFFICIAL_BLOCKED_DATES,
+        format(new Date(camping.date), 'yyyy-MM-dd'),
+        format(new Date(camping.checkOutDate), 'yyyy-MM-dd')
+      ))
+    );
+    if (!camping.date || !camping.checkOutDate || isBeforeMin || isCurrentBlocked) {
+      const fridayBlocked = isChaleChristmasBlockedDate(refFriday) || isParkClosedDate(refFriday);
+      const defaultIn = new Date(fridayBlocked ? refSaturday : refFriday);
+      defaultIn.setHours(9, 0, 0, 0);
+      const defaultOut = new Date(refSunday);
+      defaultOut.setHours(17, 0, 0, 0);
+      const defaultNights = fridayBlocked ? 1 : 2;
+      onUpdate({
+        date: defaultIn,
+        checkOutDate: defaultOut,
+        nights: defaultNights,
+      });
+      if (onUpdateVisitDate) onUpdateVisitDate(defaultIn);
+    }
+  }, [camping.date, camping.checkOutDate, refFriday, refSaturday, refSunday]);
+
+  const checkInActive = useMemo(() => {
+    if (camping.date) return new Date(camping.date);
+    return refFriday;
+  }, [camping.date, refFriday]);
+
+  const checkOutActive = useMemo(() => {
+    if (camping.checkOutDate) return new Date(camping.checkOutDate);
+    return addDays(checkInActive, nights);
+  }, [camping.checkOutDate, checkInActive, nights]);
+
+  // Limite máximo de saída (mesmo motor da hospedagem em chalés)
+  const maxWeekendOutDate = useMemo(() => {
+    const inDate = new Date(checkInActive);
+    inDate.setHours(0, 0, 0, 0);
+    if (isTemporaryOpenAllDays()) {
+      const maxOut = addDays(inDate, 7);
+      maxOut.setHours(23, 59, 59, 999);
+      return maxOut;
+    }
+    const day = inDate.getDay();
+    if (day >= 1 && day <= 3) {
+      let maxOut = addDays(inDate, 1);
+      while (isHolidayDate(maxOut)) {
+        maxOut = addDays(maxOut, 1);
+      }
+      maxOut.setHours(23, 59, 59, 999);
+      return maxOut;
+    }
+    let daysToMonday = 1;
+    if (day === 4) daysToMonday = 4;
+    else if (day === 5) daysToMonday = 3;
+    else if (day === 6) daysToMonday = 2;
+    else if (day === 0) daysToMonday = 1;
+
+    const monday = addDays(inDate, daysToMonday);
+    monday.setHours(23, 59, 59, 999);
+
+    const tuesday = addDays(monday, 1);
+    tuesday.setHours(23, 59, 59, 999);
+    if (isHolidayDate(tuesday)) {
+      return tuesday;
+    }
+    return monday;
+  }, [checkInActive]);
+
+  const handleSelectCheckInDate = (selected: Date) => {
+    const newInDate = new Date(selected);
+    if (isChaleChristmasBlockedDate(newInDate) || isParkClosedDate(newInDate)) {
+      const isNewYear = isParkClosedDate(newInDate);
+      toast({
+        title: isNewYear ? "Balneário fechado (31/12 e 01/01)" : "Camping bloqueado no Natal",
+        description: isNewYear
+          ? "O balneário estará fechado nos dias 31/12/2026 e 01/01/2027. Escolha a partir de 02/01/2027 ou outra data."
+          : "Os dias 24 e 25 de dezembro estão bloqueados por motivo do Natal. Escolha a partir de 26/12 ou outra data.",
+        variant: "destructive"
+      });
+      return;
+    }
+    const day = newInDate.getDay();
+    newInDate.setHours(9, 0, 0, 0);
+
+    let outDate = addDays(newInDate, 1);
+    if (day === 5) {
+      outDate = addDays(newInDate, 2);
+    } else if (day === 4) {
+      outDate = addDays(newInDate, 3);
+    } else {
+      outDate = addDays(newInDate, 1);
+    }
+    outDate.setHours(17, 0, 0, 0);
+
+    const diffNights = Math.max(
+      1,
+      Math.round((new Date(outDate.getFullYear(), outDate.getMonth(), outDate.getDate()).getTime() - new Date(newInDate.getFullYear(), newInDate.getMonth(), newInDate.getDate()).getTime()) / (1000 * 60 * 60 * 24))
+    );
+
+    onUpdate({
+      date: newInDate,
+      checkOutDate: outDate,
+      nights: diffNights,
+    });
+    if (onUpdateVisitDate) onUpdateVisitDate(newInDate);
+    setIsCheckInCalendarOpen(false);
+  };
+
+  const handleSelectCheckOutDate = (selected: Date) => {
+    let newOutDate = new Date(selected);
+    newOutDate.setHours(17, 0, 0, 0);
+    const inDate = new Date(checkInActive);
+    inDate.setHours(9, 0, 0, 0);
+
+    if (newOutDate <= inDate) {
+      newOutDate = addDays(inDate, 1);
+      newOutDate.setHours(17, 0, 0, 0);
+    }
+
+    const diffNights = Math.max(
+      1,
+      Math.round((new Date(newOutDate.getFullYear(), newOutDate.getMonth(), newOutDate.getDate()).getTime() - new Date(inDate.getFullYear(), inDate.getMonth(), inDate.getDate()).getTime()) / (1000 * 60 * 60 * 24))
+    );
+
+    onUpdate({
+      date: inDate,
+      checkOutDate: newOutDate,
+      nights: diffNights,
+    });
+    setIsCheckOutCalendarOpen(false);
+  };
+
+  const activeDate = checkInActive;
+  const isDateValid = activeDate ? (isChaleCheckInDay(activeDate) && isDateAvailableForHospedagem(activeDate)) : false;
 
   if (disableCamping) {
     return (
@@ -217,6 +424,172 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
               <span className="text-[10px] uppercase font-bold text-emerald-300 block">2 Pernoites (3 dias)</span>
               <span className="text-amber-300 font-black text-xs sm:text-sm">10% OFF no Pacote</span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* CALENDÁRIO CLONADO DA HOSPEDAGEM: ENTRADA E SAÍDA DO CAMPING */}
+      <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 sm:p-7 shadow-sm space-y-4">
+        <div className="border-b border-slate-100 pb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5 sm:whitespace-nowrap">
+            <CalendarDays className="w-4 h-4 text-emerald-700 shrink-0" />
+            Selecione as Datas de Entrada e Saída do Camping:
+          </span>
+          <Badge className="bg-amber-400 text-slate-950 font-black text-[10px] uppercase px-2.5 py-0.5 shadow-xs">
+            {nights} {nights === 1 ? 'Pernoite' : 'Pernoites'} / {nights + 1} Dias{nights >= 2 ? ' • 10% OFF' : ''}
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* CAMPO DE ENTRADA */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-black text-slate-900 block uppercase tracking-tight">
+              📅 Dia de Entrada (Check-in a partir das 9h):
+            </label>
+
+            <Popover open={isCheckInCalendarOpen} onOpenChange={setIsCheckInCalendarOpen}>
+              <PopoverTrigger asChild>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="w-full h-12 rounded-2xl border-2 border-emerald-600 bg-white hover:bg-emerald-50 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-between px-3 sm:px-4 gap-1.5 shadow-sm cursor-pointer transition-all select-none group"
+                >
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-slate-950 font-black min-w-0">
+                    <Calendar className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span className="text-slate-950 font-black text-[11px] sm:text-sm truncate">
+                      {format(checkInActive, "dd/MM/yyyy (EEEE)", { locale: ptBR })}
+                    </span>
+                  </div>
+                  <span className="text-[9.5px] sm:text-[10px] uppercase font-black text-slate-950 bg-amber-400 group-hover:bg-amber-500 px-2 sm:px-2.5 py-1 rounded-lg shadow-xs shrink-0 whitespace-nowrap">
+                    Alterar Entrada
+                  </span>
+                </div>
+              </PopoverTrigger>
+
+              <PopoverContent className="w-auto max-w-[calc(100vw-24px)] p-0 rounded-3xl border-2 border-emerald-600 bg-white shadow-2xl overflow-hidden" align="start">
+                <div className="bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 text-white p-3 sm:p-3.5 border-b border-emerald-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1.5 bg-amber-400 text-slate-950 rounded-lg">
+                        <Calendar className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h5 className="font-sans font-black text-xs sm:text-sm text-white uppercase tracking-tight">
+                          Calendário de Reservas
+                        </h5>
+                        <p className="text-[10px] text-emerald-200">
+                          Balneário Família Lessa • Camping
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className="bg-amber-400 text-slate-950 font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
+                      10% OFF
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="p-2 bg-white text-slate-900 flex justify-center">
+                  <CalendarUI
+                    mode="single"
+                    selected={checkInActive}
+                    defaultMonth={checkInActive}
+                    onSelect={(d) => {
+                      if (d) handleSelectCheckInDate(d);
+                    }}
+                    disabled={(d) => {
+                      const day = new Date(d);
+                      day.setHours(0, 0, 0, 0);
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+                      const minHosp = new Date('2026-11-19T00:00:00');
+                      return day < today || day < minHosp || !isChaleCheckInDay(day);
+                    }}
+                    className="p-1 pointer-events-auto"
+                    locale={ptBR}
+                  />
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          {/* CAMPO DE SAÍDA */}
+          <div className="space-y-1.5">
+            <label className="text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs font-black text-slate-900 block uppercase tracking-tighter sm:tracking-tight whitespace-nowrap truncate">
+              📅 Dia de Saída (Permanência no parque até 17h):
+            </label>
+
+            <Popover open={isCheckOutCalendarOpen} onOpenChange={setIsCheckOutCalendarOpen}>
+              <PopoverTrigger asChild>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="w-full h-12 rounded-2xl border-2 border-amber-500 bg-white hover:bg-amber-50 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-between px-3 sm:px-4 gap-1.5 shadow-sm cursor-pointer transition-all select-none group"
+                >
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-slate-950 font-black min-w-0">
+                    <Calendar className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span className="text-slate-950 font-black text-[11px] sm:text-sm truncate">
+                      {format(checkOutActive, "dd/MM/yyyy (EEEE)", { locale: ptBR })}
+                    </span>
+                  </div>
+                  <span className="text-[9.5px] sm:text-[10px] uppercase font-black text-slate-950 bg-amber-400 group-hover:bg-amber-500 px-2 sm:px-2.5 py-1 rounded-lg shadow-xs shrink-0 whitespace-nowrap">
+                    Alterar Saída
+                  </span>
+                </div>
+              </PopoverTrigger>
+
+              <PopoverContent className="w-auto max-w-[calc(100vw-24px)] p-0 rounded-3xl border-2 border-amber-400 bg-white shadow-2xl overflow-hidden" align="end">
+                <div className="bg-gradient-to-br from-emerald-950 via-[#042817] to-slate-950 text-white p-3 sm:p-3.5 border-b border-amber-400/50">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1.5 bg-amber-400 text-slate-950 rounded-lg">
+                        <Calendar className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h5 className="font-sans font-black text-xs sm:text-sm text-white uppercase tracking-tight">
+                          Calendário de Reservas
+                        </h5>
+                        <p className="text-[10px] text-emerald-200">
+                          Balneário Família Lessa • Camping
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className="bg-amber-400 text-slate-950 font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
+                      Saída
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="p-2 bg-white text-slate-900 flex justify-center">
+                  <CalendarUI
+                    key={`camping-out-${format(checkInActive, 'yyyy-MM-dd')}`}
+                    mode="single"
+                    selected={checkOutActive}
+                    defaultMonth={checkOutActive || addDays(checkInActive, 1)}
+                    fromDate={addDays(checkInActive, 1)}
+                    onSelect={(d) => {
+                      if (d) handleSelectCheckOutDate(d);
+                    }}
+                    disabled={(d) => {
+                      const day = new Date(d);
+                      day.setHours(0, 0, 0, 0);
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+                      const minHosp = new Date('2026-11-19T00:00:00');
+                      const inDayStart = new Date(checkInActive);
+                      inDayStart.setHours(0, 0, 0, 0);
+                      const maxOutStart = new Date(maxWeekendOutDate);
+                      maxOutStart.setHours(0, 0, 0, 0);
+                      const isAfterCheckIn = day > inDayStart;
+                      const isWithinWeekend = day <= maxOutStart;
+                      const isValidOperating = isChaleCheckOutDay(day);
+                      return day < today || day < minHosp || !isAfterCheckIn || !isWithinWeekend || !isValidOperating;
+                    }}
+                    className="p-1 pointer-events-auto"
+                    locale={ptBR}
+                  />
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
       </div>
@@ -401,53 +774,12 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
             </p>
           </div>
 
-          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-2 border-emerald-300 hover:border-emerald-500 text-xs font-black self-start sm:self-auto py-1.5 px-3.5 rounded-xl flex items-center gap-2 cursor-pointer shadow-xs transition-all"
-                title="Alterar data do pernoite de camping"
-              >
-                <Calendar className="w-4 h-4 text-emerald-700" />
-                <span>{activeDate ? format(activeDate, "dd/MM/yyyy (EEEE)", { locale: ptBR }) : 'Escolher Data de Entrada'}</span>
-                <span className="text-[10px] uppercase font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md">Alterar</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 rounded-3xl border-2 border-emerald-600 bg-white shadow-2xl overflow-hidden" align="end">
-              <div className="bg-emerald-950 text-white p-3 border-b border-emerald-800">
-                <h5 className="text-xs font-black uppercase tracking-tight flex items-center gap-1.5">
-                  <Tent className="w-4 h-4 text-amber-400" />
-                  Data de Entrada do Camping
-                </h5>
-                <p className="text-[10px] text-emerald-300">
-                  Liberado a partir de 19/11/2026 (dias de funcionamento)
-                </p>
-              </div>
-              <div className="p-2 flex justify-center">
-                <CalendarUI
-                  mode="single"
-                  selected={activeDate || undefined}
-                  onSelect={(d) => {
-                    if (d) {
-                      onUpdate({ date: d });
-                      if (onUpdateVisitDate) onUpdateVisitDate(d);
-                      setIsCalendarOpen(false);
-                    }
-                  }}
-                  disabled={(d) => {
-                    const day = new Date(d);
-                    day.setHours(0, 0, 0, 0);
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const minDate = new Date('2026-11-19T00:00:00');
-                    return day < today || day < minDate || !isOperatingDay(day);
-                  }}
-                  locale={ptBR}
-                  className="p-1"
-                />
-              </div>
-            </PopoverContent>
-          </Popover>
+          <div className="bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-black self-start sm:self-auto py-1.5 px-3 rounded-xl flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>
+              {format(checkInActive, "dd/MM", { locale: ptBR })} → {format(checkOutActive, "dd/MM", { locale: ptBR })} ({nights} {nights === 1 ? 'noite' : 'noites'})
+            </span>
+          </div>
         </div>
 
         {/* Linhas de Seleção de Campistas */}
@@ -462,24 +794,24 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
                 <span className="text-xs font-black text-emerald-700">
                   {mode === 'motorhome'
                     ? adultsCount <= 1
-                      ? formatCurrency(nights === 2 ? Math.round(MOTORHOME_INDIVIDUAL_PRICE * 2 * 0.9) : MOTORHOME_INDIVIDUAL_PRICE)
+                      ? formatCurrency(nights >= 2 ? Math.round(MOTORHOME_INDIVIDUAL_PRICE * nights * 0.9) : MOTORHOME_INDIVIDUAL_PRICE)
                       : adultsCount === 2
-                        ? `${formatCurrency(nights === 2 ? Math.round(MOTORHOME_COUPLE_PRICE * 2 * 0.9) : MOTORHOME_COUPLE_PRICE)} (Casal)`
-                        : `+${formatCurrency(nights === 2 ? Math.round(MOTORHOME_EXTRA_ADULT_PRICE * 2 * 0.9) : MOTORHOME_EXTRA_ADULT_PRICE)}/adic.`
+                        ? `${formatCurrency(nights >= 2 ? Math.round(MOTORHOME_COUPLE_PRICE * nights * 0.9) : MOTORHOME_COUPLE_PRICE)} (Casal)`
+                        : `+${formatCurrency(nights >= 2 ? Math.round(MOTORHOME_EXTRA_ADULT_PRICE * nights * 0.9) : MOTORHOME_EXTRA_ADULT_PRICE)}/adic.`
                     : adultsCount <= 1
-                      ? formatCurrency(nights === 2 ? Math.round(CAMPING_PRICE_PER_PERSON * 2 * 0.9) : CAMPING_PRICE_PER_PERSON)
+                      ? formatCurrency(nights >= 2 ? Math.round(CAMPING_PRICE_PER_PERSON * nights * 0.9) : CAMPING_PRICE_PER_PERSON)
                       : adultsCount === 2
-                        ? `${formatCurrency(nights === 2 ? Math.round(CAMPING_COUPLE_PRICE * 2 * 0.9) : CAMPING_COUPLE_PRICE)} (Casal)`
-                        : `+${formatCurrency(nights === 2 ? Math.round(CAMPING_EXTRA_ADULT_PRICE * 2 * 0.9) : CAMPING_EXTRA_ADULT_PRICE)}/adic.`}
+                        ? `${formatCurrency(nights >= 2 ? Math.round(CAMPING_COUPLE_PRICE * nights * 0.9) : CAMPING_COUPLE_PRICE)} (Casal)`
+                        : `+${formatCurrency(nights >= 2 ? Math.round(CAMPING_EXTRA_ADULT_PRICE * nights * 0.9) : CAMPING_EXTRA_ADULT_PRICE)}/adic.`}
                 </span>
               </div>
               <span className="text-[11px] text-muted-foreground block mt-0.5">
                 {mode === 'motorhome'
-                  ? nights === 2
-                    ? '2 noites (10% OFF): Indiv. R$ 270 • Casal R$ 432 • Adic. R$ 180'
+                  ? nights >= 2
+                    ? `${nights} noites (10% OFF): Indiv. ${formatCurrency(Math.round(MOTORHOME_INDIVIDUAL_PRICE * nights * 0.9))} • Casal ${formatCurrency(Math.round(MOTORHOME_COUPLE_PRICE * nights * 0.9))} • Adic. ${formatCurrency(Math.round(MOTORHOME_EXTRA_ADULT_PRICE * nights * 0.9))}`
                     : '1 noite / 2 dias: Indiv. R$ 150 • Casal R$ 240 • Adic. R$ 100'
-                  : nights === 2
-                    ? '2 noites (10% OFF): Indiv. R$ 207 • Casal R$ 342 • Adic. R$ 171'
+                  : nights >= 2
+                    ? `${nights} noites (10% OFF): Indiv. ${formatCurrency(Math.round(CAMPING_PRICE_PER_PERSON * nights * 0.9))} • Casal ${formatCurrency(Math.round(CAMPING_COUPLE_PRICE * nights * 0.9))} • Adic. ${formatCurrency(Math.round(CAMPING_EXTRA_ADULT_PRICE * nights * 0.9))}`
                     : '1 noite / 2 dias: Indiv. R$ 115 • Casal R$ 190 • Adic. R$ 95'}
               </span>
               <div className="flex items-center gap-1.5 mt-2">
@@ -495,8 +827,8 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
                 >
                   Individual ({formatCurrency(
                     mode === 'motorhome'
-                      ? (nights === 2 ? 270 : MOTORHOME_INDIVIDUAL_PRICE)
-                      : (nights === 2 ? 207 : CAMPING_PRICE_PER_PERSON)
+                      ? (nights >= 2 ? Math.round(MOTORHOME_INDIVIDUAL_PRICE * nights * 0.9) : MOTORHOME_INDIVIDUAL_PRICE)
+                      : (nights >= 2 ? Math.round(CAMPING_PRICE_PER_PERSON * nights * 0.9) : CAMPING_PRICE_PER_PERSON)
                   )})
                 </button>
                 <button
@@ -511,8 +843,8 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
                 >
                   Casal ({formatCurrency(
                     mode === 'motorhome'
-                      ? (nights === 2 ? 432 : MOTORHOME_COUPLE_PRICE)
-                      : (nights === 2 ? 342 : CAMPING_COUPLE_PRICE)
+                      ? (nights >= 2 ? Math.round(MOTORHOME_COUPLE_PRICE * nights * 0.9) : MOTORHOME_COUPLE_PRICE)
+                      : (nights >= 2 ? Math.round(CAMPING_COUPLE_PRICE * nights * 0.9) : CAMPING_COUPLE_PRICE)
                   )})
                 </button>
               </div>
@@ -661,9 +993,9 @@ export function CampingSelector({ camping, onUpdate, visitDate, onUpdateVisitDat
 
             <div className="text-right">
               <span className="text-[10px] uppercase font-bold text-emerald-700 block">
-                {nights === 2 ? 'Pacote 2 Pernoites / 3 Dias (10% OFF)' : '1 Pernoite / 2 Dias (Day Use Incluso)'}
+                {nights >= 2 ? `Pacote ${nights} Pernoites / ${nights + 1} Dias (10% OFF)` : '1 Pernoite / 2 Dias (Day Use Incluso)'}
               </span>
-              {nights === 2 && grossTotal > total && (
+              {nights >= 2 && grossTotal > total && (
                 <span className="text-xs text-slate-400 line-through font-bold mr-2">
                   {formatCurrency(grossTotal)}
                 </span>

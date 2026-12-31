@@ -236,6 +236,9 @@ function ChaleSelectorInner({
         childrenAges: [],
         chaleKids: {}
       });
+      if (onUpdateVisitDate && !visitDate) {
+        onUpdateVisitDate(defaultIn);
+      }
     }
   }, [chale.packageType, chale.checkInDate, chale.checkOutDate, refFriday, refSaturday, refSunday]);
 
