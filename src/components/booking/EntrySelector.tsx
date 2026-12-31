@@ -1071,20 +1071,20 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 items-center flex-1">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center flex-1">
+              <div className="space-y-1 min-w-0">
                 <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen} modal={false}>
                   <PopoverTrigger asChild>
                     {entry.visitDate ? (
                       <Button
                         variant="outline"
-                        className="w-full h-12 justify-between px-4 font-sans font-black text-xs sm:text-sm rounded-xl border-2 border-amber-400 bg-emerald-950 text-white shadow-md hover:bg-emerald-900 hover:text-white transition-all uppercase tracking-tight group"
+                        className="w-full h-12 justify-between px-3 sm:px-4 font-sans font-black text-xs sm:text-sm rounded-xl border-2 border-amber-400 bg-emerald-950 text-white shadow-md hover:bg-emerald-900 hover:text-white transition-all uppercase tracking-tight group gap-2"
                       >
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon className="h-4 w-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                          <span>{format(entry.visitDate, "dd/MM/yyyy (EEEE)", { locale: ptBR })}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CalendarIcon className="h-4 w-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+                          <span className="truncate">{format(entry.visitDate, "dd/MM/yyyy (EEEE)", { locale: ptBR })}</span>
                         </div>
-                        <Badge className="bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider px-2 py-0.5">
+                        <Badge className="bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 shrink-0">
                           Mudar
                         </Badge>
                       </Button>
@@ -1212,33 +1212,21 @@ export function EntrySelector({ entry, onUpdateEntry, onRemoveAdult, onRemoveChi
                 </Popover>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!entry.visitDate}
-                  onClick={handleOpenAvailability}
-                  className={cn(
-                    "w-full h-12 px-2 sm:px-3 rounded-xl border-2 font-black text-[9.5px] sm:text-[10px] uppercase tracking-tight sm:tracking-wider transition-all whitespace-normal leading-tight text-center shadow-xs",
-                    entry.visitDate 
-                      ? "border-emerald-600 bg-emerald-700 hover:bg-emerald-800 text-white hover:text-amber-300 hover:border-amber-400" 
-                      : "border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed"
-                  )}
-                >
-                  <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
-                  <span>Veja: Quiosques Disponíveis</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsHospedagemPricesOpen(true)}
-                  className="w-full h-12 px-2 sm:px-3 rounded-xl border-2 border-amber-500 bg-amber-400 hover:bg-amber-300 text-emerald-950 hover:text-emerald-950 font-black text-[9.5px] sm:text-[10px] uppercase tracking-tight sm:tracking-wider transition-all whitespace-normal leading-tight text-center shadow-xs"
-                >
-                  <Ticket className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 shrink-0" />
-                  <span>Valores de Hospedagem</span>
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!entry.visitDate}
+                onClick={handleOpenAvailability}
+                className={cn(
+                  "w-full h-12 px-3 sm:px-4 rounded-xl border-2 font-black text-[10px] sm:text-xs uppercase tracking-tight sm:tracking-wider transition-all whitespace-normal leading-tight text-center shadow-xs",
+                  entry.visitDate 
+                    ? "border-emerald-600 bg-emerald-700 hover:bg-emerald-800 text-white hover:text-amber-300 hover:border-amber-400" 
+                    : "border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed"
+                )}
+              >
+                <Home className="w-4 h-4 mr-1.5 shrink-0" />
+                <span>Veja: Quiosques Disponíveis</span>
+              </Button>
             </div>
 
             <Dialog
