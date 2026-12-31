@@ -53,6 +53,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useServices } from '@/hooks/useServices';
+import { useCatalogConfig } from '@/hooks/useCatalogConfig';
 import { getBookedChaleIds, getGlobalSetting, getChaleBlockedDatesMap, isChaleBlockedForRange, CHALE_OFFICIAL_BLOCKED_DATES } from '@/lib/booking-service';
 import { HarmoniaOwnerRecord, fetchHarmoniaOwners, toHarmoniaChaleId } from '@/lib/chale-owner-service';
 import { supabase } from '@/integrations/supabase/client';
@@ -122,9 +123,19 @@ function ChaleSelectorInner({
   disabledChaleIds = [] 
 }: Props) {
   const { getPrice } = useServices();
+  const { config: catalogConfig } = useCatalogConfig();
   const [selectedChaleUnit, setSelectedChaleUnit] = useState<number | null>(chale.chaleId || null);
   const [bookedChaleIds, setBookedChaleIds] = useState<number[]>([]);
-  const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([7, 8, 9, 10, 11, 12]);
+  const [maintenanceChaleIds, setMaintenanceChaleIds] = useState<number[]>([10, 11, 12, 13, 14, 15, 16, 17, 18]);
+
+  // Fonte de verdade do Painel Admin (Catálogo -> Chalés habilitados 01..18)
+  const catalogEnabledChaleIds = useMemo(() => {
+    if (Array.isArray(catalogConfig.chales?.enabledChaleIds) && catalogConfig.chales.enabledChaleIds.length > 0) {
+      return catalogConfig.chales.enabledChaleIds.map(Number).filter((n) => !isNaN(n) && n >= 1 && n <= 18);
+    }
+    const count = Math.max(1, Math.min(18, Number(catalogConfig.chales?.activeUnitsCount || 5)));
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }, [catalogConfig.chales]);
   const [indeterminateOccupiedIds, setIndeterminateOccupiedIds] = useState<number[]>([6]);
   const [harmoniaOwners, setHarmoniaOwners] = useState<HarmoniaOwnerRecord[]>([]);
   const [chaleBlockedDatesMap, setChaleBlockedDatesMap] = useState<Record<number, string[]>>(() => {
@@ -364,7 +375,7 @@ function ChaleSelectorInner({
       if (id < 7 || id > 18) return true;
       const ho = harmoniaOwners.find((o) => o.chaleId === toHarmoniaChaleId(id));
       if (ho?.status === 'OWNED') return Boolean(ho.allowThirdPartyRentals);
-      return !maintenanceChaleIds.includes(id) && !disabledChaleIds.includes(id);
+      return catalogEnabledChaleIds.includes(id);
     };
     const blockedSet = new Set([
       ...bookedChaleIds,
@@ -400,7 +411,7 @@ function ChaleSelectorInner({
         });
       }
     }
-  }, [bookedChaleIds, maintenanceChaleIds, indeterminateOccupiedIds, disabledChaleIds, harmoniaOwners, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
+  }, [bookedChaleIds, maintenanceChaleIds, indeterminateOccupiedIds, disabledChaleIds, catalogEnabledChaleIds, harmoniaOwners, chaleBlockedDatesMap, formattedDate, formattedOutDate, selectedChaleUnits]);
 
   // Mapa de ocupação por chalé ('casal' = 2 adultos, 'individual' = 1 adulto)
   const chaleOccupancies: Record<number, 'casal' | 'individual'> = useMemo(() => {
@@ -440,7 +451,7 @@ function ChaleSelectorInner({
       : Array.from({ length: Math.max(1, catalogConfig.chales?.activeUnitsCount || 5) }, (_, i) => i + 1);
 
     const activePoolIds = enabledIds.filter((id) => {
-      const isGlobalMaint = maintenanceChaleIds.includes(id) || disabledChaleIds.includes(id);
+      const isGlobalMaint = id <= 6 && (maintenanceChaleIds.includes(id) || disabledChaleIds.includes(id));
       const isIndet = indeterminateOccupiedIds.includes(id);
       return !isGlobalMaint && !isIndet;
     });
@@ -883,8 +894,7 @@ function ChaleSelectorInner({
     const isAdminEnabledHarmonia =
       unitId >= 7 &&
       unitId <= 18 &&
-      !maintenanceChaleIds.includes(unitId) &&
-      !disabledChaleIds.includes(unitId) &&
+      catalogEnabledChaleIds.includes(unitId) &&
       harmoniaOwner?.status !== 'OWNED';
     const isHarmoniaOpen =
       unitId >= 7 &&
@@ -911,7 +921,7 @@ function ChaleSelectorInner({
         color: 'bg-red-600 text-white border-red-700'
       };
     }
-    const isGlobalMaintenance = !isHarmoniaOpen && (maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
+    const isGlobalMaintenance = !isHarmoniaOpen && (!catalogEnabledChaleIds.includes(unitId) || maintenanceChaleIds.includes(unitId) || disabledChaleIds.includes(unitId));
     const isDateBlocked = isChaleBlockedForRange(chaleBlockedDatesMap[unitId], formattedDate, formattedOutDate);
     const isChristmasBlocked = isChaleBlockedForRange(['2026-12-24', '2026-12-25'], formattedDate, formattedOutDate);
     const isOwnerBlocked = unitId >= 7 && unitId <= 18 && isDateBlocked && !isChristmasBlocked && !isParkClosedDate(formattedDate);
@@ -1336,315 +1346,6 @@ function ChaleSelectorInner({
             </div>
           </div>
 
-          {/* ATALHOS RÁPIDOS: CATEGORIAS EXPANSÍVEIS (COMBOS PROMOCIONAIS vs DIÁRIAS AVULSAS) */}
-          <div className="space-y-3 pt-2">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-emerald-950 via-[#042817] to-slate-950 p-3 sm:p-3.5 rounded-2xl border-2 border-amber-400/80 shadow-md">
-              <span className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5 sm:whitespace-nowrap shrink-0">
-                <span className="text-amber-400 text-sm">⚡</span> Atalhos Rápidos de Seleção:
-              </span>
-
-              {/* As duas opções em destaque com cores fortes e texto entre parênteses na linha de baixo */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full md:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setShortcutCategory(prev => prev === 'combos' ? null : 'combos')}
-                  className={cn(
-                    "px-4 py-2 rounded-xl transition-all cursor-pointer select-none flex items-center justify-between gap-3 border-2 shadow-md",
-                    shortcutCategory === 'combos'
-                      ? "bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 text-slate-950 border-white ring-2 ring-amber-300 scale-[1.02]"
-                      : "bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 border-amber-300"
-                  )}
-                  title="Clique para ver ou ocultar os combos com 10% OFF"
-                >
-                  <div className="flex flex-col items-start text-left leading-tight">
-                    <span className="text-xs font-black uppercase tracking-wider whitespace-nowrap">
-                      🔥 Combos Promocionais
-                    </span>
-                    <span className="text-[10px] font-black uppercase tracking-widest bg-slate-950 text-amber-300 px-2 py-0.5 rounded-md mt-1">
-                      (10% OFF)
-                    </span>
-                  </div>
-                  {shortcutCategory === 'combos' ? (
-                    <ChevronUp className="w-4 h-4 text-slate-950 stroke-[3] shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-950 stroke-[3] shrink-0" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShortcutCategory(prev => prev === 'diarias' ? null : 'diarias')}
-                  className={cn(
-                    "px-4 py-2 rounded-xl transition-all cursor-pointer select-none flex items-center justify-between gap-3 border-2 shadow-md",
-                    shortcutCategory === 'diarias'
-                      ? "bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 text-white border-amber-300 ring-2 ring-amber-300 scale-[1.02]"
-                      : "bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-600 hover:to-emerald-700 text-white border-emerald-400"
-                  )}
-                  title="Clique para ver ou ocultar as diárias avulsas de 1 noite"
-                >
-                  <div className="flex flex-col items-start text-left leading-tight">
-                    <span className="text-xs font-black uppercase tracking-wider whitespace-nowrap">
-                      📅 Diárias Avulsas
-                    </span>
-                    <span className="text-[10px] font-black uppercase tracking-widest bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md mt-1">
-                      (1 Noite)
-                    </span>
-                  </div>
-                  {shortcutCategory === 'diarias' ? (
-                    <ChevronUp className="w-4 h-4 text-amber-300 stroke-[3] shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-amber-300 stroke-[3] shrink-0" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* SE CATEGORIA COMBOS EXPANDIDA */}
-            {shortcutCategory === 'combos' && (
-              <div className="space-y-2.5 p-3 sm:p-4 bg-amber-50/50 rounded-3xl border-2 border-amber-300/80 animate-in fade-in duration-200">
-                <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
-                  <span className="text-[11px] font-black uppercase text-amber-950 flex items-center gap-1.5">
-                    <span>🔥</span> Escolha um dos 6 Combos Promocionais (10% de Desconto Exato):
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShortcutCategory(null)}
-                    className="text-[10px] font-black uppercase text-slate-600 hover:text-slate-950 bg-white hover:bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg cursor-pointer transition-all shadow-2xs"
-                  >
-                    ✕ Fechar Expansão
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {/* 1. Combo Sex a Dom (2 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-2n-sex-dom')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboSexDomActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🔥 Sex a Dom</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(2 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (2 Noites)
-                    </div>
-                  </button>
-
-                  {/* 2. Combo Qui a Sáb (2 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-2n-qui-sab')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboQuiSabActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🌿 Qui a Sáb</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(2 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (2 Noites)
-                    </div>
-                  </button>
-
-                  {/* 3. Combo Sáb a Seg (2 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-2n-sab-seg')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboSabSegActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">☀️ Sáb a Seg</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(2 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (2 Noites)
-                    </div>
-                  </button>
-
-                  {/* 4. Combo Qui a Dom (3 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-3n-qui-dom')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboQuiDomActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🌴 Qui a Dom</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(3 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (3 Noites)
-                    </div>
-                  </button>
-
-                  {/* 5. Combo Sex a Seg (3 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-3n-sex-seg')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboSexSegActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🚀 Sex a Seg</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(3 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (3 Noites)
-                    </div>
-                  </button>
-
-                  {/* 6. Combo Qui a Seg (4 Noites) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('combo-4n-qui-seg')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isComboQuiSegActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col leading-tight">
-                        <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">👑 Qui a Seg</span>
-                        <span className="font-black text-[10.5px] uppercase text-emerald-950 mt-0.5 whitespace-nowrap">(4 Noites)</span>
-                      </div>
-                      <span className="text-[10px] bg-slate-950 text-amber-300 font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">10% OFF</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar período (4 Noites)
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* SE CATEGORIA DIÁRIAS EXPANDIDA */}
-            {shortcutCategory === 'diarias' && (
-              <div className="space-y-2.5 p-3 sm:p-4 bg-amber-50/50 rounded-3xl border-2 border-amber-300/80 animate-in fade-in duration-200">
-                <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
-                  <span className="text-[11px] font-black uppercase text-amber-950 flex items-center gap-1.5">
-                    <span>📅</span> Escolha uma das 4 Diárias Avulsas (1 Noite):
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShortcutCategory(null)}
-                    className="text-[10px] font-black uppercase text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg cursor-pointer transition-all shadow-2xs"
-                  >
-                    ✕ Fechar Expansão
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {/* 1. Diária Quinta a Sexta */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('diaria-qui-sex')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      inDay === 4 && outDay === 5 && diffNights === 1
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">📅 Quinta a Sexta</span>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar 1 noite
-                    </div>
-                  </button>
-
-                  {/* 2. Diária Sexta a Sábado */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('diaria-sex-sab')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isDiariaSexSabActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">📅 Sexta a Sábado</span>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar 1 noite
-                    </div>
-                  </button>
-
-                  {/* 3. Diária Sábado a Domingo */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('diaria-sab-dom')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      isDiariaSabDomActive
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">☀️ Sábado a Domingo</span>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar 1 noite
-                    </div>
-                  </button>
-
-                  {/* 4. Diária Domingo a Segunda */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectStayPreset('diaria-dom-seg')}
-                    className={cn(
-                      "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer shadow-xs select-none flex flex-col justify-between gap-2",
-                      inDay === 0 && outDay === 1 && diffNights === 1
-                        ? "bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300 font-black shadow-md scale-[1.02]"
-                        : "bg-white text-slate-950 border-slate-300 hover:border-amber-400 hover:bg-amber-50/50"
-                    )}
-                  >
-                    <span className="font-black text-xs uppercase text-slate-950 whitespace-nowrap">🌙 Domingo a Segunda</span>
-                    <div className="pt-2 border-t border-slate-950/15 text-[10.5px] font-bold text-slate-700">
-                      Selecionar 1 noite
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* ROW 2: SELEÇÃO DO(S) CHALÉ(S) NO TOPO (ENTRE DATAS E OCUPAÇÃO) */}
