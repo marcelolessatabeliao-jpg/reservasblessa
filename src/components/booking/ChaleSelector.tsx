@@ -42,6 +42,7 @@ import {
   isChaleChristmasBlockedDate,
   isParkClosedDate,
   calculateStayPricing,
+  setRuntimeChaleOccupancy,
   isTemporaryOpenAllDays
 } from '@/lib/booking-types';
 import { Button } from '@/components/ui/button';
@@ -431,10 +432,48 @@ function ChaleSelectorInner({
     });
   };
 
+  // Sincroniza ocupação real dos chalés ativos para Tarifa Dinâmica por Ocupação
+  const [occupancyTick, setOccupancyTick] = useState(0);
+  useEffect(() => {
+    const enabledIds = Array.isArray(catalogConfig.chales?.enabledChaleIds) && catalogConfig.chales.enabledChaleIds.length > 0
+      ? catalogConfig.chales.enabledChaleIds
+      : Array.from({ length: Math.max(1, catalogConfig.chales?.activeUnitsCount || 5) }, (_, i) => i + 1);
+
+    const activePoolIds = enabledIds.filter((id) => {
+      const isGlobalMaint = maintenanceChaleIds.includes(id) || disabledChaleIds.includes(id);
+      const isIndet = indeterminateOccupiedIds.includes(id);
+      return !isGlobalMaint && !isIndet;
+    });
+
+    const bookedInPool = activePoolIds.filter((id) => {
+      if (bookedChaleIds.includes(id)) return true;
+      return existingReservations.some((r) => {
+        if (r.chaleId !== id) return false;
+        const rIn = (r.checkIn || '').split('T')[0];
+        const rOut = (r.checkOut || rIn).split('T')[0];
+        if (!rIn) return false;
+        return rIn < formattedOutDate && rOut > formattedDate;
+      });
+    }).length;
+
+    setRuntimeChaleOccupancy(formattedDate, formattedOutDate, bookedInPool, activePoolIds.length);
+    setOccupancyTick((v) => v + 1);
+  }, [
+    formattedDate,
+    formattedOutDate,
+    bookedChaleIds,
+    existingReservations,
+    maintenanceChaleIds,
+    disabledChaleIds,
+    indeterminateOccupiedIds,
+    catalogConfig.chales,
+    catalogConfig.dynamicPricing,
+  ]);
+
   // Cálculo da estadia e regras em tempo real
   const stayPricing = useMemo(() => {
     return calculateStayPricing(checkInActive, checkOutActive);
-  }, [checkInActive, checkOutActive]);
+  }, [checkInActive, checkOutActive, occupancyTick, catalogConfig]);
 
   // Calcula a data máxima de saída (até 10 noites no modo temporário ou segunda-feira subsequente)
   const maxWeekendOutDate = useMemo(() => {
@@ -1625,6 +1664,20 @@ function ChaleSelectorInner({
             <p className="text-[11px] text-emerald-800 font-bold sm:whitespace-nowrap leading-snug">
               Você pode selecionar 1 ou mais chalés para acomodar amigos ou familiares na mesma reserva!
             </p>
+            {catalogConfig.dynamicPricing?.enabled &&
+              catalogConfig.dynamicPricing?.applyToChales &&
+              catalogConfig.dynamicPricing?.showScarcityBadge &&
+              stayPricing.dynamicIncreasePct > 0 &&
+              stayPricing.dynamicAvailableCount > 0 && (
+                <div className="mt-2 inline-flex flex-wrap items-center gap-2 bg-gradient-to-r from-amber-100 via-orange-100 to-amber-50 border-2 border-amber-400 text-amber-950 px-3 py-1.5 rounded-xl shadow-xs">
+                  <span className="text-xs font-black uppercase tracking-wide">
+                    🔥 {stayPricing.dynamicAvailableCount <= 2 ? 'Últimas unidades!' : 'Alta procura nestas datas'}
+                  </span>
+                  <span className="text-[11px] font-bold text-amber-900">
+                    Restam apenas <strong>{stayPricing.dynamicAvailableCount}</strong> {stayPricing.dynamicAvailableCount === 1 ? 'chalé disponível' : 'chalés disponíveis'} ({stayPricing.dynamicOccupancyPct}% ocupado) — valores atualizados automaticamente.
+                  </span>
+                </div>
+              )}
           </div>
 
           {(() => {

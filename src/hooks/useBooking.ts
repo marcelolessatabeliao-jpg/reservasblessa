@@ -4,7 +4,7 @@ import {
   ChaleBooking, CampingBooking, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal,
   KIOSK_INFO, ADDITIONAL_INFO,
   QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES,
-  isQuadPromoDate, getQuadDiscount, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
+  isQuadPromoDate, getQuadDiscount, getKioskDynamicPrice, calculateEntryTotal, calculateChaleTotal, calculateChaleGrossTotal
 } from '@/lib/booking-types';
 import { useServices } from '@/hooks/useServices';
 import { useCatalogConfig } from '@/hooks/useCatalogConfig';
@@ -240,6 +240,13 @@ export function useBooking() {
   }, []);
 
   const { getPrice, isLoading } = useServices();
+  const [dynamicOccupancyTick, setDynamicOccupancyTick] = useState(0);
+
+  useEffect(() => {
+    const onOccUpdate = () => setDynamicOccupancyTick((v) => v + 1);
+    window.addEventListener('dynamic_occupancy_updated', onOccUpdate);
+    return () => window.removeEventListener('dynamic_occupancy_updated', onOccUpdate);
+  }, []);
 
   const totals = useMemo(() => {
     if (isLoading) return { entriesTotal: 0, kiosksTotal: 0, quadsTotal: 0, additionalsTotal: 0, chaleTotal: 0, campingTotal: 0, subtotal: 0, onlineDiscount: 0, total: 0 };
@@ -251,7 +258,11 @@ export function useBooking() {
       menor: catalogConfig.kiosks.menor?.price ?? 100,
       familiar: catalogConfig.kiosks.familiar?.price ?? 75,
     };
-    const kiosksTotal = booking.kiosks.reduce((sum, k) => sum + k.quantity * (kiosksFallback[k.type] ?? getPrice(`kiosk_${k.type}`, 75)), 0);
+    const kiosksTotal = booking.kiosks.reduce((sum, k) => {
+      const baseKioskPrice = kiosksFallback[k.type] ?? getPrice(`kiosk_${k.type}`, 75);
+      const dynKioskPrice = getKioskDynamicPrice(baseKioskPrice, booking.entry.visitDate).finalPrice;
+      return sum + k.quantity * dynKioskPrice;
+    }, 0);
     
     // Quads: Seg-Sex (exceto feriados) = promocional; Sáb/Dom/Feriados = valor normal sem promoção
     const isPromoEnabled = catalogConfig.quads?.blackFridayActive ?? QUAD_BLACK_FRIDAY_ACTIVE;
@@ -372,7 +383,7 @@ export function useBooking() {
       onlineDiscount, 
       total 
     };
-  }, [booking, getPrice, isLoading, catalogConfig]);
+  }, [booking, getPrice, isLoading, catalogConfig, dynamicOccupancyTick]);
 
   const hasItems = useMemo(() => {
     return booking.entry.adults.length > 0 ||

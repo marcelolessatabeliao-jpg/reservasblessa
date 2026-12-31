@@ -49,6 +49,23 @@ export interface AdditionalsRatesConfig {
   pesca: number;
 }
 
+export interface DynamicPricingTier {
+  /** Percentual mínimo de ocupação para ativar esta faixa (1..99) */
+  minOccupancyPct: number;
+  /** Acréscimo percentual aplicado sobre a tarifa base (0..150) */
+  increasePct: number;
+  /** Rótulo exibido no painel e simulador */
+  label: string;
+}
+
+export interface DynamicPricingConfig {
+  enabled: boolean;
+  applyToChales: boolean;
+  applyToKiosks: boolean;
+  showScarcityBadge: boolean;
+  tiers: DynamicPricingTier[];
+}
+
 export interface ChaleRatesConfig {
   activeUnitsCount: number; // 1..18 (habilita Chalés 01..N e bloqueia N+1..18)
   enabledChaleIds?: number[]; // Lista explícita de chalés liberados (01..18) para seleção individual
@@ -109,6 +126,7 @@ export interface CatalogConfig {
   clubPlans?: ClubPlanRatesConfig;
   camping?: CampingRatesConfig;
   additionals?: AdditionalsRatesConfig;
+  dynamicPricing?: DynamicPricingConfig;
   customProducts: CustomProductItem[];
   seededEventIds?: string[];
   openAllDaysTemporary?: boolean;
@@ -219,6 +237,16 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = {
   additionals: {
     pesca: 20,
   },
+  dynamicPricing: {
+    enabled: true,
+    applyToChales: true,
+    applyToKiosks: false,
+    showScarcityBadge: true,
+    tiers: [
+      { minOccupancyPct: 50, increasePct: 10, label: 'Alta Procura (50%+)' },
+      { minOccupancyPct: 75, increasePct: 20, label: 'Últimas Unidades (75%+)' },
+    ],
+  },
   customProducts: [],
   seededEventIds: [],
   openAllDaysTemporary: true,
@@ -292,6 +320,22 @@ export function mergeCatalogConfig(raw?: Partial<CatalogConfig> | null): Catalog
     },
     additionals: {
       pesca: Math.max(0, Number(raw.additionals?.pesca ?? DEFAULT_CATALOG_CONFIG.additionals!.pesca)),
+    },
+    dynamicPricing: {
+      enabled: raw.dynamicPricing?.enabled ?? DEFAULT_CATALOG_CONFIG.dynamicPricing!.enabled,
+      applyToChales: raw.dynamicPricing?.applyToChales ?? DEFAULT_CATALOG_CONFIG.dynamicPricing!.applyToChales,
+      applyToKiosks: raw.dynamicPricing?.applyToKiosks ?? DEFAULT_CATALOG_CONFIG.dynamicPricing!.applyToKiosks,
+      showScarcityBadge: raw.dynamicPricing?.showScarcityBadge ?? DEFAULT_CATALOG_CONFIG.dynamicPricing!.showScarcityBadge,
+      tiers:
+        Array.isArray(raw.dynamicPricing?.tiers) && raw.dynamicPricing!.tiers.length > 0
+          ? raw.dynamicPricing!.tiers
+              .map((t) => ({
+                minOccupancyPct: Math.max(1, Math.min(99, Math.round(Number(t.minOccupancyPct) || 50))),
+                increasePct: Math.max(0, Math.min(150, Math.round(Number(t.increasePct) || 0))),
+                label: String(t.label || '').trim() || `Ocupação ${Math.round(Number(t.minOccupancyPct) || 50)}%+`,
+              }))
+              .sort((a, b) => a.minOccupancyPct - b.minOccupancyPct)
+          : DEFAULT_CATALOG_CONFIG.dynamicPricing!.tiers,
     },
     customProducts: existingProducts,
     seededEventIds: Array.from(new Set(seededIds)),

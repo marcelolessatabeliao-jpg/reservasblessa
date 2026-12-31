@@ -562,6 +562,162 @@ export const CHALE_UNITS: ChaleUnit[] = [
 ];
 
 
+export interface DynamicOccupancySnapshot {
+  bookedCount: number;
+  totalCount: number;
+  availableCount: number;
+  occupancyPct: number;
+  increasePct: number;
+  tierLabel: string | null;
+}
+
+const runtimeChaleOccupancyMap: Record<string, { bookedCount: number; totalCount: number }> = {};
+const runtimeKioskOccupancyMap: Record<string, { bookedCount: number; totalCount: number }> = {};
+
+function toYmdKey(date?: Date | string | null): string {
+  if (!date) return '';
+  if (typeof date === 'string') {
+    const clean = date.trim().split('T')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+  }
+  const d = parseToRODate(date);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getDynamicPricingConfigFromStorage(): {
+  enabled: boolean;
+  applyToChales: boolean;
+  applyToKiosks: boolean;
+  showScarcityBadge: boolean;
+  tiers: { minOccupancyPct: number; increasePct: number; label: string }[];
+} {
+  const fallback = {
+    enabled: true,
+    applyToChales: true,
+    applyToKiosks: false,
+    showScarcityBadge: true,
+    tiers: [
+      { minOccupancyPct: 50, increasePct: 10, label: 'Alta Procura (50%+)' },
+      { minOccupancyPct: 75, increasePct: 20, label: 'Últimas Unidades (75%+)' },
+    ],
+  };
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('setting_catalog_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.dynamicPricing && typeof parsed.dynamicPricing === 'object') {
+          const dp = parsed.dynamicPricing;
+          return {
+            enabled: dp.enabled ?? fallback.enabled,
+            applyToChales: dp.applyToChales ?? fallback.applyToChales,
+            applyToKiosks: dp.applyToKiosks ?? fallback.applyToKiosks,
+            showScarcityBadge: dp.showScarcityBadge ?? fallback.showScarcityBadge,
+            tiers: Array.isArray(dp.tiers) && dp.tiers.length > 0 ? dp.tiers : fallback.tiers,
+          };
+        }
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+export function computeDynamicOccupancyInfo(
+  target: 'chale' | 'kiosk',
+  bookedCount: number,
+  totalCount: number
+): DynamicOccupancySnapshot {
+  const safeTotal = Math.max(0, Math.round(Number(totalCount) || 0));
+  const safeBooked = Math.max(0, Math.min(safeTotal, Math.round(Number(bookedCount) || 0)));
+  const availableCount = Math.max(0, safeTotal - safeBooked);
+  const occupancyPct = safeTotal > 0 ? Math.round((safeBooked / safeTotal) * 100) : 0;
+
+  const cfg = getDynamicPricingConfigFromStorage();
+  const applies = cfg.enabled && (target === 'chale' ? cfg.applyToChales : cfg.applyToKiosks);
+  if (!applies || safeTotal <= 0) {
+    return { bookedCount: safeBooked, totalCount: safeTotal, availableCount, occupancyPct, increasePct: 0, tierLabel: null };
+  }
+
+  const sortedTiers = [...cfg.tiers].sort((a, b) => a.minOccupancyPct - b.minOccupancyPct);
+  let activeTier: { minOccupancyPct: number; increasePct: number; label: string } | null = null;
+  for (const tier of sortedTiers) {
+    if (occupancyPct >= tier.minOccupancyPct && tier.increasePct > 0) {
+      activeTier = tier;
+    }
+  }
+
+  return {
+    bookedCount: safeBooked,
+    totalCount: safeTotal,
+    availableCount,
+    occupancyPct,
+    increasePct: activeTier ? activeTier.increasePct : 0,
+    tierLabel: activeTier ? activeTier.label : null,
+  };
+}
+
+export function setRuntimeChaleOccupancy(
+  checkIn: Date | string | null | undefined,
+  checkOut: Date | string | null | undefined,
+  bookedCount: number,
+  totalCount: number
+) {
+  const key = `${toYmdKey(checkIn)}_${toYmdKey(checkOut)}`;
+  if (!key || key === '_') return;
+  const prev = runtimeChaleOccupancyMap[key];
+  if (prev && prev.bookedCount === bookedCount && prev.totalCount === totalCount) return;
+  runtimeChaleOccupancyMap[key] = { bookedCount, totalCount };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('dynamic_occupancy_updated'));
+  }
+}
+
+export function getChaleDynamicPricingForStay(
+  checkIn: Date | string | null | undefined,
+  checkOut: Date | string | null | undefined
+): DynamicOccupancySnapshot {
+  const key = `${toYmdKey(checkIn)}_${toYmdKey(checkOut)}`;
+  const entry = runtimeChaleOccupancyMap[key];
+  if (!entry) {
+    return { bookedCount: 0, totalCount: 0, availableCount: 0, occupancyPct: 0, increasePct: 0, tierLabel: null };
+  }
+  return computeDynamicOccupancyInfo('chale', entry.bookedCount, entry.totalCount);
+}
+
+export function setRuntimeKioskOccupancy(
+  visitDate: Date | string | null | undefined,
+  bookedCount: number,
+  totalCount: number
+) {
+  const key = toYmdKey(visitDate);
+  if (!key) return;
+  const prev = runtimeKioskOccupancyMap[key];
+  if (prev && prev.bookedCount === bookedCount && prev.totalCount === totalCount) return;
+  runtimeKioskOccupancyMap[key] = { bookedCount, totalCount };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('dynamic_occupancy_updated'));
+  }
+}
+
+export function getKioskDynamicPrice(
+  basePrice: number,
+  visitDate?: Date | string | null
+): { finalPrice: number; basePrice: number; info: DynamicOccupancySnapshot } {
+  const key = toYmdKey(visitDate);
+  const entry = key ? runtimeKioskOccupancyMap[key] : undefined;
+  const info = entry
+    ? computeDynamicOccupancyInfo('kiosk', entry.bookedCount, entry.totalCount)
+    : { bookedCount: 0, totalCount: 0, availableCount: 0, occupancyPct: 0, increasePct: 0, tierLabel: null };
+  const finalPrice = info.increasePct > 0
+    ? Math.round(basePrice * (1 + info.increasePct / 100))
+    : basePrice;
+  return { finalPrice, basePrice, info };
+}
+
 export const CHALE_NIGHT_RATES: Record<number, { label: string; individual: number; casal: number }> = {
   1: { label: 'Segunda para Terça', individual: 240, casal: 340 },
   2: { label: 'Terça para Quarta', individual: 240, casal: 340 },
@@ -585,7 +741,11 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
       hasMondayOut: false,
       hasThursdayIn: false,
       checkInHour: '15h',
-      checkOutHour: '12h'
+      checkOutHour: '12h',
+      dynamicIncreasePct: 0,
+      dynamicOccupancyPct: 0,
+      dynamicAvailableCount: 0,
+      dynamicTierLabel: null as string | null
     };
   }
 
@@ -641,15 +801,19 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
     casal: Math.max(470, ...allNightRates.map((r) => r.casal)),
   };
 
+  // Tarifa Dinâmica por Ocupação (estilo hotéis/companhias aéreas)
+  const dynamicInfo = getChaleDynamicPricingForStay(inDate, outDate);
+  const dynamicFactor = 1 + (dynamicInfo.increasePct / 100);
+
   while (current < end && nightsCount < 10) {
     const day = current.getDay();
     const isHolidayNight = isHolidayDate(current);
     if (day === 0 || day === 6 || isHolidayNight) {
       hasSunday = true;
     }
-    const rate = isHolidayNight ? holidayRate : (dynamicRates[day] || { individual: 340, casal: 390 });
-    totalIndividualGross += rate.individual;
-    totalCasalGross += rate.casal;
+    const baseRate = isHolidayNight ? holidayRate : (dynamicRates[day] || { individual: 340, casal: 390 });
+    totalIndividualGross += dynamicInfo.increasePct > 0 ? Math.round(baseRate.individual * dynamicFactor) : baseRate.individual;
+    totalCasalGross += dynamicInfo.increasePct > 0 ? Math.round(baseRate.casal * dynamicFactor) : baseRate.casal;
     nightsCount++;
     current.setDate(current.getDate() + 1);
   }
@@ -674,7 +838,11 @@ export function calculateStayPricing(checkIn: Date | string | null, checkOut: Da
     hasMondayOut,
     hasThursdayIn,
     checkInHour,
-    checkOutHour
+    checkOutHour,
+    dynamicIncreasePct: dynamicInfo.increasePct,
+    dynamicOccupancyPct: dynamicInfo.occupancyPct,
+    dynamicAvailableCount: dynamicInfo.availableCount,
+    dynamicTierLabel: dynamicInfo.tierLabel
   };
 }
 

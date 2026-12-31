@@ -22,6 +22,7 @@ import {
   Filter,
   Ticket,
   Crown,
+  TrendingUp,
 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
@@ -1383,6 +1384,271 @@ export function AdminCatalogPanel() {
           ))}
         </div>
       </div>
+
+      {/* 2B. TARIFA DINÂMICA POR OCUPAÇÃO (ESTILO HOTÉIS & COMPANHIAS AÉREAS) */}
+      {(() => {
+        const dp = draft.dynamicPricing || {
+          enabled: true,
+          applyToChales: true,
+          applyToKiosks: false,
+          showScarcityBadge: true,
+          tiers: [
+            { minOccupancyPct: 50, increasePct: 10, label: 'Alta Procura (50%+)' },
+            { minOccupancyPct: 75, increasePct: 20, label: 'Últimas Unidades (75%+)' },
+          ],
+        };
+        const sortedTiers = [...(dp.tiers || [])].sort((a, b) => a.minOccupancyPct - b.minOccupancyPct);
+        const totalActiveChales = Array.isArray(draft.chales.enabledChaleIds) && draft.chales.enabledChaleIds.length > 0
+          ? draft.chales.enabledChaleIds.length
+          : Math.max(1, draft.chales.activeUnitsCount || 5);
+        const satCasalBase = Number(draft.chales.saturdayCasal || 470);
+        const satIndBase = Number(draft.chales.saturdayIndividual || 370);
+        const kioskMedBase = Number(draft.kiosks.menor?.price || 100);
+
+        const updateDp = (patch: Partial<typeof dp>) => {
+          setDraft((prev) => ({
+            ...prev,
+            dynamicPricing: {
+              ...(prev.dynamicPricing || dp),
+              ...patch,
+            },
+          }));
+        };
+
+        return (
+          <div className="bg-white rounded-3xl border-2 border-indigo-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="p-2 rounded-xl bg-indigo-100 text-indigo-800">
+                  <TrendingUp className="w-5 h-5" />
+                </span>
+                <div>
+                  <h4 className="text-sm font-black uppercase text-slate-900">
+                    Tarifa Dinâmica por Ocupação (Hotéis &amp; Companhias Aéreas)
+                  </h4>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    Quanto menos unidades livres restarem na data, maior fica o valor automaticamente. Se houver cancelamento, o preço volta sozinho.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => updateDp({ enabled: !dp.enabled })}
+                className={cn(
+                  "rounded-xl font-black text-xs uppercase h-10 px-4 shrink-0 border-2 transition-all",
+                  dp.enabled
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                    : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
+                )}
+              >
+                {dp.enabled ? '✓ Tarifa Dinâmica ATIVA' : 'Tarifa Dinâmica DESATIVADA'}
+              </Button>
+            </div>
+
+            {/* Escopo: Chalés, Quiosques e Aviso de Escassez */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => updateDp({ applyToChales: !dp.applyToChales })}
+                className={cn(
+                  "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2",
+                  dp.applyToChales
+                    ? "bg-emerald-50 border-emerald-400 text-emerald-950"
+                    : "bg-slate-50 border-slate-200 text-slate-500"
+                )}
+              >
+                <div>
+                  <span className="text-xs font-black uppercase block">Aplicar nos Chalés</span>
+                  <span className="text-[10.5px] font-medium block">Diárias sobem conforme ocupação</span>
+                </div>
+                <Badge className={cn("text-[10px] font-black", dp.applyToChales ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-700")}>
+                  {dp.applyToChales ? 'SIM' : 'NÃO'}
+                </Badge>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => updateDp({ applyToKiosks: !dp.applyToKiosks })}
+                className={cn(
+                  "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2",
+                  dp.applyToKiosks
+                    ? "bg-amber-50 border-amber-400 text-amber-950"
+                    : "bg-slate-50 border-slate-200 text-slate-500"
+                )}
+              >
+                <div>
+                  <span className="text-xs font-black uppercase block">Aplicar nos Quiosques</span>
+                  <span className="text-[10.5px] font-medium block">Opcional p/ datas concorridas</span>
+                </div>
+                <Badge className={cn("text-[10px] font-black", dp.applyToKiosks ? "bg-amber-500 text-slate-950" : "bg-slate-300 text-slate-700")}>
+                  {dp.applyToKiosks ? 'SIM' : 'NÃO'}
+                </Badge>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => updateDp({ showScarcityBadge: !dp.showScarcityBadge })}
+                className={cn(
+                  "p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2",
+                  dp.showScarcityBadge
+                    ? "bg-indigo-50 border-indigo-400 text-indigo-950"
+                    : "bg-slate-50 border-slate-200 text-slate-500"
+                )}
+              >
+                <div>
+                  <span className="text-xs font-black uppercase block">Selo "Últimas Unidades"</span>
+                  <span className="text-[10.5px] font-medium block">Exibe aviso de alta procura no site</span>
+                </div>
+                <Badge className={cn("text-[10px] font-black", dp.showScarcityBadge ? "bg-indigo-600 text-white" : "bg-slate-300 text-slate-700")}>
+                  {dp.showScarcityBadge ? 'SIM' : 'NÃO'}
+                </Badge>
+              </button>
+            </div>
+
+            {/* Editor de Faixas (Lotes de Ocupação) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-black uppercase text-slate-700">
+                  Faixas de Acréscimo Automático por Ocupação:
+                </Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const lastMin = sortedTiers.length > 0 ? sortedTiers[sortedTiers.length - 1].minOccupancyPct : 50;
+                    const lastInc = sortedTiers.length > 0 ? sortedTiers[sortedTiers.length - 1].increasePct : 10;
+                    const nextMin = Math.min(95, lastMin + 15);
+                    const nextInc = Math.min(100, lastInc + 10);
+                    updateDp({
+                      tiers: [
+                        ...dp.tiers,
+                        { minOccupancyPct: nextMin, increasePct: nextInc, label: `Lotação Máxima (${nextMin}%+)` },
+                      ],
+                    });
+                  }}
+                  className="h-8 rounded-xl text-[11px] font-black border-indigo-300 text-indigo-800 hover:bg-indigo-50"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Adicionar Faixa
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {dp.tiers.map((tier, idx) => (
+                  <div key={idx} className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Input
+                        value={tier.label}
+                        onChange={(e) => {
+                          const next = [...dp.tiers];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          updateDp({ tiers: next });
+                        }}
+                        className="h-8 bg-white text-xs font-black text-slate-900"
+                        placeholder="Nome da faixa"
+                      />
+                      {dp.tiers.length > 1 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
+                            const next = dp.tiers.filter((_, i) => i !== idx);
+                            updateDp({ tiers: next });
+                          }}
+                          className="h-8 w-8 text-rose-600 hover:bg-rose-50 shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <Label className="text-[10px] font-bold uppercase text-slate-500">A partir de (% ocupado)</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={99}
+                          value={tier.minOccupancyPct}
+                          onChange={(e) => {
+                            const next = [...dp.tiers];
+                            next[idx] = { ...next[idx], minOccupancyPct: Math.max(1, Math.min(99, Number(e.target.value) || 1)) };
+                            updateDp({ tiers: next });
+                          }}
+                          className="h-9 bg-white text-sm font-black text-indigo-900"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-[10px] font-bold uppercase text-slate-500">Acréscimo (+%)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={150}
+                          value={tier.increasePct}
+                          onChange={(e) => {
+                            const next = [...dp.tiers];
+                            next[idx] = { ...next[idx], increasePct: Math.max(0, Math.min(150, Number(e.target.value) || 0)) };
+                            updateDp({ tiers: next });
+                          }}
+                          className="h-9 bg-white text-sm font-black text-emerald-800"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Simulador ao Vivo com os Valores Reais do Catálogo */}
+            <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950 rounded-2xl p-4 text-white space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                  📊 Simulação ao Vivo (Base: Sábado / Feriado • {totalActiveChales} Chalés Ativos)
+                </span>
+                <span className="text-[10px] font-bold text-emerald-200">
+                  * Chalés Harmonia de proprietários mantêm a tabela contratada
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="bg-white/10 border border-white/15 rounded-xl p-3">
+                  <span className="text-[10px] font-black uppercase text-emerald-300 block">
+                    0% até {(sortedTiers[0]?.minOccupancyPct || 50) - 1}% ocupado
+                  </span>
+                  <span className="text-xs font-black text-white block mt-1">
+                    Casal: {formatCurrency(satCasalBase)} • Indiv.: {formatCurrency(satIndBase)}
+                  </span>
+                  <span className="text-[10px] text-slate-300 block mt-0.5">
+                    Preço normal (+0%)
+                  </span>
+                </div>
+
+                {sortedTiers.slice(0, 2).map((t, i) => {
+                  const unitsNeeded = Math.ceil((t.minOccupancyPct / 100) * totalActiveChales);
+                  const casPrice = Math.round(satCasalBase * (1 + t.increasePct / 100));
+                  const indPrice = Math.round(satIndBase * (1 + t.increasePct / 100));
+                  const kioskSim = Math.round(kioskMedBase * (1 + t.increasePct / 100));
+                  return (
+                    <div key={i} className="bg-amber-400/15 border border-amber-400/40 rounded-xl p-3">
+                      <span className="text-[10px] font-black uppercase text-amber-300 block">
+                        {t.minOccupancyPct}%+ ocupado ({unitsNeeded}+ de {totalActiveChales} chalés)
+                      </span>
+                      <span className="text-xs font-black text-white block mt-1">
+                        Casal: {formatCurrency(casPrice)} • Indiv.: {formatCurrency(indPrice)}
+                      </span>
+                      <span className="text-[10px] text-amber-200 font-bold block mt-0.5">
+                        +{t.increasePct}% automático{dp.applyToKiosks ? ` · Quiosque Médio: ${formatCurrency(kioskSim)}` : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 3. QUIOSQUES */}
       <div className="bg-white rounded-3xl border-2 border-emerald-100 p-5 md:p-6 shadow-sm space-y-4">

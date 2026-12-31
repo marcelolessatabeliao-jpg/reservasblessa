@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getCachedCatalogConfig } from '@/lib/catalog-config';
-import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, isQuadPromoDate, getQuadDiscount, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
+import { getPersonPrice, formatCurrency, KIOSK_INFO, QUAD_LABELS, QUAD_BLACK_FRIDAY_ACTIVE, QUAD_REGULAR_PRICES, QUAD_BLACK_FRIDAY_PRICES, isQuadPromoDate, getQuadDiscount, getKioskDynamicPrice, ADDITIONAL_INFO, CHALE_PACKAGES, CAMPING_PRICE_PER_PERSON, calculateCampingTotal, calculateCampingGrossTotal, WHATSAPP_NUMBER, isSundayOrHoliday, isSolidariaBlockedForDate, calculateChaleTotal, calculateChaleGrossTotal, calculateStayPricing, type BookingState, type AdultInfo, type ChildInfo } from '@/lib/booking-types';
 import { getClubPlanPrices, getEntryPricesForDate, isDateIn2027OrLater } from '@/lib/pricing-schedule';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { trackFBEvent } from '@/utils/pixel-events';
@@ -524,7 +524,8 @@ export function BookingOverview({
       const kioskLabel = k.selectedIds && k.selectedIds.length > 0
         ? `Quiosque ${k.selectedIds.sort((a,b)=>a-b).map(id => String(id).padStart(2,'0')).join(', ')}`
         : KIOSK_INFO[k.type].label;
-      const kioskUnitPrice = catalogSnapshot.kiosks?.[k.type]?.price ?? getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price);
+      const baseKioskUnitPrice = catalogSnapshot.kiosks?.[k.type]?.price ?? getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price);
+      const kioskUnitPrice = getKioskDynamicPrice(baseKioskUnitPrice, booking.entry.visitDate).finalPrice;
       items.push({ 
         product_id: kioskLabel, 
         quantity: k.quantity, 
@@ -1112,7 +1113,9 @@ export function BookingOverview({
             </h4>
             <div className="space-y-2 text-sm sm:text-base text-muted-foreground">
               {booking.kiosks.filter(k => k.quantity > 0).map(k => {
-                const basePrice = getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price);
+                const catalogKioskSnap = getCachedCatalogConfig();
+                const rawKioskPrice = catalogKioskSnap.kiosks?.[k.type]?.price ?? getPrice(`kiosk_${k.type}`, KIOSK_INFO[k.type].price);
+                const basePrice = getKioskDynamicPrice(rawKioskPrice, booking.entry.visitDate).finalPrice;
                 const kioskNames = k.selectedIds && k.selectedIds.length > 0
                   ? k.selectedIds.sort((a,b)=>a-b).map(id => `Quiosque ${String(id).padStart(2,'0')}`).join(' · ')
                   : `${k.quantity}x ${KIOSK_INFO[k.type].label}`;

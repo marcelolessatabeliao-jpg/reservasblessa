@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Home, AlertTriangle, CalendarIcon, Loader2, Check, Users, MapPin, X, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
-import { KioskItem, KIOSK_INFO, formatCurrency, isOperatingDay } from '@/lib/booking-types';
+import { KioskItem, KIOSK_INFO, formatCurrency, isOperatingDay, setRuntimeKioskOccupancy, getKioskDynamicPrice } from '@/lib/booking-types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -126,9 +126,28 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
     });
   };
 
-  const maiorPrice    = catalogConfig.kiosks?.maior?.price ?? getPrice('kiosk_maior',    KIOSK_INFO.maior.price);
-  const menorPrice    = catalogConfig.kiosks?.menor?.price ?? getPrice('kiosk_menor',    KIOSK_INFO.menor.price);
-  const familiarPrice = catalogConfig.kiosks?.familiar?.price ?? getPrice('kiosk_familiar', KIOSK_INFO.familiar.price);
+  // Sincroniza ocupação dos quiosques para Tarifa Dinâmica por Ocupação (se ativada no Painel Admin)
+  const activeKioskPool = KIOSK_MAP.filter(
+    (k) => !disableKiosks && !disabledKioskIds.includes(k.id) && !disabledKioskTypes.includes(k.type)
+  );
+  const bookedKioskCount = activeKioskPool.filter((k) => bookedIds.includes(k.id)).length;
+  useEffect(() => {
+    if (!checkDate) return;
+    setRuntimeKioskOccupancy(format(checkDate, 'yyyy-MM-dd'), bookedKioskCount, activeKioskPool.length);
+  }, [checkDate, bookedKioskCount, activeKioskPool.length, catalogConfig.dynamicPricing]);
+
+  const baseMaiorPrice    = catalogConfig.kiosks?.maior?.price ?? getPrice('kiosk_maior',    KIOSK_INFO.maior.price);
+  const baseMenorPrice    = catalogConfig.kiosks?.menor?.price ?? getPrice('kiosk_menor',    KIOSK_INFO.menor.price);
+  const baseFamiliarPrice = catalogConfig.kiosks?.familiar?.price ?? getPrice('kiosk_familiar', KIOSK_INFO.familiar.price);
+
+  const maiorDyn    = getKioskDynamicPrice(baseMaiorPrice, checkDate);
+  const menorDyn    = getKioskDynamicPrice(baseMenorPrice, checkDate);
+  const familiarDyn = getKioskDynamicPrice(baseFamiliarPrice, checkDate);
+
+  const maiorPrice    = maiorDyn.finalPrice;
+  const menorPrice    = menorDyn.finalPrice;
+  const familiarPrice = familiarDyn.finalPrice;
+  const kioskDynamicInfo = maiorDyn.info;
 
   const totalSelected = allSelectedIds.length;
   const totalPrice = allSelectedIds.reduce((sum, id) => {
@@ -150,6 +169,21 @@ export function KioskSelector({ kiosks, onUpdate }: Props) {
           Quiosques para churrasco e confraternização
         </h3>
       </div>
+
+      {catalogConfig.dynamicPricing?.enabled &&
+        catalogConfig.dynamicPricing?.applyToKiosks &&
+        catalogConfig.dynamicPricing?.showScarcityBadge &&
+        kioskDynamicInfo.increasePct > 0 &&
+        kioskDynamicInfo.availableCount > 0 && (
+          <div className="bg-gradient-to-r from-amber-100 via-orange-100 to-amber-50 border-2 border-amber-400 text-amber-950 px-4 py-2.5 rounded-2xl flex flex-wrap items-center gap-2 shadow-xs">
+            <span className="text-xs font-black uppercase tracking-wide">
+              🔥 {kioskDynamicInfo.availableCount <= 2 ? 'Últimos quiosques livres!' : 'Alta procura de quiosques nesta data'}
+            </span>
+            <span className="text-[11px] font-bold text-amber-900">
+              Restam <strong>{kioskDynamicInfo.availableCount}</strong> disponíveis ({kioskDynamicInfo.occupancyPct}% ocupado).
+            </span>
+          </div>
+        )}
 
       {/* Map Container */}
       <div className="relative bg-white rounded-[2rem] border-2 border-emerald-300 p-4 sm:p-6 shadow-xl overflow-hidden space-y-4">
